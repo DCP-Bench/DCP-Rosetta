@@ -84,7 +84,8 @@ None.
 
 Image `dcp-eval/optalcp_python:v1` (`python:3.12.11-slim-bookworm`, Python 3.12.11 at
 `/usr/local/bin/python`). The image holds the OptalCP Python API only, installed from
-`git+https://github.com/ScheduleOpt/optalcp-py@v2026.4.0` (`optalcp` 2026.4.0). It holds no
+the source archive of tag v2026.4.0, from the hashed [requirements.txt](requirements.txt)
+(`optalcp` 2026.4.0). It holds no
 solver binary and no licence, and the Preview edition is not installed.
 
 The solver is a licensed install that the evaluator binds read-only at
