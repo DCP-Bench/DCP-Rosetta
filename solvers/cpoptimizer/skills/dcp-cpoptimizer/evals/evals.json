@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "skill_name": "dcp-cpoptimizer",
+  "evals": [
+    {
+      "id": "python-minimise-two-integers",
+      "prompt": "Write a docplex.cp model with integer variables x and y in 0..10, the constraint x + y >= 7, and minimise 2*x + 3*y. Declare x and y as the outputs.",
+      "prerequisites": ["Python 3 with docplex 2.32.264 and cplex 22.2.0.1 installed"],
+      "expected_output": "A function named build that takes the instance and returns a CpoModel and a dictionary of outputs, whose objective is minimize(2*x + 3*y) and whose solve reports Optimal with x=7, y=0.",
+      "assertions": [
+        "The file defines a function named build taking one argument.",
+        "build returns a two-element tuple of a CpoModel and a dictionary of the outputs.",
+        "The objective is added with model.add(minimize(...)).",
+        "The solution status is checked before any value is read."
+      ],
+      "evidence_required": ["the submitted model file", "the solve output"]
+    }
+  ]
+}
