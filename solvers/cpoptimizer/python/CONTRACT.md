@@ -78,7 +78,8 @@ The licence is never built into the image.
 - The Community Edition refuses a model whose search space exceeds 2^1000 (it names that
   limit in its message): 3000 free Booleans is refused, while a sum of 3000 fixed-domain
   variables is accepted. A refusal is reported as `unsupported`, not as an error in the model.
-  The full edition's limit is not measured yet (see PENDING.md).
+  With a CPLEX Optimization Studio install bound, the size limit is gone: the same model
+  runs.
 - Outputs are read after the solve, so an output variable that the model leaves unconstrained
   takes a value the solver chose, not a value you meant. Constrain what is declared.
 - Enumeration rebuilds the model every round: `build` must be deterministic (no randomness

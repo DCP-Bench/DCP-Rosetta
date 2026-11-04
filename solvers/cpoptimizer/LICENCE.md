@@ -45,8 +45,10 @@ The path is the install root, the directory that contains `cpoptimizer/`.
 python -m evaluation.licences check cpoptimizer
 ```
 
-`check` solves each registered pilot with the licence. Until a pilot is registered for
-`cpoptimizer_python`, `check` cannot pass the solve step; see PENDING.md.
+`check` solves the `cpoptimizer_python` pilot with the Studio executable. The result names
+the edition `licensed`; `size-limited` means the Studio install was not bound. A path
+without `cpoptimizer/bin/x86-64_linux/cpoptimizer` in it makes every run
+`licence_unavailable` (`Executable file '/run/licence/cplex_studio/...' does not exists`).
 
 ## Terms
 

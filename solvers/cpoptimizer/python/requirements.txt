@@ -1,9 +1,7 @@
-# Versions and hashes copied from solvers/docplex/python/requirements.txt (docplex_cplex),
-# the same Python 3.12 image family. The cplex wheel is the CPLEX Community Edition and
-# ships the CP Optimizer Community Edition executable `cpoptimizer` (in /usr/local/bin);
-# docplex.cp drives that executable, so this image needs cplex for its binary alone.
-# Not yet locked for this integration: `python -m evaluation.lock cpoptimizer_python` will
-# freeze what the certified image actually installs (see PENDING.md).
+# Locked from dcp-eval/cpoptimizer_python:v1 by `python -m evaluation.lock cpoptimizer_python`.
+# Every version is the one installed in the certified image; each hash is
+# the wheel pip selects for that image's Python and platform.
+# No wheel exists for docplex: locked by source archive, built in the image.
 cplex==22.2.0.1 \
     --hash=sha256:9b023e288883c3b88dcaac14e5c95f91bf59c400a8920c5fff887785c2f3993c
 docplex==2.32.264 \
