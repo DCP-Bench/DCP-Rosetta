@@ -18,7 +18,7 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "pumpkin_rust": "model.rs", "huub_rust": "model_huub.rs", "pindakaas_rust": "model_pindakaas.rs", "choco_python": "model_choco.py",
           "pysat": "model_pysat.py", "paramita_python": "model_paramita.py", "hermax": "model_hermax.py",
           "exact": "model_exact.py", "gurobipy_python": "model_gurobipy.py",
-          "docplex_cplex": "model_docplex.py", "picat": "model_picat.pi",
+          "docplex_cplex": "model_docplex.py", "cpoptimizer_python": "model_cpoptimizer.py", "picat": "model_picat.pi",
           "jump_highs": "model_jump.jl",
           "essence_prime_minion": "model_essence.eprime",
           "pycsp3_ace": "model_pycsp3.py",
@@ -70,6 +70,7 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "exact": ("minimize=True", "minimize=False"),  # Exact: setObjective(..., minimize=)
                       "gurobipy_python": ("MINIMIZE", "MAXIMIZE"),
                       "docplex_cplex": ("minimize", "maximize"),
+                      "cpoptimizer_python": ("minimize", "maximize"),
                       "picat": ("$min(", "$max("),
                       "jump_highs": ("Min,", "Max,"),
                       "essence_prime_minion": ("minimising", "maximising"),
