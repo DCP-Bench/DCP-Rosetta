@@ -38,9 +38,10 @@ CPLEX (MIP); do not mix its calls with `docplex.cp`.
 
 ## Working method
 
-1. Write the model with the interface's API; declare every output as a variable.
+1. Write the model with the interface's API; give every value you want to read back its own
+   named variable.
 2. Solve once and check the status before reading values. Read values only from a solution.
-3. For enumeration, rebuild or extend the model with a no-good over the declared variables
+3. For enumeration, rebuild or extend the model with a no-good over the variables you read
    per solution found; CP Optimizer does not enumerate a second solution of the same model
    in general, so the rebuild is the reliable route.
 4. For optimisation, prove the optimum before reporting it: status `Optimal`, not just a

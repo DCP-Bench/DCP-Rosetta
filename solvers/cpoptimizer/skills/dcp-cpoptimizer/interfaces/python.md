@@ -93,8 +93,8 @@ For all optimal solutions, first find the optimum and prove it, then pin the obj
 
 ## Common issues
 
-- A declared output that is an expression instead of a variable has no value of its own in
-  the solution: tie it to a fresh variable (`y = integer_var(...)`, `model.add(y == expr)`).
+- An expression has no value of its own in the solution, so it cannot be read back:
+  tie it to a fresh variable (`y = integer_var(...)`, `model.add(y == expr)`).
 - A model over the Community Edition limits fails to solve; the message names the limit. A
   smaller model or the full edition is the remedy.
 - `solution[var]` on an unsolved model raises; check the status first.
