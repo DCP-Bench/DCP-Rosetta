@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from evaluation import evaluate
+from evaluation import evaluate, improving_incumbents
 from evaluation.execution import image_identity
 from evaluation.results import EvaluationError
 
@@ -43,6 +43,11 @@ print(json.dumps(solution))
 '''
 OPTIMIZING = REFERENCE.replace("optimize = False", "optimize = True")
 MAXIMIZING = OPTIMIZING.replace("model.minimize", "model.maximize")
+# objective_values: every objective the runner reports is the problem's own value. A maximisation whose
+# objective has a constant term (which a solver may drop, or negate with the objective) and a minimisation
+# with a negative optimum; accepted means the runner reported exactly the reference's optimum, 7 and -5.
+CONSTANT_MAXIMUM = OPTIMIZING.replace("model.minimize(x + y)", "model.maximize(3 + x + y)")
+NEGATIVE_MINIMUM = OPTIMIZING.replace("model.minimize(x + y)", "model.minimize(x - y - 3)")
 
 # A 15-item knapsack that CP Optimizer proves within the budget. A 40-item one with six-digit
 # weights does not finish in 60 s: a property of the model, not a runner fault.
@@ -162,6 +167,16 @@ def build(instance):
     model.add(maximize(cp_sum(v * x[i] for i, v in enumerate(values))))
     return model, {"x": x}
 """
+# The same knapsack as a minimisation of the value left out: an objective with a constant, whose improving
+# solutions must be reported in the problem's terms (incumbents).
+LEFT_OUT = KNAPSACK.replace("model.maximize(cp.sum(x * values))", "model.minimize(sum(values) - cp.sum(x * values))")
+LEFT_OUT_MODEL = KNAPSACK_MODEL.replace(
+    "from docplex.cp.modeler import maximize,", "from docplex.cp.modeler import minimize,").replace(
+    "model.add(maximize(cp_sum(v * x[i] for i, v in enumerate(values))))",
+    "model.add(minimize(sum(values) - cp_sum(v * x[i] for i, v in enumerate(values))))")
+# The fixture's objective as 3 + x + y (maximised) and as x - y - 3 (minimised), for objective_values.
+CONSTANT_OPTIMAL = OPTIMAL.replace("SENSE(x + y)", "maximize(3 + x + y)")
+NEGATIVE_OPTIMAL = OPTIMAL.replace("SENSE(x + y)", "minimize(x - y - 3)")
 # The submission writes to file descriptor 1 and to Python's stdout; neither may
 # reach the protocol stream.
 NOISY = HEADER.replace("    model = CpoModel()\n",
@@ -269,10 +284,19 @@ def main():
         exhausts("unbounded_enumeration", check("unbounded_enumeration", UNBOUNDED, solution_limit=5), 3)
         check("minimization", sensed(OPTIMAL, "minimize"), reference=OPTIMIZING)
         check("maximization", sensed(OPTIMAL, "maximize"), reference=MAXIMIZING)
+        results["objective_values"] = all(
+            check("objective_values", source, reference=reference)["accepted"]
+            for source, reference in ((CONSTANT_OPTIMAL, CONSTANT_MAXIMUM), (NEGATIVE_OPTIMAL, NEGATIVE_MINIMUM)))
         # Three optima; enumeration past them must stay at the optimum and then stop.
         exhausts("optimum_enumeration", check("optimum_enumeration", sensed(OPTIMAL, "minimize"),
                                               reference=OPTIMIZING, solution_limit=5), 3)
         check("proven_optimum", KNAPSACK_MODEL, reference=KNAPSACK)
+        # The solution callback reports the knapsack's improving solutions, which end at the proven optimum; as a
+        # minimisation of the value left out, with its constant, too.
+        results["incumbents"] = improving_incumbents(
+            check("incumbents", LEFT_OUT_MODEL, reference=LEFT_OUT))
+        results["incumbents_maximize"] = improving_incumbents(
+            check("incumbents_maximize", KNAPSACK_MODEL, reference=KNAPSACK), minimize=False)
         # The runner never bounds the objective itself: the solver proves the optimum, so a
         # minimisation with a one-unit step to its optimum must still come back exact.
         check("minimization_step_one", STEP_ONE, reference=STEP_ONE_REFERENCE)

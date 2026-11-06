@@ -41,6 +41,9 @@ is a satisfaction problem. The runner reads the objective from the model and tre
 proven optimum (CP Optimizer's objective value at status `Optimal`) as the optimum. An
 objective that is not integral is `unsupported`.
 
+The objective reported with each solution is CP Optimizer's objective value of that solution,
+which is the model's own expression (its constant included) in the model's own direction.
+
 ## Solving
 
 - Forced over the submission's own parameters: `Workers = 1`, `TimeLimit` = the budget left,
@@ -52,6 +55,10 @@ objective that is not integral is `unsupported`.
   model with the objective pinned to the optimum (`objective == optimum`) and a no-good over
   the declared integer variables of every assignment emitted so far. A repeated output value is
   never emitted twice. Infeasible after a no-good is `complete`.
+- Incumbents: during the first solve of an optimisation only, a CP Optimizer callback
+  (`CpoCallback`, event `Solution`) reports each improving integral objective as an
+  `incumbent`, with the seconds since the solve started. Once the optimum is proven it is
+  reported as the last incumbent if it was not already.
 - Time: the deadline is set before `build` runs, so building spends the budget. A SIGALRM at
   budget + 5 s, armed over `build` and the whole loop, turns a hang in Python into `timeout`.
 

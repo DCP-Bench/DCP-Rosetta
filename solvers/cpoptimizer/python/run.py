@@ -14,6 +14,12 @@ rebuilds the model from `build(instance)` (deterministic, so the same variables 
 back in the same order), pins the objective to the proven optimum, and forbids every
 output assignment already emitted with a no-good over the declared integer variables.
 Outputs that are not variables are constants and cannot change, so they are never cut.
+
+Objectives (protocol 2): each solution of an optimisation carries the model's objective
+value, which docplex.cp reports in the model's own terms (its constant and direction).
+During the first solve of an optimisation a CP Optimizer callback reports each improving
+solution's objective as an `incumbent`; once the optimum is proven, it is reported as the
+last incumbent if it was not already.
 """
 import contextlib
 import importlib.util
@@ -32,6 +38,8 @@ from docplex.cp.config import context  # noqa: E402
 from docplex.cp.expression import CpoIntVar  # noqa: E402
 from docplex.cp.model import CpoModel  # noqa: E402
 from docplex.cp.modeler import logical_or  # noqa: E402
+from docplex.cp.solver.cpo_callback import CpoCallback  # noqa: E402
+from docplex.cp.solver.solver import CpoSolver  # noqa: E402
 from docplex.cp.solution import (  # noqa: E402
     SOLVE_STATUS_FEASIBLE, SOLVE_STATUS_INFEASIBLE, SOLVE_STATUS_OPTIMAL, SOLVE_STATUS_UNKNOWN)
 
@@ -111,15 +119,51 @@ def resolved(value, solution):
     return read(value, solution)
 
 
-def solve_once(model, deadline):
-    """Solve inside the remaining budget; return (solution, verdict)."""
+class Incumbents(CpoCallback):
+    """Reports the improving solutions of the optimisation solve as incumbents.
+
+    CP Optimizer calls it with the event "Solution" for each solution it finds while it
+    searches; the objective it carries is the model's own, with its constant and direction.
+    Each integral value better than the last one reported goes to the protocol stream,
+    which solve() leaves redirected to stderr, with the seconds since the solve started.
+    """
+
+    def __init__(self, model):
+        super().__init__()
+        self.protocol = sys.stdout
+        self.minimize = model.get_objective().operation.cpo_name.startswith("minimize")
+        self.last = None
+        self.start = time.monotonic()
+
+    def invoke(self, solver, event, sres):
+        if event == "Solution" and sres.is_solution():
+            self.report(sres.get_objective_values()[0])
+
+    def report(self, value):
+        if value is None or not integral(value):
+            return
+        rounded = int(round(value))
+        if self.last is not None and (rounded >= self.last if self.minimize else rounded <= self.last):
+            return
+        self.last = rounded
+        print(json.dumps({"type": "incumbent", "objective": rounded, "seconds": time.monotonic() - self.start}),
+              file=self.protocol, flush=True)
+
+
+def solve_once(model, deadline, incumbents=False):
+    """Solve inside the remaining budget; return (solution, verdict). With `incumbents`,
+    the optimisation solve's improving solutions are reported as found."""
     left = deadline - time.monotonic()
     if left <= 0:
         return None, "timeout"
     context.params.TimeLimit = left
+    follower = Incumbents(model) if incumbents else None
     with contextlib.redirect_stdout(sys.stderr):
         try:
-            solution = model.solve()
+            solver = CpoSolver(model)
+            if follower:
+                solver.add_callback(follower)
+            solution = solver.solve()
         except Exception as error:
             # The Community Edition refuses a model whose search space exceeds its limit.
             if COMMUNITY_LIMIT in str(error):
@@ -130,6 +174,8 @@ def solve_once(model, deadline):
         return None, "infeasible"
     if solution.is_solution():
         if status == SOLVE_STATUS_OPTIMAL or model.get_objective() is None:
+            if follower:
+                follower.report(solution.get_objective_value())  # the proven optimum ends the incumbents
             return solution, "solved"
         return solution, "feasible"  # an incumbent CP Optimizer did not prove
     if status in (SOLVE_STATUS_UNKNOWN, SOLVE_STATUS_FEASIBLE):
@@ -188,7 +234,7 @@ def solve(request):
             for values in emitted:
                 if not forbid(model, outputs, values):
                     return finish("complete")
-        solution, verdict = solve_once(model, deadline)
+        solution, verdict = solve_once(model, deadline, incumbents=optimizing and best is None)
         if verdict == "infeasible":
             return finish("complete") if emitted else finish("unsat")
         if verdict == "timeout":
@@ -209,7 +255,10 @@ def solve(request):
         if key in seen:
             continue
         seen.add(key)
-        emit({"type": "solution", "values": values})
+        record = {"type": "solution", "values": values}
+        if optimizing:
+            record["objective"] = int(round(solution.get_objective_value()))
+        emit(record)
         count += 1
         if count >= limit:
             return finish("limit")
