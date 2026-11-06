@@ -30,6 +30,8 @@ nested `list`s, 0-based.
 variable (`integer_var`, `binary_var`, or a list of them), a Python `int` or `bool`, or a
 nested `list`/`tuple` of these. A variable is reported by its solution value; a Boolean
 variable (`binary_var`) is reported as `0`/`1`.
+A declared output variable that no constraint mentions is still reported: the runner posts
+`x >= min(domain)` for each one, so it keeps its domain (and enumerates over it).
 
 An expression such as `n - x` is not an output: it is refused (`execution_error`). Give it
 its own variable, `y = integer_var(...)` with `model.add(y == n - x)`, and declare `y`.

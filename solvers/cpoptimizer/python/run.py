@@ -83,6 +83,11 @@ def load(instance):
         raise ValueError("build(instance) must return a docplex.cp.model.CpoModel")
     if not isinstance(outputs, dict) or not outputs:
         raise ValueError("build(instance) must return a nonempty output dictionary")
+    # CP Optimizer leaves a variable that no constraint mentions out of its solution, so a trivial
+    # bound keeps every declared output variable in the model (and its domain in the enumeration).
+    for value in leaves(outputs):
+        if isinstance(value, CpoIntVar):
+            model.add(value >= value.get_domain_min())
     return model, outputs
 
 

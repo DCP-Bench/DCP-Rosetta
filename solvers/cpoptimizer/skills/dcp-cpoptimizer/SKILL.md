@@ -26,8 +26,9 @@ CPLEX (MIP); do not mix its calls with `docplex.cp`.
 
 - **Variables.** Integer and Boolean variables have finite domains; keep domains tight, since
   search cost follows them. Interval and sequence variables model scheduling.
-- **Constraints** are posted to the model, not solved on their own. A constraint with a
-  variable that is never constrained or declared is free: the solver chooses its value.
+- **Constraints** are posted to the model, not solved on their own. A variable that no
+  constraint mentions is not part of the model the solver sees: post a constraint on every
+  variable whose value you want to read.
 - **Objectives.** One `minimize` or `maximize` on an expression. Without one the model is a
   satisfaction problem.
 - **Solve statuses.** `Optimal` means a solution with the optimum proven. `Feasible` means a

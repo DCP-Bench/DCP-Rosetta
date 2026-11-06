@@ -53,6 +53,18 @@ Post with `model.add(...)`. Comparisons and arithmetic on variables build expres
 Global constraints come from `docplex.cp.modeler`: `all_diff`, `element`, `count`,
 `no_overlap`, `cumul`, and others. Check the name and argument form in the module first.
 
+| Need | Write (all from `docplex.cp.modeler`) | Not |
+|---|---|---|
+| Conjunction, disjunction | `(x == 1) & (y <= z)`, `(a != 0) \| (b > 2)`: parenthesise each comparison | a bare `binary_var` as an operand (`Operands of & ... should be boolean expressions`): write `b == 1` |
+| n-ary or | `logical_or([c1, c2, c3])`, or chain `\|` | `logical_or(c1, c2, c3)` (takes 1 or 2 arguments) |
+| Reified constraint | `b == (x == y)`, `if_then(cond, constraint)` | |
+| If-then-else value | `conditional(cond, a, b)` | `if_then_else` (no such function) |
+| Absolute value | `abs(x - y)` imported from the modeler | Python's built-in `abs` (`bad operand type for abs()`) |
+| Index by a variable | `element(array, index_var)`, array of constants or variables | |
+| Count a value | `count(vars, value)` | |
+| Table | `allowed_assignments(var, values)`, `allowed_assignments((x, y), tuples)` | |
+| Hamiltonian cycle | `sub_circuit(next_vars)` plus `next_vars[i] != i` for every `i` | `circuit` (no such function) |
+
 - `minimize(expr)` and `maximize(expr)` are objectives: `model.add(minimize(expr))`.
 - No objective means a satisfaction problem.
 
@@ -66,6 +78,14 @@ solution = model.solve()
 ```
 
 Parameters are set on `context.params`; the solver reads them at each solve.
+
+A search phase names a variable chooser and a value chooser together; one alone is refused
+("Variable and value chooser should be defined together"):
+
+```python
+from docplex.cp.modeler import search_phase, select_smallest, domain_size, value
+model.set_search_phases([search_phase(xs, select_smallest(domain_size()), select_smallest(value()))])
+```
 
 Statuses (`docplex.cp.solution`): `SOLVE_STATUS_OPTIMAL`, `SOLVE_STATUS_FEASIBLE`,
 `SOLVE_STATUS_INFEASIBLE`, `SOLVE_STATUS_UNKNOWN`. Check `solution.is_solution()` before
@@ -98,5 +118,10 @@ For all optimal solutions, first find the optimum and prove it, then pin the obj
 - A model over the Community Edition limits fails to solve; the message names the limit. A
   smaller model or the full edition is the remedy.
 - `solution[var]` on an unsolved model raises; check the status first.
+- A variable that no constraint mentions is left out of the solution (`Variable or KPI 'x =
+  intVar(0)' not in the solution`); post a trivial bound such as `model.add(x >= lo)` for a
+  variable you want to read.
+- The optimum is found fast but never proven: the bound is weak, often when the objective or
+  a constraint multiplies two variables. Add an implied linear constraint the model entails.
 - Non-integral objective values: the objective is a float expression; round only after
   checking that it is integral.

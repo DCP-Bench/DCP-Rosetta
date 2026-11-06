@@ -221,6 +221,12 @@ SHAPES = HEADER0 + ("    from docplex.cp.expression import binary_var\n"
                    "    model.add(sum(c for plane in cube for row in plane for c in row) >= 0)\n"
                    "    return model, {'cube': cube, 'flags': flags, 'big': big}\n")
 # An error from the solver's own library, which must come back with its message.
+# A declared output that no constraint mentions, with a one-value domain: CP Optimizer leaves such a
+# variable out of its solution unless the runner keeps it in the model.
+UNCONSTRAINED = HEADER + ("    x = integer_var(n, n, name='x')\n"
+                          "    y = integer_var(0, n, name='y')\n"
+                          "    model.add(y == 0)\n"
+                          "    return model, {'x': x, 'y': y}\n")
 RAISES = HEADER + BOUNDED + ("    model.add(x + 1)\n"
                              "    return model, {'x': x, 'y': y}\n")
 STEP_ONE = ("from docplex.cp.model import CpoModel\n"
@@ -302,6 +308,7 @@ def main():
         check("minimization_step_one", STEP_ONE, reference=STEP_ONE_REFERENCE)
         check("auxiliary_free_distinct", AUXILIARY, solution_limit=3)
         check("output_shapes", SHAPES, reference=OUTPUT_SHAPES)
+        check("unconstrained_output", UNCONSTRAINED, solution_limit=1)
         check("instance_shapes", GOOD, reference=INSTANCE_SHAPES)
         check("expression_output", EXPRESSION, expected={"execution_error", "invalid_output", "unsupported"})
         check("error_detail", RAISES, expected={"execution_error"})
