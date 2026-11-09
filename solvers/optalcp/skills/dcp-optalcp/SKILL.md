@@ -2,7 +2,7 @@
 name: dcp-optalcp
 description: OptalCP, a constraint programming solver for scheduling (interval variables, no-overlap, cumulative resources, precedences), used from Python through its optalcp package. Use when writing, debugging or explaining OptalCP models, installing the OptalCP solver binary, reading solutions, or enumerating all or all optimal solutions.
 license: Proprietary (edition-dependent)
-compatibility: "Python 3.11+ with the optalcp API (2026.4.0) and a licensed OptalCP edition: the academic edition (free for research and teaching) or the full edition (commercial). The free Preview edition reports objective values only, not variable values, so it cannot read solutions. Status: not yet tested against an academic or full edition."
+compatibility: "Python 3.11+ with the optalcp API (2026.11.0) and a licensed OptalCP edition: the academic edition (free for research and teaching) or the full edition (commercial). The free Preview edition reports objective values only, not variable values, so it cannot read solutions. Status: not yet tested against an academic or full edition."
 metadata:
   domain: constraint-programming
   solver: optalcp
@@ -37,7 +37,7 @@ Only the Python binding is described here.
 A model that is checked on its variable values needs the academic or the full edition. The
 edition is picked from what is installed: `optalcp_bin` (full) before `optalcp_bin_academic`
 before `optalcp_bin_preview`, unless the environment variable `OPTALCP_SOLVER` names a binary.
-Install the API with `pip install git+https://github.com/ScheduleOpt/optalcp-py@v2026.4.0` and
+Install the API with `pip install git+https://github.com/ScheduleOpt/optalcp-py@v2026.11.0` and
 an edition's package in the same way (its own `pip install git+...` line, from the edition page).
 
 ## Modelling

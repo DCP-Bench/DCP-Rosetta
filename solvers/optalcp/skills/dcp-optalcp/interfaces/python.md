@@ -6,7 +6,7 @@ provides. Read [SKILL.md](../SKILL.md) for the concepts, editions and statuses f
 ## Install
 
 ```sh
-pip install git+https://github.com/ScheduleOpt/optalcp-py@v2026.4.0      # the API (Python 3.11+)
+pip install git+https://github.com/ScheduleOpt/optalcp-py@v2026.11.0     # the API (Python 3.11+)
 pip install git+https://github.com/ScheduleOpt/optalcp-py-bin-academic@<tag>   # academic edition
 ```
 

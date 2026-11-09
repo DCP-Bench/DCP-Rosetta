@@ -49,7 +49,7 @@ pip install --no-deps --target ~/.config/dcp-rosetta/licences/optalcp \
 chmod -R go-rwx ~/.config/dcp-rosetta/licences/optalcp
 ```
 
-Use the tag the OptalCP team gives you (for example `v2026.4.0`, the version the API
+Use the tag the OptalCP team gives you (for example `v2026.11.0`, the version the API
 image pins), or `@latest` if they say so. The directory must hold the package itself, as
 `--target` makes it. Never copy the binary or the directory into the repository or an image.
 

@@ -7,7 +7,7 @@ published package text; "unverified" means not run against an academic or full e
 | Claim | Evidence | Status |
 |---|---|---|
 | Not on PyPI | `https://pypi.org/simple/optalcp/` returns 404 | verified |
-| Python API installs from git at tag `v2026.4.0` | `https://github.com/ScheduleOpt/optalcp-py` (downloaded at tag v2026.4.0, `optalcp` 2026.4.0) | source |
+| Python API installs from git at tag `v2026.11.0` (pinned 2026-11-09; first read at v2026.4.0) | `https://github.com/ScheduleOpt/optalcp-py` (downloaded at tag v2026.4.0, `optalcp` 2026.4.0) | source |
 | Preview edition, install line | `https://optalcp.com/docs/Quick%20Start/python`; `https://github.com/ScheduleOpt/optalcp-py-bin-preview` (tag v2026.4.0; LICENSE.md) | source |
 | Preview reports objective values only; solution values absent | Editions page `https://optalcp.com/docs/Quick%20Start/editions`; API README; probe below | verified |
 | Academic edition: free for academic research and teaching, request needed, private repository | Editions page; `https://github.com/ScheduleOpt/optalcp-py-bin-academic` returns 404 to an anonymous request | source |
