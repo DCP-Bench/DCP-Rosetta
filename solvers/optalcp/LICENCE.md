@@ -46,8 +46,14 @@ Install it into a private directory outside the repository, with no dependencies
 ```sh
 pip install --no-deps --target ~/.config/dcp-rosetta/licences/optalcp \
     "git+https://github.com/ScheduleOpt/optalcp-py-bin-academic@<tag>"
-chmod -R go-rwx ~/.config/dcp-rosetta/licences/optalcp
+chmod 700 ~/.config/dcp-rosetta/licences
+chmod -R a+rX ~/.config/dcp-rosetta/licences/optalcp
 ```
+
+The install itself must be readable by every user: the container runs as an unprivileged
+user (65534), and the folder is bound into it as it is. The 0700 folder around it keeps the
+other users of the machine out, since they cannot pass through it, while the container sees
+only the bound folder and never the one around it.
 
 Use the tag the OptalCP team gives you (for example `v2026.11.0`, the version the API
 image pins), or `@latest` if they say so. The directory must hold the package itself, as
