@@ -158,7 +158,9 @@ def solve(optalcp, request):
         left = deadline - time.monotonic()
         if left <= 0:
             return finish("timeout")
-        options = {"timeLimit": left, "nbWorkers": 1, "verifySolutions": True}
+        # One worker, as for every solver; it must search with FDS: a lone worker of the default preset
+        # runs LNS only, which never proves optimality.
+        options = {"timeLimit": left, "nbWorkers": 1, "searchType": "FDS", "verifySolutions": True}
         # The first solve of an optimisation runs to its proof; the rest need one solution.
         optimising_first = objective is not None and count == 0
         if not optimising_first:

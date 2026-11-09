@@ -63,7 +63,8 @@ Each solve is `model.solve({...})` with the parameters the runner forces:
 
 - `timeLimit` = the seconds left of `execution_timeout` (measured from the start of the run,
   including `create_model`);
-- `nbWorkers` = 1;
+- `nbWorkers` = 1, with `searchType` = `FDS` (failure-directed search): a lone worker of OptalCP's
+  default portfolio runs LNS only and never proves optimality;
 - `verifySolutions` = true;
 - `solutionLimit` = 1, except for the first solve of an optimisation, which runs to its proof.
 

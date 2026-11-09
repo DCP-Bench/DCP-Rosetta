@@ -32,9 +32,13 @@ y = model.int_var(0, 5, name="y")
 model.enforce(x + y == 5)
 model.minimize(x)
 
-result = model.solve({"timeLimit": 10, "nbWorkers": 1})
+result = model.solve({"timeLimit": 10, "nbWorkers": 1, "searchType": "FDS", "printLog": False})
 if result.solution is not None:
-    print(result.objective, result.solution.get_value(x), result.solution.get_value(y))
+    print(int(result.objective), result.solution.get_value(x), result.solution.get_value(y))
+elif result.proof:
+    print("infeasible")
+else:
+    print("no answer within the time limit")
 ```
 
 Expected: objective `0`, `x` 0 and `y` 5 with the academic or full edition. With Preview, the
@@ -55,9 +59,15 @@ An optional variable may be absent from a solution: `solution.is_present(var)` s
 
 - `model.enforce(expr)`: posts a Boolean expression (`x + y == n`, `x != v`, `a <= b`) or a
   list of them.
-- `expr.or_(other)` and `~expr` combine Boolean expressions; `model.or_(a, b)` is the same.
-- `model.end_before_start(a, b, delay=0)`, `model.no_overlap(intervals)`, `model.sum(terms)`:
-  scheduling and arithmetic helpers; each returns a constraint or an expression.
+- `expr.or_(other)`, `expr.and_(other)`, `expr.implies(other)` and `~expr` combine Boolean
+  expressions; `model.or_(a, b)` is the same. Python's `and`, `or` and `not` do not.
+- Arithmetic: `+`, `-`, and `*` by an integer on either side (`3 * x`, `x * 3`); a Boolean
+  variable is 0/1 in a sum. `model.sum(iterable)` takes a list or a generator;
+  `model.max(list)`, `model.min(list)`, `expr.abs()`, `model.element(array, index)`.
+- No all-different: post `x != y` for each pair.
+- Scheduling: `model.end_before_start(a, b, delay=0)`, `model.no_overlap(intervals)`;
+  `iv.start()`, `iv.end()`, `iv.length()` are integer expressions (a makespan:
+  `model.max([iv.end() for iv in tasks])`).
 - `model.minimize(expr)` / `model.maximize(expr)`: one objective, with an integer expression.
 
 ## Solving
@@ -76,7 +86,9 @@ An optional variable may be absent from a solution: `solution.is_present(var)` s
 interval), `get_start`, `get_end`, `get_length`, `is_present`, `is_absent`, `get_objective`.
 
 Parameters are a dict (or a `Parameters` object): `timeLimit` (seconds), `nbWorkers`,
-`solutionLimit`, `randomSeed`, `verifySolutions`.
+`searchType`, `solutionLimit`, `randomSeed`, `verifySolutions`, `printLog`. With
+`nbWorkers: 1`, set `"searchType": "FDS"`, or an optimisation is never proven (SKILL.md).
+`result.objective` is a float.
 
 ## All solutions
 
@@ -89,10 +101,11 @@ def next_solution(model, variables, result, limit=1):
     """Rule out the current assignment of `variables` and solve again."""
     differs = [v != result.solution.get_value(v) for v in variables]
     model.enforce(functools.reduce(lambda a, b: a.or_(b), differs))
-    return model.solve({"timeLimit": 60, "nbWorkers": 1, "solutionLimit": limit})
+    return model.solve({"timeLimit": 60, "nbWorkers": 1, "searchType": "FDS",
+                        "solutionLimit": limit, "printLog": False})
 ```
 
-For an optimisation, pin the objective first (`model.enforce(obj == result.objective)`) after the
+For an optimisation, pin the objective first (`model.enforce(obj == int(result.objective))`) after the
 proof, so that every later solution is optimal. A search that returns no solution with
 `proof` true has no solution left.
 
@@ -102,5 +115,7 @@ proof, so that every later solution is optimal. A search that returns no solutio
 |---|---|
 | `None` for every value | Preview edition: install the academic or full edition. |
 | `FileNotFoundError: OptalCP solver not found` | Install an edition package, or set `OPTALCP_SOLVER`. |
-| Log text on stdout | The solver writes its log to standard output. Redirect it when stdout carries data. |
-| Results change between runs | Use `nbWorkers: 1` with a fixed `randomSeed`. |
+| Log text on stdout | The solver writes its log to standard output: pass `"printLog": False`. |
+| Results change between runs | Use `nbWorkers: 1` with `"searchType": "FDS"` and a fixed `randomSeed`. |
+| An optimisation never proves optimality | `nbWorkers: 1` without `"searchType": "FDS"` runs LNS only. |
+| `TypeError: ... Got float` | `result.objective` is a float: `int(result.objective)`. |
