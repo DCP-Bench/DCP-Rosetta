@@ -123,6 +123,8 @@ def main():
         check("enumeration", GOOD, solution_limit=3)
         check("minimization", OPTIMAL.replace("OBJECTIVE", "minimize"), reference=OPTIMIZING)
         check("maximization", OPTIMAL.replace("OBJECTIVE", "maximize"), reference=MAXIMIZING)
+        # Several optimal solutions: the runner pins the proven optimum, then enumerates under it.
+        check("optimal_enumeration", OPTIMAL.replace("OBJECTIVE", "minimize"), reference=OPTIMIZING, solution_limit=2)
         check("isolation", ISOLATED)
         check("malformed_output", MALFORMED, expected={"execution_error", "invalid_output"})
         check("empty_output", UNSATISFIABLE, expected={"no_solution"})

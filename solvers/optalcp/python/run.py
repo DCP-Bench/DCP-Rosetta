@@ -197,7 +197,7 @@ def solve(optalcp, request):
                 return finish("limit")
         if objective is not None and not pinned:
             # Only assignments at the proven optimum may be enumerated.
-            model.enforce(objective == result.objective)
+            model.enforce(objective == proven)  # the float result.objective is refused
             pinned = True
         if not variables:
             return finish("complete")
