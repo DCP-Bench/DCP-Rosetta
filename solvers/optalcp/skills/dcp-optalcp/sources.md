@@ -39,10 +39,16 @@ get_value(y): None
 The objective is right and every variable is absent, as the Editions page says. The academic
 and full editions report values; they are unverified here.
 
-## Unverified
+## Checked with the academic edition (2026-11-09)
 
-- Every behaviour that needs a running academic or full edition: the no-good enumeration,
-  `verifySolutions`, and the examples in `interfaces/python.md`.
-- Whether the academic edition needs a network or a licence server at run time (the container
-  has none). `python -m evaluation.licences check optalcp` answers it.
-- The licence refusal text (for `errors` in metadata.json).
+`optalcp-bin-academic` 2026.11.0, bound read-only into the image with no network:
+- it solves offline: no network and no licence server at run time;
+- solutions carry every variable's value, and `proof` is set on a proven optimum;
+- `nbWorkers`, `verifySolutions` and `solutionLimit` are accepted; the no-good enumeration, the
+  pinned optimum and the unsatisfiable, malformed and timeout cases pass the readiness checks;
+- `Solver.on_solution` reports each solution with `solve_time`, which gives the incumbents;
+- the `coins-satisfy` asset prints `Total value: 50`.
+
+Still unverified: the solver's own refusal text for an expired or unrecognised academic
+licence (none was available to try); `errors` in metadata.json lists only the runner's
+`OptalCP solver not found`.

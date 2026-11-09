@@ -5,10 +5,8 @@ Read [the submission contract](../../CONTRACT.md) first; this file only says how
 `flatten` and `mapped` from [runner/runtime.py](../../../runner/runtime.py) and does its own
 solving.
 
-**Status: licence_pending.** The runner, Dockerfile and readiness test are written and the
-image builds, but nothing below that runs the solver has been run: the academic or full
-edition is not on this machine. Every claim about solver behaviour is unverified until
-`PENDING.md` is done.
+Checked on 2026-11-09 with the academic edition 2026.11.0, bound at run time: the readiness
+checks pass, at protocol 2.
 
 ## Submission file
 
@@ -49,6 +47,16 @@ Call `model.minimize(expr)` or `model.maximize(expr)` once. The runner records t
 wraps both methods before the submission runs), so the last call decides the objective. No
 call is a satisfaction problem.
 
+## Objective values and incumbents (protocol 2)
+
+Every solution of an optimisation carries `objective`: the proven optimum, which is the value of
+the expression the submission passed to `minimize` or `maximize` (OptalCP reports the model's own
+value, in its own direction; the runner only turns it into an integer, and an objective that is not
+integral is `error`). During the first solve, the one that runs to the proof, the runner hands the
+solve to `optalcp.Solver` with an `on_solution` callback, and writes each improving objective as an
+`incumbent` with OptalCP's `solve_time` (seconds since the search started). The proven optimum ends
+the incumbents if it was not reported already.
+
 ## Solving
 
 Each solve is `model.solve({...})` with the parameters the runner forces:
@@ -84,8 +92,8 @@ None.
 
 Image `dcp-eval/optalcp_python:v1` (`python:3.12.11-slim-bookworm`, Python 3.12.11 at
 `/usr/local/bin/python`). The image holds the OptalCP Python API only, installed from
-the source archive of tag v2026.4.0, from the hashed [requirements.txt](requirements.txt)
-(`optalcp` 2026.4.0). It holds no
+the source archive of tag v2026.11.0, from the hashed [requirements.txt](requirements.txt)
+(`optalcp` 2026.11.0). It holds no
 solver binary and no licence, and the Preview edition is not installed.
 
 The solver is a licensed install that the evaluator binds read-only at
@@ -93,7 +101,7 @@ The solver is a licensed install that the evaluator binds read-only at
 The API finds a licensed binary through its `optalcp_bin` (full) or `optalcp_bin_academic`
 package on that path, in that order (`OPTALCP_SOLVER` overrides both, and is not set here).
 The mounted install must hold the package directory itself, as `pip install --target` makes
-it.
+it, and be readable by the container's user (65534): see [LICENCE.md](../LICENCE.md).
 
 Without that install the run reports `error` with `OptalCP solver not found: no OptalCP
 edition is bound to this run`. The licence declaration lists that message under `errors`,
@@ -121,7 +129,7 @@ submission and `request.json` under `/input`. The image's entrypoint is the runn
 
 ## Example
 
-A complete submission (not run yet; see the status above):
+A complete submission:
 
 ```python
 import optalcp as cp

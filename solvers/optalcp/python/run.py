@@ -21,6 +21,7 @@ objective, then the objective is pinned to that value. Every later solve asks fo
 solution (`solutionLimit` 1), after a no-good over the declared output variables, until
 the solver reports infeasibility.
 """
+import asyncio
 import contextlib
 import importlib.util
 import json
@@ -109,6 +110,40 @@ def variables_of(optalcp, outputs):
     return found
 
 
+def whole(value):
+    """An objective value as the protocol's integer; OptalCP reports it as a float."""
+    if value is None or not float(value).is_integer():
+        raise ValueError(f"The objective must take integer values, got {value!r}")
+    return int(value)
+
+
+class Incumbents:
+    """The improving solutions of the optimisation solve, written to the protocol as found.
+
+    OptalCP calls `found` with each solution it finds; its objective is the model's own, in
+    the direction the submission set, and `solve_time` counts from the search's start. They
+    go straight to the protocol's stream: during the solve `sys.stdout` is the solver log's."""
+
+    def __init__(self, sense):
+        self.protocol = sys.stdout
+        self.minimize = sense == "minimize"
+        self.last = None
+        self.time = 0.0
+
+    def found(self, event):
+        value = event.solution.get_objective()
+        if value is not None and float(value).is_integer():
+            self.report(int(value), event.solve_time)
+
+    def report(self, value, seconds):
+        if self.last is not None and (value >= self.last if self.minimize else value <= self.last):
+            return
+        self.last = value
+        self.time = max(self.time, float(seconds or 0.0))
+        print(json.dumps({"type": "incumbent", "objective": value, "seconds": self.time}),
+              file=self.protocol, flush=True)
+
+
 def solve(optalcp, request):
     deadline = time.monotonic() + request["execution_timeout"]
     model, outputs = load(optalcp, request["instance"])
@@ -128,8 +163,14 @@ def solve(optalcp, request):
         optimising_first = objective is not None and count == 0
         if not optimising_first:
             options["solutionLimit"] = 1
+        incumbents = Incumbents(OBJECTIVES[-1][0]) if optimising_first else None
         with contextlib.redirect_stdout(sys.stderr):
-            result = model.solve(options)
+            if incumbents:
+                solver = optalcp.Solver()
+                solver.on_solution = incumbents.found
+                result = asyncio.run(solver.solve(model, options))
+            else:
+                result = model.solve(options)
         solution = result.solution
         if solution is None:
             if result.proof:
@@ -137,11 +178,18 @@ def solve(optalcp, request):
             return finish("timeout", "")
         if optimising_first and not result.proof:
             return finish("timeout", "Candidate optimum was not proven")
+        if incumbents:
+            proven = whole(result.objective)
+            incumbents.report(proven, result.duration)  # the proven optimum ends the incumbents
         values = mapped(outputs, reader(optalcp, solution))
         key = json.dumps(values, sort_keys=True)
         if key not in seen:
             seen.add(key)
-            emit({"type": "solution", "values": values})
+            record = {"type": "solution", "values": values}
+            if objective is not None:
+                # Every solution is at the proven optimum, which is the model's objective value.
+                record["objective"] = proven
+            emit(record)
             count += 1
             if count >= limit:
                 return finish("limit")
