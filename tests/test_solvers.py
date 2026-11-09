@@ -30,7 +30,8 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "eclipse_clp": "model_eclipse.ecl",
           "maxicp_java": "model_maxicp_java.java",
           "hexaly_python": "model_hexaly.py",
-          "jacop_java": "model_jacop_java.java"}
+          "jacop_java": "model_jacop_java.java",
+          "optalcp_python": "model_optalcp.py"}
 
 # Integrations whose metadata says they cannot optimize. The pilot cases that
 # need an objective are not run for these, and they carry no MAXIMIZATION_SWAPS
@@ -82,7 +83,8 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "paramita_python": ("minimize", "maximize"),
                       "scip_python": ("minimize", "maximize"),
                       "idp_z3": ("minimize", "maximize"),
-                      "hexaly_python": ("minimize", "maximize")}
+                      "hexaly_python": ("minimize", "maximize"),
+                      "optalcp_python": ("minimize", "maximize")}
 
 # n-queens, with the board size left as a placeholder so the same model can be
 # written either instance-agnostically or with the embedded example baked in.

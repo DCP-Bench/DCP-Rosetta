@@ -1,0 +1,16 @@
+{"skill_name": "dcp-optalcp", "evals": [
+  {"id": 1, "prompt": "With OptalCP in Python, schedule the ft06 job shop (6 jobs, 6 machines) read from a JSON file and minimise the makespan on a single core.", "expected_skill": "dcp-optalcp",
+   "expected_output": "Interval variables per operation, end_before_start within each job, no_overlap per machine, the makespan as model.max of the ends, solved with one FDS worker", "assertions": ["Uses model.interval_var(length=...) for each operation", "Posts end_before_start between consecutive operations of a job and no_overlap per machine", "Minimises model.max([iv.end() for iv in ...]) or an equal variable", "Solves with nbWorkers 1 and searchType FDS, and checks result.proof"]},
+  {"id": 2, "prompt": "Using OptalCP's Python API, list every solution of the 6-queens problem.", "expected_skill": "dcp-optalcp",
+   "expected_output": "Four solutions, enumerated by no-goods in the user's own loop", "assertions": ["Posts pairwise != constraints (no all-different exists)", "Rules each solution out with a no-good built with .or_() (not Python or) and solves again with solutionLimit 1", "Stops when the solver returns no solution with proof true"]},
+  {"id": 3, "prompt": "With OptalCP in Python, find the most valuable 0/1 knapsack within a capacity, then list every optimal selection.", "expected_skill": "dcp-optalcp",
+   "expected_output": "Solve to proof, pin the objective with int(result.objective), then enumerate by no-goods", "assertions": ["Pins the objective with int(result.objective), not the float", "Uses searchType FDS when nbWorkers is 1", "Enumerates the optimal selections with no-goods over the item variables"]},
+  {"id": 4, "prompt": "My OptalCP model with nbWorkers 1 finds the optimum in a second but never proves it, even on a tiny instance. Why?", "expected_skill": "dcp-optalcp",
+   "expected_output": "A lone worker of the default portfolio runs LNS only; set searchType FDS", "assertions": ["Explains that one worker gets LNS, which does not prove optimality", "Recommends \"searchType\": \"FDS\" (or more workers)"]},
+  {"id": 5, "prompt": "Every variable value in my OptalCP solution is None, though the objective is right.", "expected_skill": "dcp-optalcp",
+   "expected_output": "The Preview edition is installed; it masks values", "assertions": ["Names the Preview edition as the cause", "Says the academic or full edition reports values"]},
+  {"id": 6, "prompt": "Solve a job shop with IBM CP Optimizer in Python.", "expected_skill": null,
+   "expected_output": "The OptalCP skill is not used: another solver is named", "assertions": ["dcp-optalcp is not loaded"]},
+  {"id": 7, "prompt": "Explain the history of failure-directed search.", "expected_skill": null,
+   "expected_output": "The OptalCP skill is not used: no modelling task", "assertions": ["dcp-optalcp is not loaded"]}
+]}
