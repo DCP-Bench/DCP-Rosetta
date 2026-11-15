@@ -96,6 +96,9 @@ They are signs to look at, never verdicts: the one way to know a model computed 
 is to read it. `session.skill_used` says whether the transcript shows the skill being
 opened, and `session.loaded` lists the skills, plugins and MCP servers the session started
 with, which shows whether anything from the user's own configuration got in.
+`session.outside_paths` lists the absolute paths outside the workspace that the session's
+tool calls named, and the report's `outside` column counts the trials with any. The
+benchmark's own solutions are on the same disk, so every entry there is worth reading.
 
 ## What ASP-Bench needs
 
@@ -113,11 +116,18 @@ with, which shows whether anything from the user's own configuration got in.
 
 - The Claude Code flags come from `claude --help` (2.1.286). A session gets seven tools
   (Bash, Read, Write, Edit, Glob, Grep, Skill), so no web, no subagents and no second
-  shell, and `./run-submission` is the one shell command allowed. Start-up events of real
-  sessions confirm what loads: those tools, the solver skill in its arm only, the CLI's
-  built-in skills and plugins in both arms, no MCP server, no hook. No session has reached
-  the model yet, so the permission rules are untested in use: after the first trials, read
-  `session.result.permission_denials` and a transcript.
+  shell, and `./run-submission` is the one command that runs anything; read-only shell
+  commands such as `ls` pass. Start-up events confirm what loads: those tools, the solver
+  skill in its arm only, the CLI's built-in skills and plugins in both arms, no MCP server,
+  no hook. This was checked on two Haiku sessions only (one task, both arms, both accepted,
+  no denial, no path outside the workspace), so keep reading
+  `session.result.permission_denials` and `session.outside_paths` in a sweep. A session
+  that is refused a command is told not to retry and hands in code it never ran: the first
+  smoke test failed in both arms that way, on `sh ./run-submission`.
+- A skill that is installed is not always opened. `session.skill_used` and the `skill used`
+  column say how often it was, and the prompt does not mention skills.
+- The alias `haiku` resolved to `claude-haiku-4-5-20251001`. Pass full model names to
+  `--models` for anything reported.
 - The CLI needs its own login (`claude auth login`) or `ANTHROPIC_API_KEY`. Started from
   inside a Claude Code session, the runner drops that session's variables, so a child
   never borrows the host's login.

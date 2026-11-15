@@ -179,8 +179,7 @@ class Judging(unittest.TestCase):
 class Workspaces(unittest.TestCase):
     def build(self, folder, skill):
         return workspace.build(folder, statement="the task", solver_id="clingo_asp", skill=skill,
-                               skill_folder=".claude/skills", python="C:/venv/python.exe", repo="C:/repo",
-                               run_timeout=60, memory_mb=2048)
+                               skill_folder=".claude/skills", run_timeout=60, memory_mb=2048)
 
     def test_the_arms_differ_only_by_the_skill(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -198,6 +197,10 @@ class Workspaces(unittest.TestCase):
             self.assertEqual(script, (with_skill / "run-submission").read_bytes())
             self.assertNotIn(b"\r", script)
             self.assertIn(b"--solver clingo_asp", script)
+            self.assertIn(b'"$DCP_EXTERNAL_PYTHON" -m external_eval exec', script)
+            self.assertNotIn(str(cli.ROOT.name).encode(), script)      # the script names no path of the checkout
+            self.assertEqual(workspace.session_variables("C:\\venv\\python.exe", "C:\\repo"),
+                             {"DCP_EXTERNAL_PYTHON": "C:/venv/python.exe", "DCP_EXTERNAL_REPO": "C:/repo"})
             self.assertTrue((without / "submission").is_dir())
 
     def test_the_prompt_names_the_solver_and_no_skill(self):
@@ -229,7 +232,8 @@ class Harnesses(unittest.TestCase):
 
     def test_claude_runs_headless_with_project_settings_only(self):
         command = harnesses.Claude().command("haiku", ["--max-budget-usd", "1"])
-        for part in ("--print", "haiku", "stream-json", "acceptEdits", "Bash(./run-submission*)", "--strict-mcp-config"):
+        for part in ("--print", "haiku", "stream-json", "acceptEdits", "Bash(./run-submission*)",
+                     "Bash(sh ./run-submission*)", "--strict-mcp-config"):
             self.assertIn(part, command)
         self.assertEqual(command[command.index("--tools") + 1], "Bash,Read,Write,Edit,Glob,Grep,Skill")
         self.assertEqual(command[command.index("--setting-sources") + 1], "project")
@@ -254,6 +258,19 @@ class Harnesses(unittest.TestCase):
         self.assertEqual(summary["result"]["num_turns"], 9)
         self.assertTrue(summary["skill_used"])
         self.assertFalse(harnesses.Claude().summary(json.dumps(events[0]))["skill_used"])
+
+    def test_paths_outside_the_workspace_are_listed(self):
+        space = "C:\\runs\\t\\workspace"
+        calls = [("Read", {"file_path": "C:\\runs\\t\\workspace\\TASK.md"}),
+                 ("Bash", {"command": 'cd "C:\\runs\\t\\workspace" && sh ./run-submission 2>/dev/null'}),
+                 ("Bash", {"command": "ls /c/runs/t/workspace/submission; cat /c/Users/me/repo/solutions/a.py"}),
+                 ("Read", {"file_path": "C:\\Users\\me\\repo\\AGENTS.md"}),
+                 ("Write", {"file_path": "submission/run.sh", "content": "python3 /tmp/work/solve.py"})]
+        events = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": values}]}}
+                  for name, values in calls]
+        summary = harnesses.Claude().summary("\n".join(json.dumps(event) for event in events), space)
+        self.assertEqual(summary["outside_paths"], ["c:/users/me/repo/agents.md", "c:/users/me/repo/solutions/a.py"])
+        self.assertEqual(harnesses.Claude().outside("/home/me/ws", "cat /home/me/ws/TASK.md /etc/passwd"), ["/etc/passwd"])
 
 
 class Runs(unittest.TestCase):

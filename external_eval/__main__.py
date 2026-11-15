@@ -112,7 +112,7 @@ def stop_tree(process):
 
 def session(harness, model, text, folder, trial_folder, timeout, extra):
     """Run one headless session in `folder` and return what its transcript shows."""
-    environment = harness.environment(os.environ)
+    environment = {**harness.environment(os.environ), **workspace.session_variables(sys.executable, ROOT)}
     started = time.monotonic()
     with open(trial_folder / "transcript.jsonl", "wb") as out, open(trial_folder / "harness.stderr", "wb") as err:
         process = subprocess.Popen(harness.command(model, extra), cwd=folder, stdin=subprocess.PIPE, stdout=out,
@@ -129,7 +129,7 @@ def session(harness, model, text, folder, trial_folder, timeout, extra):
             process.wait()
     transcript = (trial_folder / "transcript.jsonl").read_text(encoding="utf-8", errors="replace")
     return {"exit_code": process.returncode, "seconds": round(time.monotonic() - started, 1),
-            "timed_out": timed_out, **harness.summary(transcript)}
+            "timed_out": timed_out, **harness.summary(transcript, folder)}
 
 
 def run_trial(trial, config, benchmark, tasks, run_folder, stop):
@@ -148,8 +148,8 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop):
     reference = config["harness"] == harnesses.REFERENCE
     skill_folder = ".claude/skills" if reference else harnesses.HARNESSES[config["harness"]].skill_folder
     space = workspace.build(folder / "workspace", statement=benchmark.statement(task, config["examples"]),
-                            solver_id=solver_id, skill=skill, skill_folder=skill_folder, python=sys.executable,
-                            repo=ROOT, run_timeout=config["run_timeout"], memory_mb=config["memory_mb"])
+                            solver_id=solver_id, skill=skill, skill_folder=skill_folder,
+                            run_timeout=config["run_timeout"], memory_mb=config["memory_mb"])
     if reference:
         for name, data in benchmark.reference_submission(task).items():
             (space / "submission" / name).write_bytes(data)
@@ -277,7 +277,8 @@ def summarise(rows):
     cells, pairs = {}, {}
     for row in rows:
         key = (row["solver"], row["arm"], row["model"], row["tier"])
-        cell = cells.setdefault(key, {"trials": 0, "accepted": 0, "flagged": 0, "skill_used": 0, "statuses": {}})
+        cell = cells.setdefault(key, {"trials": 0, "accepted": 0, "flagged": 0, "skill_used": 0, "outside": 0,
+                                      "statuses": {}})
         accepted = row["status"] == "accepted"
         cell["trials"] += 1
         cell["accepted"] += accepted
@@ -285,6 +286,7 @@ def summarise(rows):
         checks = row.get("audit") or {}
         cell["flagged"] += accepted and (checks.get("solution_in_files") or not checks.get("mentions_solver", True))
         cell["skill_used"] += bool((row.get("session") or {}).get("skill_used"))
+        cell["outside"] += bool((row.get("session") or {}).get("outside_paths"))
         pairs.setdefault((row["solver"], row["model"], row["tier"], row["task"], row["seed"]), {})[row["arm"]] = accepted
     table = []
     for (solver_id, arm, model, tier), cell in sorted(cells.items()):
@@ -307,11 +309,11 @@ def command_report(args):
     summary = summarise(rows)
     write_json(run_folder / "report.json", summary)
     print(f"\n{len(rows)} judged trials in {run_folder}")
-    print(f"{'solver':<16}{'arm':<10}{'model':<22}{'tier':<6}{'accepted':>9}{'rate':>7}  {'95% CI':<15}{'flagged':>8}{'skill used':>11}")
+    print(f"{'solver':<16}{'arm':<10}{'model':<22}{'tier':<6}{'accepted':>9}{'rate':>7}  {'95% CI':<15}{'flagged':>8}{'skill used':>11}{'outside':>8}")
     for cell in summary["cells"]:
         print(f"{cell['solver']:<16}{cell['arm']:<10}{cell['model']:<22}{cell['tier']:<6}"
               f"{cell['accepted']:>4}/{cell['trials']:<4}{cell['rate']:>7.2f}  "
-              f"[{cell['ci95'][0]:.2f}, {cell['ci95'][1]:.2f}]  {cell['flagged']:>7}{cell['skill_used']:>11}")
+              f"[{cell['ci95'][0]:.2f}, {cell['ci95'][1]:.2f}]  {cell['flagged']:>7}{cell['skill_used']:>11}{cell['outside']:>8}")
         others = {status: count for status, count in cell["statuses"].items() if status != "accepted"}
         if others:
             print(f"{'':<16}{'':<10}not accepted: " + ", ".join(f"{count} {status}" for status, count in sorted(others.items())))

@@ -10,12 +10,20 @@ PROMPT = (Path(__file__).parent / "prompt.md").read_text(encoding="utf-8")
 # one of them would run with this repository's instructions, or another project's.
 INSTRUCTION_FILES = (".git", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "GEMINI.md")
 
+# The script names no path of this checkout: the runner gives a session the two variables,
+# so an agent that reads the script does not learn where the benchmark's answers are.
 RUN_SUBMISSION = """#!/bin/sh
 # Runs submission/ in the solver container, as the judge will, and prints what it printed.
 cd "$(dirname "$0")" || exit 2
-PYTHONPATH="{repo}" exec "{python}" -m external_eval exec --solver {solver_id} --submission submission \\
-    --run-timeout {run_timeout} --memory-mb {memory_mb}
+[ -n "$DCP_EXTERNAL_PYTHON" ] || {{ echo "run-submission works in a session the runner started"; exit 2; }}
+PYTHONPATH="$DCP_EXTERNAL_REPO" exec "$DCP_EXTERNAL_PYTHON" -m external_eval exec --solver {solver_id} \\
+    --submission submission --run-timeout {run_timeout} --memory-mb {memory_mb}
 """
+
+
+def session_variables(python, repo):
+    """What `run-submission` needs from the environment of the session that calls it."""
+    return {"DCP_EXTERNAL_PYTHON": Path(python).as_posix(), "DCP_EXTERNAL_REPO": Path(repo).as_posix()}
 
 
 def inherited_instructions(folder):
@@ -29,7 +37,7 @@ def prompt(solver, run_timeout):
     return PROMPT.format(solver_name=solver["name"], environment=solver["environment"], run_timeout=run_timeout)
 
 
-def build(folder, *, statement, solver_id, skill, skill_folder, python, repo, run_timeout, memory_mb):
+def build(folder, *, statement, solver_id, skill, skill_folder, run_timeout, memory_mb):
     """Create the workspace at `folder`. `skill` is the skill bundle to install under
     `skill_folder` (where the harness looks for project skills), or None for the arm without."""
     folder = Path(folder)
@@ -37,8 +45,7 @@ def build(folder, *, statement, solver_id, skill, skill_folder, python, repo, ru
     (folder / "TASK.md").write_text(statement, encoding="utf-8", newline="\n")
     (folder / "submission").mkdir()
     script = folder / "run-submission"
-    script.write_text(RUN_SUBMISSION.format(repo=Path(repo).as_posix(), python=Path(python).as_posix(),
-                                            solver_id=solver_id, run_timeout=run_timeout, memory_mb=memory_mb),
+    script.write_text(RUN_SUBMISSION.format(solver_id=solver_id, run_timeout=run_timeout, memory_mb=memory_mb),
                       encoding="utf-8", newline="\n")
     if os.name != "nt":
         script.chmod(0o755)

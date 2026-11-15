@@ -21,6 +21,12 @@ class Claude:
                       "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"}
     # Files, one shell and skills: no web, no subagents, no second shell, in either arm.
     TOOLS = "Bash,Read,Write,Edit,Glob,Grep,Skill"
+    # The one command that runs anything, in the forms agents write it. A session that is
+    # refused once is told not to retry, and then hands in code it never ran.
+    ALLOWED = ("Bash(./run-submission*)", "Bash(sh ./run-submission*)", "Bash(bash ./run-submission*)",
+               "Bash(sh run-submission*)", "Bash(bash run-submission*)")
+    WINDOWS_PATH = re.compile(r"[A-Za-z]:[\\/][^\s\"'|;&<>()]*")
+    POSIX_PATH = re.compile(r"(?<![\w.:\\/])/(?:[\w.@+-]+/)+[\w.@+-]*")
 
     def environment(self, environment):
         """The environment a session starts in. A runner started from inside a Claude Code
@@ -39,7 +45,7 @@ class Claude:
         return [executable, "--print", "--model", model, "--output-format", "stream-json", "--verbose",
                 "--include-hook-events", "--tools", self.TOOLS,
                 "--permission-mode", "acceptEdits", "--permission-prompts", "none",
-                "--allowedTools", "Bash(./run-submission*)",
+                "--allowedTools", *self.ALLOWED,
                 "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence", *extra]
 
     def failure(self, record):
@@ -57,10 +63,23 @@ class Claude:
     def version(self):
         return _version([shutil.which("claude") or "claude", "--version"])
 
-    def summary(self, transcript):
-        """What a stream-json transcript shows: what loaded, cost, turns, and whether the
-        session opened a skill."""
-        found = {"loaded": None, "result": None, "skill_used": False, "hook_events": 0}
+    def outside(self, workspace, text):
+        """The absolute paths in `text` that are not under `workspace`."""
+        def plain(path):
+            path = path.replace("\\", "/").rstrip("/.,:")
+            if re.match(r"/[A-Za-z]/", path):          # Git Bash writes C:/x as /c/x
+                path = f"{path[1]}:{path[2:]}"
+            return path.lower() if re.match(r"[A-Za-z]:", path) else path
+
+        root = plain(str(workspace))
+        paths = {plain(match) for pattern in (self.WINDOWS_PATH, self.POSIX_PATH) for match in pattern.findall(text)}
+        return sorted(path for path in paths if path != "/dev/null" and path != root and not path.startswith(root + "/"))
+
+    def summary(self, transcript, workspace=None):
+        """What a stream-json transcript shows: what loaded, cost, turns, whether the session
+        opened a skill, and which paths outside `workspace` its tool calls named."""
+        found = {"loaded": None, "result": None, "skill_used": False, "hook_events": 0, "outside_paths": []}
+        named = set()
         for line in transcript.splitlines():
             try:
                 event = json.loads(line)
@@ -82,9 +101,15 @@ class Claude:
             elif event.get("type") == "assistant":
                 for block in (event.get("message") or {}).get("content") or []:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
-                        text = json.dumps(block.get("input", {}))
+                        values = block.get("input") or {}
+                        text = json.dumps(values)
                         if block.get("name") == "Skill" or re.search(r"skills[/\\]+[^\"]*SKILL\.md", text):
                             found["skill_used"] = True
+                        if workspace is not None:
+                            for key in ("file_path", "path", "command", "pattern"):
+                                if isinstance(values.get(key), str):
+                                    named.update(self.outside(workspace, values[key]))
+        found["outside_paths"] = sorted(named)[:40]
         return found
 
 
