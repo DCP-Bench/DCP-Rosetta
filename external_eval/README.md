@@ -85,6 +85,10 @@ It costs nothing and exercises the workspace, the judge and the validators.
 | `timeout` | `run.sh` exceeded `--run-timeout` |
 | `validator_error`, `infrastructure_error` | not the agent's doing; look before counting it |
 
+A session that never reached the model (an expired login, a usage limit, an API error) is
+a `harness_error`. It gets `harness_error.json` and no verdict, the run starts no further
+trial and exits with code 2, and repeating the command runs the trials still owed.
+
 An accepted verdict carries two audit flags, and the report counts accepted trials with
 either as `flagged`. `mentions_solver` is false when no file of the submission names the
 solver. `solution_in_files` is true when the printed solution is written out in a file.
@@ -107,9 +111,16 @@ with, which shows whether anything from the user's own configuration got in.
 
 ## Limits
 
-- The Claude Code flags come from `claude --help` (2.1.286). They load only the workspace's
-  own settings and allow one shell command. No live session has been run with them yet:
-  run two trials and read `session.loaded` and the transcript before a sweep.
+- The Claude Code flags come from `claude --help` (2.1.286). A session gets seven tools
+  (Bash, Read, Write, Edit, Glob, Grep, Skill), so no web, no subagents and no second
+  shell, and `./run-submission` is the one shell command allowed. Start-up events of real
+  sessions confirm what loads: those tools, the solver skill in its arm only, the CLI's
+  built-in skills and plugins in both arms, no MCP server, no hook. No session has reached
+  the model yet, so the permission rules are untested in use: after the first trials, read
+  `session.result.permission_denials` and a transcript.
+- The CLI needs its own login (`claude auth login`) or `ANTHROPIC_API_KEY`. Started from
+  inside a Claude Code session, the runner drops that session's variables, so a child
+  never borrows the host's login.
 - Sessions run on the host, in their own folder. The flags keep the agent's file tools in
   that folder, and the transcript shows what it read; a container around the whole session
   would be stronger.

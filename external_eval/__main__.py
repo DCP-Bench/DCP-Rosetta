@@ -14,6 +14,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 from generation.skills import integration_skill
@@ -23,8 +24,6 @@ from . import aspbench, harnesses, judge, workspace
 ROOT = Path(__file__).resolve().parents[1]
 BENCHMARKS = {aspbench.NAME: aspbench}
 ARMS = ("no-skill", "skill")
-# Set by a Claude Code session for its children; a session started from one must not see them.
-NESTED_SESSION_VARIABLES = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
 
 
 def csv(text):
@@ -113,7 +112,7 @@ def stop_tree(process):
 
 def session(harness, model, text, folder, trial_folder, timeout, extra):
     """Run one headless session in `folder` and return what its transcript shows."""
-    environment = {key: value for key, value in os.environ.items() if key not in NESTED_SESSION_VARIABLES}
+    environment = harness.environment(os.environ)
     started = time.monotonic()
     with open(trial_folder / "transcript.jsonl", "wb") as out, open(trial_folder / "harness.stderr", "wb") as err:
         process = subprocess.Popen(harness.command(model, extra), cwd=folder, stdin=subprocess.PIPE, stdout=out,
@@ -133,10 +132,14 @@ def session(harness, model, text, folder, trial_folder, timeout, extra):
             "timed_out": timed_out, **harness.summary(transcript)}
 
 
-def run_trial(trial, config, benchmark, tasks, run_folder):
+def run_trial(trial, config, benchmark, tasks, run_folder, stop):
+    """Run and judge one trial, or return its verdict if it has one. `stop` is set by the
+    first session that never reached the model, and no trial starts after that."""
     folder = run_folder / "trials" / trial["folder"]
     if (folder / "verdict.json").is_file():
         return json.loads((folder / "verdict.json").read_text(encoding="utf-8"))
+    if stop.is_set():
+        return {**trial, "status": "not_started"}
     if folder.exists():  # interrupted before its verdict: keep what is there, start again
         folder.rename(folder.with_name(f"{folder.name}.interrupted-{int(time.time())}"))
     folder.mkdir(parents=True)
@@ -152,9 +155,16 @@ def run_trial(trial, config, benchmark, tasks, run_folder):
             (space / "submission" / name).write_bytes(data)
         record = {"harness": harnesses.REFERENCE}
     else:
-        record = session(harnesses.HARNESSES[config["harness"]], trial["model"],
-                         workspace.prompt(judge.solver(solver_id), config["run_timeout"]), space, folder,
-                         config["agent_timeout"], config["harness_args"])
+        harness = harnesses.HARNESSES[config["harness"]]
+        record = session(harness, trial["model"], workspace.prompt(judge.solver(solver_id), config["run_timeout"]),
+                         space, folder, config["agent_timeout"], config["harness_args"])
+        if problem := harness.failure(record):
+            # No verdict: the model never ran, so the trial is still owed and runs again on resume.
+            # A login or a usage limit fails every trial alike, so no further one starts.
+            stop.set()
+            row = {**trial, "session": record, "status": "harness_error", "detail": problem}
+            write_json(folder / "harness_error.json", row)
+            return row
     verdict = judge.judge(benchmark, task, solver_id, space / "submission", timeout=config["run_timeout"],
                           memory_mb=config["memory_mb"])
     row = {**trial, "session": record, **verdict}
@@ -217,13 +227,23 @@ def command_run(args):
                                     "skill": skill_of(solver_id)[0].relative_to(ROOT).as_posix(),
                                     "skill_sha256": skill_of(solver_id)[1]} for solver_id in solvers}})
     by_id = {task.id: task for task in all_tasks}
-    done = 0
+    done, stopped, stop = 0, None, threading.Event()
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(run_trial, trial, config, benchmark, by_id, run_folder) for trial in trials]
+        futures = [pool.submit(run_trial, trial, config, benchmark, by_id, run_folder, stop) for trial in trials]
         for future in concurrent.futures.as_completed(futures):
-            row, done = future.result(), done + 1
+            row = future.result()
+            if row["status"] == "not_started":
+                continue
+            done += 1
             print(f"[{done}/{len(trials)}] {row['status']:<14} {row['id']}", flush=True)
-    return command_report(args)
+            if row["status"] == "harness_error":
+                stopped = stopped or row["detail"]
+    command_report(args)
+    if stopped:
+        print(f"\nStopped: a session never reached the model ({stopped}). Trials without a verdict run again "
+              "when the same command is repeated.")
+        return 2
+    return 0
 
 
 def command_judge(args):

@@ -2,12 +2,43 @@
 made-up archive and a faked container (no engine, no agent, no benchmark download)."""
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from external_eval import __main__ as cli
 from external_eval import aspbench, harnesses, judge, workspace
+
+# Two stand-ins for an agent CLI, run as `python -c`. The first reads the prompt, hands in
+# a submission and reports what a session reports; the second fails as an expired login does.
+AGENT = r'''
+import json, pathlib, sys
+assert "TASK.md" in sys.stdin.read()
+pathlib.Path("submission/run.sh").write_text("python3 solution.py\n")
+pathlib.Path("submission/solution.py").write_text('{"answer": 42}\n')
+skills = sorted(path.parent.name for path in pathlib.Path(".").glob(".claude/skills/*/SKILL.md"))
+print(json.dumps({"type": "system", "subtype": "init", "skills": skills, "mcp_servers": []}))
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "num_turns": 3,
+                  "usage": {"input_tokens": 10, "output_tokens": 5}, "permission_denials": []}))
+'''
+EXPIRED = r'''
+import json
+print(json.dumps({"type": "system", "subtype": "init", "skills": []}))
+print(json.dumps({"type": "result", "subtype": "success", "is_error": True, "terminal_reason": "api_error",
+                  "result": "Failed to authenticate", "usage": {"input_tokens": 0, "output_tokens": 0}}))
+'''
+
+
+class Scripted(harnesses.Claude):
+    def __init__(self, script):
+        self.script = script
+
+    def command(self, model, extra=()):
+        return [sys.executable, "-c", self.script]
+
+    def version(self):
+        return "scripted"
 
 STATEMENT = """# Problem Statement
 
@@ -185,13 +216,33 @@ class Workspaces(unittest.TestCase):
 
 
 class Harnesses(unittest.TestCase):
+    def test_a_session_that_never_reached_the_model_is_a_failure_of_the_harness(self):
+        failure = harnesses.Claude().failure
+        spent = {"input_tokens": 10, "output_tokens": 5}
+        self.assertIsNone(failure({"result": {"is_error": False, "usage": spent}}))
+        self.assertIsNone(failure({"result": {"is_error": True, "subtype": "error_max_turns", "usage": spent}}))
+        self.assertIsNone(failure({"result": None, "timed_out": True}))
+        self.assertIn("exit code 1", failure({"result": None, "timed_out": False, "exit_code": 1}))
+        self.assertEqual(failure({"result": {"terminal_reason": "api_error", "result": "OAuth session expired"}}),
+                         "OAuth session expired")
+        self.assertIn("before the model ran", failure({"result": {"is_error": True, "usage": {}}}))
+
     def test_claude_runs_headless_with_project_settings_only(self):
         command = harnesses.Claude().command("haiku", ["--max-budget-usd", "1"])
         for part in ("--print", "haiku", "stream-json", "acceptEdits", "Bash(./run-submission*)", "--strict-mcp-config"):
             self.assertIn(part, command)
+        self.assertEqual(command[command.index("--tools") + 1], "Bash,Read,Write,Edit,Glob,Grep,Skill")
         self.assertEqual(command[command.index("--setting-sources") + 1], "project")
         self.assertEqual(command[command.index("--permission-prompts") + 1], "none")
         self.assertEqual(command[-2:], ["--max-budget-usd", "1"])
+
+    def test_a_host_session_does_not_leak_its_variables_into_a_child(self):
+        own = {"PATH": "p", "ANTHROPIC_API_KEY": "k", "ANTHROPIC_BASE_URL": "u", "CLAUDE_CONFIG_DIR": "c"}
+        self.assertEqual(harnesses.Claude().environment(own), own)      # a terminal: nothing is dropped
+        nested = {**own, "CLAUDECODE": "1", "CLAUDE_CODE_SIMPLE": "1", "CLAUDE_EFFORT": "high",
+                  "CLAUDE_CODE_OAUTH_TOKEN": "t"}
+        self.assertEqual(harnesses.Claude().environment(nested),
+                         {"PATH": "p", "ANTHROPIC_API_KEY": "k", "CLAUDE_CONFIG_DIR": "c", "CLAUDE_CODE_OAUTH_TOKEN": "t"})
 
     def test_summary_reads_what_loaded_the_cost_and_skill_use(self):
         events = [{"type": "system", "subtype": "init", "model": "m", "skills": ["dcp-clingo"], "mcp_servers": []},
@@ -236,6 +287,31 @@ class Runs(unittest.TestCase):
         low, high = cli.wilson(8, 10)
         self.assertAlmostEqual(low, 0.490, places=3)
         self.assertAlmostEqual(high, 0.943, places=3)
+
+    def test_agent_sessions_are_judged_and_a_failed_login_stops_the_run_without_verdicts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            data = archive(temp / "archive")
+            arguments = ["run", "--data", str(data), "--work-root", str(temp / "runs"), "--run-id", "t",
+                         "--harness", "claude", "--models", "m", "--solvers", "clingo_asp", "--tiers", "hard",
+                         "--allow-inherited-instructions"]
+            run = temp / "runs" / "t"
+            with patch.object(judge, "run_in_image", FakeContainer()), \
+                    patch.object(judge, "_image", lambda solver_id: ({}, "sha256:test")), patch("builtins.print"):
+                with patch.dict(harnesses.HARNESSES, {"claude": Scripted(EXPIRED)}):
+                    self.assertEqual(cli.main(arguments), 2)
+                self.assertEqual(list(run.glob("trials/*/verdict.json")), [])
+                errors = list(run.glob("trials/*/harness_error.json"))
+                self.assertEqual(len(errors), 1)                       # the run stopped at the first one
+                self.assertEqual(json.loads(errors[0].read_text(encoding="utf-8"))["detail"], "Failed to authenticate")
+                with patch.dict(harnesses.HARNESSES, {"claude": Scripted(AGENT)}):
+                    self.assertEqual(cli.main(arguments), 0)           # the same command picks it up
+            verdicts = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(run.glob("trials/*/verdict.json"))]
+            self.assertEqual([(v["arm"], v["status"]) for v in verdicts],
+                             [("no-skill", "accepted"), ("skill", "accepted")] * 2)
+            self.assertEqual([v["session"]["loaded"]["skills"] for v in verdicts], [[], ["dcp-clingo"]] * 2)
+            self.assertEqual(verdicts[0]["session"]["result"]["num_turns"], 3)
+            self.assertTrue((run / "trials" / verdicts[0]["folder"] / "transcript.jsonl").is_file())
 
     def test_a_reference_run_goes_end_to_end_and_resumes_without_running_again(self):
         with tempfile.TemporaryDirectory() as temp:
