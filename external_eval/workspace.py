@@ -1,0 +1,48 @@
+"""The folder one agent session works in: the statement, an empty submission, a command to
+test it, and the solver skill in the arm that has one. Nothing else differs between arms."""
+import os
+from pathlib import Path
+import shutil
+
+PROMPT = (Path(__file__).parent / "prompt.md").read_text(encoding="utf-8")
+
+# Files a coding agent reads from the folders above its working folder. A workspace under
+# one of them would run with this repository's instructions, or another project's.
+INSTRUCTION_FILES = (".git", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "GEMINI.md")
+
+RUN_SUBMISSION = """#!/bin/sh
+# Runs submission/ in the solver container, as the judge will, and prints what it printed.
+cd "$(dirname "$0")" || exit 2
+PYTHONPATH="{repo}" exec "{python}" -m external_eval exec --solver {solver_id} --submission submission \\
+    --run-timeout {run_timeout} --memory-mb {memory_mb}
+"""
+
+
+def inherited_instructions(folder):
+    """The instruction files and repositories a workspace in `folder` would inherit."""
+    folder = Path(folder).resolve()
+    return [str(parent / name) for parent in (folder, *folder.parents) for name in INSTRUCTION_FILES
+            if (parent / name).exists()]
+
+
+def prompt(solver, run_timeout):
+    return PROMPT.format(solver_name=solver["name"], environment=solver["environment"], run_timeout=run_timeout)
+
+
+def build(folder, *, statement, solver_id, skill, skill_folder, python, repo, run_timeout, memory_mb):
+    """Create the workspace at `folder`. `skill` is the skill bundle to install under
+    `skill_folder` (where the harness looks for project skills), or None for the arm without."""
+    folder = Path(folder)
+    folder.mkdir(parents=True)
+    (folder / "TASK.md").write_text(statement, encoding="utf-8", newline="\n")
+    (folder / "submission").mkdir()
+    script = folder / "run-submission"
+    script.write_text(RUN_SUBMISSION.format(repo=Path(repo).as_posix(), python=Path(python).as_posix(),
+                                            solver_id=solver_id, run_timeout=run_timeout, memory_mb=memory_mb),
+                      encoding="utf-8", newline="\n")
+    if os.name != "nt":
+        script.chmod(0o755)
+    if skill is not None:
+        skill = Path(skill)
+        shutil.copytree(skill, folder / skill_folder / skill.name, ignore=shutil.ignore_patterns("__pycache__"))
+    return folder

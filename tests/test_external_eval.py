@@ -1,0 +1,273 @@
+"""external_eval: the benchmark adapter, the judge, workspaces and a whole run, against a
+made-up archive and a faked container (no engine, no agent, no benchmark download)."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from external_eval import __main__ as cli
+from external_eval import aspbench, harnesses, judge, workspace
+
+STATEMENT = """# Problem Statement
+
+Pick the answer.
+
+## Instance Data
+
+```json
+{"numbers": [40, 41, 42]}
+```
+
+## Output Format
+
+```json
+{"answer": 42, "found": true, "steps": [{"at": 1, "pick": "x"}, {"at": 2, "pick": "y"}]}
+```
+
+A placeholder stays:
+
+```json
+{"answer": <integer>}
+```
+"""
+
+
+def archive(root, tier="hard", names=("01_demo", "02_other")):
+    """A two-task archive in ASP-Bench's layout. A solution 'prints' its own text."""
+    for folder in (root / "problems" / tier, root / "solutions" / tier):
+        folder.mkdir(parents=True)
+    for name in names:
+        (root / "problems" / tier / f"{name}_{tier}.md").write_text(STATEMENT, encoding="utf-8")
+        (root / "problems" / tier / f"{name}_{tier}_ground_truth.py").write_text("# validator\n", encoding="utf-8")
+        (root / "solutions" / tier / f"{name}_{tier}_solution.py").write_text('{"answer": 42}\n', encoding="utf-8")
+    return root
+
+
+class FakeContainer:
+    """Stands in for judge.run_in_image. A validator accepts {"answer": 42}; a submission
+    prints its solution.py, or what `stdout` says."""
+
+    def __init__(self, stdout=None, **outcome):
+        self.calls, self.stdout, self.outcome = [], stdout, outcome
+
+    def __call__(self, solver_id, files, script, timeout, memory_mb=2048):
+        self.calls.append((solver_id, sorted(files), script))
+        if "validator.py" in files:
+            valid = json.loads(files["solution.json"]).get("answer") == 42
+            return judge.Outcome(0, json.dumps({"valid": valid, "message": "checked"}), "", 0.1)
+        if self.outcome:
+            return judge.Outcome(**{"code": None, "stdout": "", "stderr": "", "seconds": 0.1, **self.outcome})
+        stdout = self.stdout if self.stdout is not None else files.get("solution.py", b"").decode()
+        return judge.Outcome(0, stdout, "", 0.1)
+
+
+class Statements(unittest.TestCase):
+    def test_shorten_masks_scalars_outside_lists_and_keeps_one_entry_per_list(self):
+        example = {"cost": 7, "ok": True, "name": "a", "none": None, "rows": [[1, 2], [3, 4]],
+                   "steps": [{"at": 1, "tags": ["p", "q"]}, {"at": 2, "tags": []}], "empty": []}
+        self.assertEqual(aspbench.shorten(example), {
+            "cost": "<number>", "ok": "<boolean>", "name": "<string>", "none": None, "rows": [[1, "..."], "..."],
+            "steps": [{"at": 1, "tags": ["p", "..."]}, "..."], "empty": []})
+
+    def test_only_examples_under_output_format_are_redacted(self):
+        text, count = aspbench.redact_examples(STATEMENT)
+        self.assertEqual(count, 1)
+        self.assertIn('{"numbers": [40, 41, 42]}', text)          # instance data is untouched
+        self.assertIn('{"answer": <integer>}', text)               # a placeholder is untouched
+        self.assertNotIn('"answer": 42', text)
+        self.assertIn('"answer": "<number>"', text)
+        self.assertIn(aspbench.NOTE, text)
+
+    def test_tasks_statement_and_examples(self):
+        with tempfile.TemporaryDirectory() as temp:
+            tasks = aspbench.tasks(archive(Path(temp)), ("hard",))
+            self.assertEqual([task.id for task in tasks], ["hard/01_demo", "hard/02_other"])
+            self.assertEqual(aspbench.statement(tasks[0], "original"), STATEMENT)
+            self.assertNotIn('"answer": 42', aspbench.statement(tasks[0]))
+            self.assertEqual(len(aspbench.printed_examples(tasks[0])), 1)
+            with self.assertRaises(ValueError):
+                aspbench.tasks(temp, ("medium",))
+
+    def test_validate_reads_the_verdict_and_reports_a_broken_validator(self):
+        with tempfile.TemporaryDirectory() as temp:
+            task = aspbench.tasks(archive(Path(temp)), ("hard",))[0]
+            self.assertEqual(aspbench.validate(task, '{"answer": 42}', FakeContainer()), ("valid", "checked"))
+            self.assertEqual(aspbench.validate(task, '{"answer": 1}', FakeContainer())[0], "invalid")
+            printed = json.dumps({"valid": True, "message": "ok"}, indent=2) + "\n"   # over several lines
+            spread = lambda *a, **k: judge.Outcome(0, printed, "", 0.1)  # noqa: E731
+            self.assertEqual(aspbench.validate(task, "{}", spread), ("valid", "ok"))
+            crashed = lambda *a, **k: judge.Outcome(1, "", "Traceback", 0.1)  # noqa: E731
+            self.assertEqual(aspbench.validate(task, "{}", crashed), ("validator_error", "Traceback"))
+
+
+class Judging(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.task = aspbench.tasks(archive(root / "archive"), ("hard",))[0]
+        self.folder = root / "submission"
+        self.folder.mkdir()
+
+    def judged(self, container):
+        return judge.judge(aspbench, self.task, "clingo_asp", self.folder, timeout=5, run=container)
+
+    def test_extract_solution_takes_the_last_json_object(self):
+        self.assertEqual(judge.extract_solution('log\n{"a": 1}\n{"a": 2}\n'), '{"a": 2}')
+        self.assertEqual(judge.extract_solution('{\n "a": 1\n}\n'), '{\n "a": 1\n}')
+        self.assertIsNone(judge.extract_solution("[1, 2]\nno json"))
+
+    def test_statuses(self):
+        self.assertEqual(self.judged(FakeContainer())["status"], "no_submission")
+        (self.folder / "run.sh").write_bytes(b"python3 model.py\r\n")
+        (self.folder / "model.py").write_text("import clingo\n", encoding="utf-8")
+        container = FakeContainer(stdout='{"answer": 42}\n')
+        accepted = self.judged(container)
+        self.assertEqual(accepted["status"], "accepted")
+        self.assertEqual(accepted["audit"], {"mentions_solver": True, "solution_in_files": False})
+        self.assertIn("exec sh run.sh", container.calls[0][2])
+        self.assertEqual(self.judged(FakeContainer(stdout='{"answer": 1}'))["status"], "rejected")
+        self.assertEqual(self.judged(FakeContainer(stdout="nothing"))["status"], "no_solution")
+        self.assertEqual(self.judged(FakeContainer(timed_out=True))["status"], "timeout")
+        self.assertEqual(self.judged(FakeContainer(code=2, stderr="boom"))["status"], "run_error")
+        self.assertEqual(self.judged(FakeContainer(error="image missing"))["status"], "infrastructure_error")
+
+    def test_windows_line_endings_are_removed_and_a_written_out_answer_is_flagged(self):
+        (self.folder / "run.sh").write_bytes(b"cat answer.json\r\n")
+        (self.folder / "answer.json").write_text('{ "answer": 42 }', encoding="utf-8")
+        self.assertEqual(judge.submission_files(self.folder)["run.sh"], b"cat answer.json\n")
+        verdict = self.judged(FakeContainer(stdout='{"answer": 42}'))
+        self.assertEqual(verdict["audit"], {"mentions_solver": False, "solution_in_files": True})
+
+    def test_an_unknown_solver_is_refused(self):
+        with self.assertRaises(ValueError):
+            judge.solver("gurobipy_python")
+
+
+class Workspaces(unittest.TestCase):
+    def build(self, folder, skill):
+        return workspace.build(folder, statement="the task", solver_id="clingo_asp", skill=skill,
+                               skill_folder=".claude/skills", python="C:/venv/python.exe", repo="C:/repo",
+                               run_timeout=60, memory_mb=2048)
+
+    def test_the_arms_differ_only_by_the_skill(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            skill = temp / "dcp-demo"
+            (skill / "interfaces").mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: dcp-demo\n---\n", encoding="utf-8")
+            (skill / "interfaces" / "asp.md").write_text("asp", encoding="utf-8")
+            without, with_skill = self.build(temp / "a", None), self.build(temp / "b", skill)
+            files = lambda root: sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())  # noqa: E731
+            self.assertEqual(files(without), ["TASK.md", "run-submission"])
+            self.assertEqual(files(with_skill), [".claude/skills/dcp-demo/SKILL.md",
+                                                 ".claude/skills/dcp-demo/interfaces/asp.md", "TASK.md", "run-submission"])
+            script = (without / "run-submission").read_bytes()
+            self.assertEqual(script, (with_skill / "run-submission").read_bytes())
+            self.assertNotIn(b"\r", script)
+            self.assertIn(b"--solver clingo_asp", script)
+            self.assertTrue((without / "submission").is_dir())
+
+    def test_the_prompt_names_the_solver_and_no_skill(self):
+        text = workspace.prompt(judge.solver("picat"), 60)
+        self.assertIn("with Picat", text)
+        self.assertIn("after 60 seconds", text)
+        self.assertNotIn("skill", text.lower())
+        self.assertNotIn("{", text)
+
+    def test_instructions_above_a_workspace_are_found(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp).resolve()
+            (temp / "AGENTS.md").write_text("x", encoding="utf-8")
+            (temp / "runs" / "one").mkdir(parents=True)
+            self.assertIn(str(temp / "AGENTS.md"), workspace.inherited_instructions(temp / "runs" / "one"))
+
+
+class Harnesses(unittest.TestCase):
+    def test_claude_runs_headless_with_project_settings_only(self):
+        command = harnesses.Claude().command("haiku", ["--max-budget-usd", "1"])
+        for part in ("--print", "haiku", "stream-json", "acceptEdits", "Bash(./run-submission*)", "--strict-mcp-config"):
+            self.assertIn(part, command)
+        self.assertEqual(command[command.index("--setting-sources") + 1], "project")
+        self.assertEqual(command[command.index("--permission-prompts") + 1], "none")
+        self.assertEqual(command[-2:], ["--max-budget-usd", "1"])
+
+    def test_summary_reads_what_loaded_the_cost_and_skill_use(self):
+        events = [{"type": "system", "subtype": "init", "model": "m", "skills": ["dcp-clingo"], "mcp_servers": []},
+                  {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill",
+                                                                 "input": {"skill": "dcp-clingo"}}]}},
+                  {"type": "result", "subtype": "success", "num_turns": 9, "total_cost_usd": 0.12}]
+        summary = harnesses.Claude().summary("not json\n" + "\n".join(json.dumps(event) for event in events))
+        self.assertEqual(summary["loaded"]["skills"], ["dcp-clingo"])
+        self.assertEqual(summary["result"]["num_turns"], 9)
+        self.assertTrue(summary["skill_used"])
+        self.assertFalse(harnesses.Claude().summary(json.dumps(events[0]))["skill_used"])
+
+
+class Runs(unittest.TestCase):
+    def test_selection_is_fixed_and_the_plan_is_the_full_product(self):
+        with tempfile.TemporaryDirectory() as temp:
+            tasks = aspbench.tasks(archive(Path(temp), names=[f"{n:02d}_t" for n in range(1, 9)]), ("hard",))
+            first = cli.select(tasks, ["hard"], 3, 0, [])
+            self.assertEqual(first, cli.select(tasks, ["hard"], 3, 0, []))
+            self.assertEqual(len(first), 3)
+            self.assertEqual(cli.select(tasks, ["hard"], 0, 0, []), tasks)
+            self.assertEqual([t.id for t in cli.select(tasks, ["hard"], 0, 0, ["hard/02_t"])], ["hard/02_t"])
+            trials = cli.plan(first, ["clingo_asp", "picat"], cli.ARMS, ["haiku"], 2)
+            self.assertEqual(len(trials), 3 * 2 * 2 * 1 * 2)
+            self.assertEqual(len({trial["id"] for trial in trials}), len(trials))
+
+    def test_summary_gives_rates_intervals_and_the_paired_comparison(self):
+        def row(task, arm, status, **extra):
+            return {"task": task, "tier": "hard", "solver": "picat", "arm": arm, "model": "m", "seed": 1,
+                    "status": status, **extra}
+        rows = [row("a", "skill", "accepted", session={"skill_used": True},
+                    audit={"mentions_solver": True, "solution_in_files": False}),
+                row("a", "no-skill", "rejected"),
+                row("b", "skill", "accepted", audit={"mentions_solver": False, "solution_in_files": False}),
+                row("b", "no-skill", "accepted", audit={"mentions_solver": True, "solution_in_files": True})]
+        summary = cli.summarise(rows)
+        no_skill, skill = summary["cells"]
+        self.assertEqual((skill["accepted"], skill["trials"], skill["flagged"], skill["skill_used"]), (2, 2, 1, 1))
+        self.assertEqual((no_skill["accepted"], no_skill["flagged"], no_skill["statuses"]["rejected"]), (1, 1, 1))
+        self.assertEqual(summary["paired"], [{"solver": "picat", "model": "m", "tier": "hard", "both": 1,
+                                              "skill_only": 1, "no_skill_only": 0, "neither": 0}])
+        low, high = cli.wilson(8, 10)
+        self.assertAlmostEqual(low, 0.490, places=3)
+        self.assertAlmostEqual(high, 0.943, places=3)
+
+    def test_a_reference_run_goes_end_to_end_and_resumes_without_running_again(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            data = archive(temp / "archive")
+            container = FakeContainer()
+            arguments = ["run", "--data", str(data), "--work-root", str(temp / "runs"), "--run-id", "t",
+                         "--harness", "reference", "--solvers", "clingo_asp", "--tiers", "hard"]
+            with patch.object(judge, "run_in_image", container), \
+                    patch.object(judge, "_image", lambda solver_id: ({}, "sha256:test")), \
+                    patch("builtins.print"):
+                self.assertEqual(cli.main(arguments), 0)
+                calls = len(container.calls)
+                self.assertEqual(cli.main(arguments), 0)
+                self.assertEqual(len(container.calls), calls)        # every trial already had its verdict
+                with self.assertRaises(SystemExit):                   # same run id, other settings
+                    cli.main([*arguments, "--examples", "original"])
+            run = temp / "runs" / "t"
+            verdicts = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(run.glob("trials/*/verdict.json"))]
+            self.assertEqual([(v["task"], v["arm"], v["status"]) for v in verdicts],
+                             [("hard/01_demo", "no-skill", "accepted"), ("hard/01_demo", "skill", "accepted"),
+                              ("hard/02_other", "no-skill", "accepted"), ("hard/02_other", "skill", "accepted")])
+            self.assertEqual(verdicts[0]["id"], "hard-01_demo__clingo_asp__no-skill__reference__s1")
+            self.assertTrue(verdicts[0]["folder"].startswith("hard-01-demo-clingo_asp-ns-reference-s1-"))
+            without, with_skill = (run / "trials" / verdict["folder"] / "workspace" for verdict in verdicts[:2])
+            self.assertTrue((with_skill / ".claude" / "skills" / "dcp-clingo" / "SKILL.md").is_file())
+            self.assertFalse((without / ".claude").exists())
+            self.assertNotIn('"answer": 42', (without / "TASK.md").read_text(encoding="utf-8"))
+            manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["solvers"]["clingo_asp"]["skill"], "solvers/clingo/skills/dcp-clingo")
+            self.assertEqual(json.loads((run / "report.json").read_text(encoding="utf-8"))["cells"][0]["rate"], 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
