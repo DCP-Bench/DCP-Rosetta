@@ -343,8 +343,9 @@ def command_report(args):
 
 
 def command_selftest(args):
-    """Without any agent: every reference solution must be accepted, and every redacted
-    example rejected. Also counts the printed examples the validators accept as they are."""
+    """Without any agent: every reference solution must be accepted, and the statements an
+    agent gets must hold no concrete value in an example, nor an example the validator
+    accepts. Also counts the printed examples the validators accept as published."""
     benchmark = BENCHMARKS[args.benchmark]
     tasks = benchmark.tasks(args.data, csv(args.tiers))
     image = benchmark.VALIDATOR_IMAGE  # the reference solutions need what the validators need
@@ -354,27 +355,35 @@ def command_selftest(args):
         outcome = judge.run_submission(image, files, args.run_timeout)
         solution = judge.extract_solution(outcome.stdout)
         reference = benchmark.validate(task, solution, judge.run_in_image)[0] if solution else "no_solution"
-        original, redacted = [], []
-        for example in benchmark.printed_examples(task):
-            original.append(benchmark.validate(task, example, judge.run_in_image)[0])
-            redacted.append(benchmark.validate(task, json.dumps(benchmark.shorten(json.loads(example))),
-                                               judge.run_in_image)[0])
-        return task, reference, original, redacted
+        original = [benchmark.validate(task, example, judge.run_in_image)[0]
+                    for example in benchmark.printed_examples(task)]
+        redacted, left = [], []
+        for block in benchmark.redacted_examples(task):
+            left += benchmark.concrete_values(block)
+            try:
+                json.loads(block)
+            except ValueError:
+                continue
+            redacted.append(benchmark.validate(task, block, judge.run_in_image)[0])
+        return task, reference, original, redacted, left
 
     failures = 0
     counts = {tier: {"tasks": 0, "reference accepted": 0, "with a printed example": 0,
-                     "printed example accepted": 0, "redacted example accepted": 0} for tier in csv(args.tiers)}
+                     "printed example accepted": 0, "redacted example accepted": 0,
+                     "values left after redaction": 0} for tier in csv(args.tiers)}
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for task, reference, original, redacted in pool.map(check, tasks):
+        for task, reference, original, redacted, left in pool.map(check, tasks):
             count = counts[task.tier]
             count["tasks"] += 1
             count["reference accepted"] += reference == "valid"
             count["with a printed example"] += bool(original)
             count["printed example accepted"] += "valid" in original
             count["redacted example accepted"] += "valid" in redacted
-            if reference != "valid" or "valid" in redacted:
+            count["values left after redaction"] += len(left)
+            if reference != "valid" or "valid" in redacted or left:
                 failures += 1
-                print(f"FAIL {task.id}: reference {reference}, redacted examples {redacted}", flush=True)
+                print(f"FAIL {task.id}: reference {reference}, redacted examples {redacted}, values left {left[:5]}",
+                      flush=True)
             elif "valid" in original:
                 print(f"leak {task.id}: the printed example passes the validator", flush=True)
     for tier, count in counts.items():

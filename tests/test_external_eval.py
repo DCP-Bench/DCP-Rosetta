@@ -61,6 +61,12 @@ A placeholder stays:
 ```json
 {"answer": <integer>}
 ```
+
+An example that does not parse loses its values, and keeps its choices:
+
+```json
+{"cost": 7, "side": "left" | "right", "rows": [{"id": 1, "tag": "a"}, ...]}
+```
 """
 
 
@@ -94,21 +100,34 @@ class FakeContainer:
 
 
 class Statements(unittest.TestCase):
-    def test_shorten_masks_scalars_outside_lists_and_keeps_one_entry_per_list(self):
+    def test_shorten_masks_every_value_and_keeps_one_entry_per_list(self):
         example = {"cost": 7, "ok": True, "name": "a", "none": None, "rows": [[1, 2], [3, 4]],
                    "steps": [{"at": 1, "tags": ["p", "q"]}, {"at": 2, "tags": []}], "empty": []}
         self.assertEqual(aspbench.shorten(example), {
-            "cost": "<number>", "ok": "<boolean>", "name": "<string>", "none": None, "rows": [[1, "..."], "..."],
-            "steps": [{"at": 1, "tags": ["p", "..."]}, "..."], "empty": []})
+            "cost": "<number>", "ok": "<boolean>", "name": "<string>", "none": None,
+            "rows": [["<number>", "..."], "..."], "steps": [{"at": "<number>", "tags": ["<string>", "..."]}, "..."],
+            "empty": []})
+        self.assertEqual(aspbench.concrete_values(json.dumps(aspbench.shorten(example))), [])
+
+    def test_values_in_an_example_that_does_not_parse_are_masked(self):
+        text = '{"k": 3, "name": "Ann", "ok": true, "x": -1.5, "pick": "a" | "b", "n": <integer 0-9>, "z": null, ...}'
+        self.assertEqual(aspbench.concrete_values(text), ["3", '"Ann"', "true", "-1.5"])
+        masked = aspbench.mask_values(text)
+        self.assertEqual(masked, '{"k": <number>, "name": "<string>", "ok": <boolean>, "x": <number>, '
+                                 '"pick": "a" | "b", "n": <integer 0-9>, "z": null, ...}')
+        self.assertEqual(aspbench.concrete_values(masked), [])
+        self.assertEqual(aspbench.concrete_values('{"q0": "v1", "id": "x2"}'), ['"v1"', '"x2"'])
 
     def test_only_examples_under_output_format_are_redacted(self):
         text, count = aspbench.redact_examples(STATEMENT)
-        self.assertEqual(count, 1)
+        self.assertEqual(count, 2)
         self.assertIn('{"numbers": [40, 41, 42]}', text)          # instance data is untouched
         self.assertIn('{"answer": <integer>}', text)               # a placeholder is untouched
         self.assertNotIn('"answer": 42', text)
         self.assertIn('"answer": "<number>"', text)
-        self.assertIn(aspbench.NOTE, text)
+        self.assertIn('{"cost": <number>, "side": "left" | "right", "rows": [{"id": <number>, "tag": "<string>"}, ...]}',
+                      text)
+        self.assertEqual(text.count(aspbench.NOTE), 2)
 
     def test_tasks_statement_and_examples(self):
         with tempfile.TemporaryDirectory() as temp:

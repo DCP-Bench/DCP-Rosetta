@@ -104,9 +104,13 @@ benchmark's own solutions are on the same disk, so every entry there is worth re
 
 - **Redacted examples.** Every statement prints a JSON example of the output. In v1.1 the
   validator accepts that example as the solution for 37 of the 128 statements, 33 of them
-  in the hard tier (`selftest` prints the count). By default a statement is given with each example
-  shortened: a value outside a list becomes its type, and a list keeps its first entry.
-  `--examples original` gives the statements as published.
+  in the hard tier (`selftest` prints the count). Examples that are not valid JSON leak too:
+  some print the optimum, and the hard zebra puzzle prints most of the true first house.
+  By default every value in an example under "Output Format" is replaced by its type
+  (`<number>`, `"<string>"`, `<boolean>`); keys, `<...>` placeholders and choices written
+  as `"a" | "b"` stay, and a list that parses as JSON keeps one entry. `selftest` fails if
+  a value is left or a redacted example is accepted. `--examples original` gives the
+  statements as published.
 - **One instance.** A statement carries its instance in the text, one per variant, so a
   model fitted to that instance cannot be told from a general one.
 - **Free-form output.** Solutions are nested JSON with strings, so a submission formats its

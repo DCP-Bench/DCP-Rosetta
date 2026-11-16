@@ -21,9 +21,12 @@ VALIDATOR_TIMEOUT = 120
 
 OUTPUT_HEADING = re.compile(r"^#+\s*output format\s*$", re.I | re.M)
 JSON_BLOCK = re.compile(r"(```json\s*\n)(.*?)(```)", re.S)
-NOTE = ("*The example is shortened: a value outside a list is replaced by its type, and a list "
-        "shows its first entry only.*")
+NOTE = "*In this example every value is replaced by its type, so it shows the shape of the answer only.*"
 PLACEHOLDERS = {bool: "<boolean>", int: "<number>", float: "<number>", str: "<string>"}
+# The parts of a JSON-like example: strings, <placeholders>, numbers, literals, and the two
+# characters that decide what a string is (":" after a key, "|" between choices).
+TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|<[^<>\n]*>|(?<![\w.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?![\w.])'
+                   r'|\b(?:true|false|null)\b|[:|]')
 
 
 @dataclass(frozen=True)
@@ -56,27 +59,56 @@ def tasks(root, tiers=TIERS):
 
 # ---- Statements -------------------------------------------------------------------------
 
-def shorten(value, in_list=False):
-    """An output example with its answer removed and its shape kept.
-
-    Outside a list every scalar becomes its type, so a printed optimum or a single-valued
-    answer is gone while the keys stay. A list keeps its first entry as written, as a sample
-    of a record's format, followed by "...".
-    """
+def shorten(value):
+    """An output example with every value replaced by its type, and each list cut to its
+    first entry followed by "...". Keys and nesting stay, so the shape of the answer does."""
     if isinstance(value, list):
-        return [shorten(value[0], True), "..."] if value else []
+        return [shorten(value[0]), "..."] if value else []
     if isinstance(value, dict):
-        return {key: shorten(item, in_list) for key, item in value.items()}
-    if in_list or value is None:
-        return value
-    return PLACEHOLDERS[type(value)]
+        return {key: shorten(item) for key, item in value.items()}
+    return value if value is None else PLACEHOLDERS[type(value)]
+
+
+def _values(text):
+    """The tokens of a JSON-like text that are concrete values, as matches: not a key, not a
+    <placeholder>, not null, and not one of the choices in `"a" | "b"`."""
+    tokens = list(TOKEN.finditer(text))
+    found = []
+    for i, match in enumerate(tokens):
+        token = match.group(0)
+        before = tokens[i - 1].group(0) if i else ""
+        after = tokens[i + 1].group(0) if i + 1 < len(tokens) else ""
+        if token in (":", "|", "null", '"..."') or token.startswith("<") or "|" in (before, after):
+            continue
+        if re.fullmatch(r'"<[^<>]*>"', token):
+            continue  # a placeholder written as a string
+        if token.startswith('"') and after == ":" and not text[match.end():tokens[i + 1].start()].strip():
+            continue  # a key
+        found.append(match)
+    return found
+
+
+def mask_values(text):
+    """A JSON-like text with each concrete value replaced by its type, for an example that
+    does not parse (it holds "...", <placeholders> or choices)."""
+    for match in reversed(_values(text)):
+        token = match.group(0)
+        kind = '"<string>"' if token.startswith('"') else "<boolean>" if token in ("true", "false") else "<number>"
+        text = text[: match.start()] + kind + text[match.end():]
+    return text
+
+
+def concrete_values(text):
+    """The concrete values left in a JSON-like text; a redacted example has none."""
+    return [match.group(0) for match in _values(text)]
 
 
 def redact_examples(text):
-    """`text` with each JSON example under "Output Format" shortened, and how many were.
+    """`text` with every value in the examples under "Output Format" replaced by its type,
+    and how many examples changed.
 
-    An example that does not parse is a placeholder already and stays as it is. In v1.1,
-    37 of the 128 statements print an example their own validator accepts.
+    In v1.1, 37 of the 128 statements print an example their own validator accepts, and
+    examples that do not parse as JSON print optima and parts of answers too.
     """
     heading = OUTPUT_HEADING.search(text)
     if not heading:
@@ -86,13 +118,22 @@ def redact_examples(text):
     def replace(match):
         nonlocal count
         try:
-            example = json.loads(match.group(2))
+            example = json.dumps(shorten(json.loads(match.group(2))), indent=2) + "\n"
         except ValueError:
+            example = mask_values(match.group(2))
+        if example == match.group(2):
             return match.group(0)
         count += 1
-        return f"{match.group(1)}{json.dumps(shorten(example), indent=2)}\n{match.group(3)}\n\n{NOTE}"
+        return f"{match.group(1)}{example}{match.group(3)}\n\n{NOTE}"
 
     return text[: heading.end()] + JSON_BLOCK.sub(replace, text[heading.end():]), count
+
+
+def redacted_examples(task):
+    """The example blocks of the statement as an agent gets it (see `statement`)."""
+    text = statement(task)
+    heading = OUTPUT_HEADING.search(text)
+    return [match.group(2) for match in JSON_BLOCK.finditer(text[heading.end():] if heading else "")]
 
 
 def statement(task, examples="redacted"):
