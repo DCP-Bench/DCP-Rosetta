@@ -36,6 +36,53 @@ SOLVERS = {
         "setup": "export PATH=/opt/picat:$PATH; ",
         "marker": r"picat|\.pi\b",
     },
+    "cpmpy_python": {
+        "name": "CPMpy",
+        "environment": "Python 3 with CPMpy 1.0 and its OR-Tools 9.15 backend (`import cpmpy`, run with "
+                       "`python3 model.py`).",
+        "setup": "",
+        "marker": r"cpmpy",
+    },
+    "minizinc_gecode": {
+        "name": "MiniZinc",
+        "environment": "MiniZinc 2.9.3 as the `minizinc` command with the Gecode solver "
+                       "(`minizinc --solver gecode model.mzn data.dzn`), and Python 3 with the `minizinc` package.",
+        "setup": "",
+        "marker": r"minizinc|\.mzn\b",
+    },
+    "swipl_clpfd": {
+        "name": "SWI-Prolog",
+        "environment": "SWI-Prolog 9.2 as the `swipl` command (`swipl model.pl`), with library(clpfd) and "
+                       "library(http/json), and Python 3.",
+        "setup": "",
+        "marker": r"swipl|clpfd|\.pl\b",
+    },
+    "idp_z3": {
+        "name": "IDP-Z3",
+        "environment": "Python 3 with IDP-Z3 0.12.1 (the `idp_engine` package, on Z3 4.11) and its "
+                       "`idp-engine` command, which runs the `main` procedure of a `.idp` file.",
+        "setup": "",
+        "marker": r"idp_engine|idp-engine|\.idp\b",
+    },
+    "pumpkin_rust": {
+        "name": "Pumpkin",
+        "environment": "Rust 1.98 with the Pumpkin solver crates prebuilt in /opt/rust/deps, and Python 3. "
+                       "Cargo cannot fetch crates without a network, so compile one file with `rustc --edition "
+                       "2021 -O main.rs -o /tmp/main -L dependency=/opt/rust/deps --extern "
+                       "pumpkin_solver=/opt/rust/deps/libpumpkin_solver-860777bad99b1a12.rlib --extern "
+                       "serde_json=/opt/rust/deps/libserde_json-cd37fba7b8405efa.rlib` and run `/tmp/main`; "
+                       "the compile counts toward the time limit.",
+        "setup": "",
+        "marker": r"pumpkin",
+    },
+    "maxicp_java": {
+        "name": "MaxiCP",
+        "environment": "Java 21 with MaxiCP 0.0.3 and Gson 2.11 in /opt/java/maxicp.jar and /opt/java/gson.jar, "
+                       "and Python 3. Run a one-file program with `java -cp /opt/java/maxicp.jar:/opt/java/gson.jar "
+                       "Main.java`, or compile it first with `javac`; the compile counts toward the time limit.",
+        "setup": "",
+        "marker": r"maxicp",
+    },
 }
 
 
