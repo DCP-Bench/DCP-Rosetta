@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 
+from evaluation.results import EvaluationError
 from generation.skills import integration_skill
 
 from . import aspbench, harnesses, judge, workspace
@@ -215,6 +216,10 @@ def command_run(args):
     if os.name == "nt" and (length := longest_path(run_folder, trials, skill_folder)) > 250:
         raise SystemExit(f"The longest path of this run would have {length} characters and Windows stops at 260. "
                          "Use a shorter --work-root or --run-id.")
+    try:  # every image the run needs, before any session spends usage
+        images = {solver_id: judge._image(solver_id)[1] for solver_id in {*solvers, benchmark.VALIDATOR_IMAGE}}
+    except EvaluationError as error:
+        raise SystemExit(f"No session was started. {error.detail}") from None
     run_folder.mkdir(parents=True, exist_ok=True)
     manifest = run_folder / "manifest.json"
     if manifest.is_file():
@@ -226,7 +231,7 @@ def command_run(args):
             "config": config, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "commit": commit,
             "data": str(Path(args.data).resolve()),
             "harness_version": None if reference else harnesses.HARNESSES[args.harness].version(),
-            "solvers": {solver_id: {"image": judge._image(solver_id)[1],
+            "solvers": {solver_id: {"image": images[solver_id],
                                     "skill": skill_of(solver_id)[0].relative_to(ROOT).as_posix(),
                                     "skill_sha256": skill_of(solver_id)[1]} for solver_id in solvers}})
     by_id = {task.id: task for task in all_tasks}
