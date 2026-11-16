@@ -24,6 +24,9 @@ from . import aspbench, harnesses, judge, workspace
 ROOT = Path(__file__).resolve().parents[1]
 BENCHMARKS = {aspbench.NAME: aspbench}
 ARMS = ("no-skill", "skill")
+# Summed per cell from each session's own count. A cost is left to the reader: a CLI that
+# does not know a model prices it with a fallback, so its total_cost_usd is not reported.
+TOKEN_FIELDS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
 def csv(text):
@@ -278,7 +281,14 @@ def summarise(rows):
     for row in rows:
         key = (row["solver"], row["arm"], row["model"], row["tier"])
         cell = cells.setdefault(key, {"trials": 0, "accepted": 0, "flagged": 0, "skill_used": 0, "outside": 0,
-                                      "statuses": {}})
+                                      "statuses": {}, "turns": 0, "session_seconds": 0.0,
+                                      "tokens": {name: 0 for name in TOKEN_FIELDS}})
+        session = row.get("session") or {}
+        result = session.get("result") or {}
+        cell["turns"] += result.get("num_turns") or 0
+        cell["session_seconds"] = round(cell["session_seconds"] + (session.get("seconds") or 0), 1)
+        for name in TOKEN_FIELDS:
+            cell["tokens"][name] += (result.get("usage") or {}).get(name) or 0
         accepted = row["status"] == "accepted"
         cell["trials"] += 1
         cell["accepted"] += accepted
@@ -317,6 +327,10 @@ def command_report(args):
         others = {status: count for status, count in cell["statuses"].items() if status != "accepted"}
         if others:
             print(f"{'':<16}{'':<10}not accepted: " + ", ".join(f"{count} {status}" for status, count in sorted(others.items())))
+        n = cell["trials"]
+        print(f"{'':<16}{'':<10}per session: {cell['turns'] / n:.1f} turns, {cell['session_seconds'] / n:.0f} s, "
+              f"{cell['tokens']['output_tokens'] / n:,.0f} output tokens, "
+              f"{cell['tokens']['cache_read_input_tokens'] / n:,.0f} cache-read tokens")
     for pair in summary["paired"]:
         print(f"paired {pair['solver']} {pair['model']} {pair['tier']}: both {pair['both']}, skill only "
               f"{pair['skill_only']}, no-skill only {pair['no_skill_only']}, neither {pair['neither']}")

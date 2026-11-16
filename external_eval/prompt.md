@@ -1,4 +1,4 @@
-Solve the problem in `TASK.md` with {solver_name}.
+Solve the problem in `TASK.md` with {solver_name}. If a skill for {solver_name} is available, use it.
 
 Write your solution into the folder `submission/`. It must contain a file `run.sh`. A judge copies `submission/` into a fresh container, runs `sh run.sh` there, and reads the JSON object that `TASK.md` asks for from standard output. Print nothing else on standard output.
 

@@ -203,11 +203,12 @@ class Workspaces(unittest.TestCase):
                              {"DCP_EXTERNAL_PYTHON": "C:/venv/python.exe", "DCP_EXTERNAL_REPO": "C:/repo"})
             self.assertTrue((without / "submission").is_dir())
 
-    def test_the_prompt_names_the_solver_and_no_skill(self):
+    def test_the_prompt_names_the_solver_and_asks_for_a_skill_only_if_there_is_one(self):
         text = workspace.prompt(judge.solver("picat"), 60)
         self.assertIn("with Picat", text)
+        self.assertIn("If a skill for Picat is available, use it.", text)
+        self.assertEqual(text.lower().count("skill"), 1)       # that sentence and nothing else
         self.assertIn("after 60 seconds", text)
-        self.assertNotIn("skill", text.lower())
         self.assertNotIn("{", text)
 
     def test_instructions_above_a_workspace_are_found(self):
@@ -257,7 +258,17 @@ class Harnesses(unittest.TestCase):
         self.assertEqual(summary["loaded"]["skills"], ["dcp-clingo"])
         self.assertEqual(summary["result"]["num_turns"], 9)
         self.assertTrue(summary["skill_used"])
+        self.assertEqual(summary["skills_opened"], ["dcp-clingo"])
         self.assertFalse(harnesses.Claude().summary(json.dumps(events[0]))["skill_used"])
+        built_in = {"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Skill", "input": {"skill": "debug"}},
+            {"type": "tool_use", "name": "Read", "input": {"file_path": "C:\\w\\.claude\\skills\\dcp-picat\\SKILL.md"}}]}}
+        other = harnesses.Claude().summary(json.dumps(built_in))
+        self.assertEqual(other["skills_opened"], ["dcp-picat", "debug"])
+        self.assertTrue(other["skill_used"])
+        self.assertFalse(harnesses.Claude().summary(json.dumps(
+            {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill",
+                                                           "input": {"skill": "debug"}}]}}))["skill_used"])
 
     def test_paths_outside_the_workspace_are_listed(self):
         space = "C:\\runs\\t\\workspace"

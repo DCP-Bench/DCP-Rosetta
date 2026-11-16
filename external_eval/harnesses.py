@@ -78,8 +78,9 @@ class Claude:
     def summary(self, transcript, workspace=None):
         """What a stream-json transcript shows: what loaded, cost, turns, whether the session
         opened a skill, and which paths outside `workspace` its tool calls named."""
-        found = {"loaded": None, "result": None, "skill_used": False, "hook_events": 0, "outside_paths": []}
-        named = set()
+        found = {"loaded": None, "result": None, "skill_used": False, "skills_opened": [], "hook_events": 0,
+                 "outside_paths": []}
+        named, opened = set(), set()
         for line in transcript.splitlines():
             try:
                 event = json.loads(line)
@@ -102,14 +103,19 @@ class Claude:
                 for block in (event.get("message") or {}).get("content") or []:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
                         values = block.get("input") or {}
-                        text = json.dumps(values)
-                        if block.get("name") == "Skill" or re.search(r"skills[/\\]+[^\"]*SKILL\.md", text):
-                            found["skill_used"] = True
+                        if block.get("name") == "Skill" and isinstance(values.get("skill"), str):
+                            opened.add(values["skill"])
+                        for value in values.values():
+                            if isinstance(value, str):
+                                opened.update(re.findall(r"skills[/\\]+([\w.-]+)[/\\]+SKILL\.md", value))
                         if workspace is not None:
                             for key in ("file_path", "path", "command", "pattern"):
                                 if isinstance(values.get(key), str):
                                     named.update(self.outside(workspace, values[key]))
         found["outside_paths"] = sorted(named)[:40]
+        found["skills_opened"] = sorted(opened)
+        # The solver skills are the ones named dcp-*; a built-in skill the CLI ships does not count.
+        found["skill_used"] = any(name.startswith("dcp-") for name in opened)
         return found
 
 
