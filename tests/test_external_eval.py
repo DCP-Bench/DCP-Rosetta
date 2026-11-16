@@ -282,6 +282,8 @@ class Harnesses(unittest.TestCase):
         summary = harnesses.Claude().summary("\n".join(json.dumps(event) for event in events), space)
         self.assertEqual(summary["outside_paths"], ["c:/users/me/repo/agents.md", "c:/users/me/repo/solutions/a.py"])
         self.assertEqual(harnesses.Claude().outside("/home/me/ws", "cat /home/me/ws/TASK.md /etc/passwd"), ["/etc/passwd"])
+        spill = "C:\\Users\\me\\.claude\\projects\\C--runs-ws\\77b5-0bca\\tool-results\\b3q7.txt"
+        self.assertEqual(harnesses.Claude().outside(space, spill), [])
 
 
 class Runs(unittest.TestCase):

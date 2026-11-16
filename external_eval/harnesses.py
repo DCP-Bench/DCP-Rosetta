@@ -73,7 +73,10 @@ class Claude:
 
         root = plain(str(workspace))
         paths = {plain(match) for pattern in (self.WINDOWS_PATH, self.POSIX_PATH) for match in pattern.findall(text)}
-        return sorted(path for path in paths if path != "/dev/null" and path != root and not path.startswith(root + "/"))
+        # The CLI writes a long tool result to a file of its own and the session reads it back there.
+        own = re.compile(r"/\.claude/projects/[^/]+/[^/]+/tool-results(/|$)")
+        return sorted(path for path in paths if path != "/dev/null" and path != root
+                      and not path.startswith(root + "/") and not own.search(path))
 
     def summary(self, transcript, workspace=None):
         """What a stream-json transcript shows: what loaded, cost, turns, whether the session
