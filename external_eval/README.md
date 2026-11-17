@@ -85,8 +85,8 @@ It costs nothing and exercises the workspace, the judge and the validators.
 | `timeout` | `run.sh` exceeded `--run-timeout` |
 | `validator_error`, `infrastructure_error` | not the agent's doing; look before counting it |
 
-A session that never reached the model (an expired login, a usage limit, an API error) is
-a `harness_error`. It gets `harness_error.json` and no verdict, the run starts no further
+A session that never reached the model (an expired login, a usage limit, an API error), or
+whose `./run-submission` could not start a container, is a `harness_error`. It gets `harness_error.json` and no verdict, the run starts no further
 trial and exits with code 2, and repeating the command runs the trials still owed.
 
 An accepted verdict carries two audit flags, and the report counts accepted trials with
@@ -142,6 +142,12 @@ benchmark's own solutions are on the same disk, so every entry there is worth re
   would be stronger.
 - Sessions use whatever account the CLI is logged in with, so a sweep spends that
   account's usage.
+- On Windows, Docker Desktop refuses a process of Low integrity, and a program started
+  from a folder labelled Low integrity runs at it. A Codex sandbox grant puts that label
+  on a repository (`icacls <folder>` shows `Mandatory Label\Low Mandatory Level`), and
+  then `.venv\Scripts\python.exe` cannot reach Docker. Run the runner with a Python outside
+  the repository, such as a venv elsewhere whose `.pth` file adds this venv's
+  site-packages.
 
 ## Adding to it
 

@@ -380,6 +380,27 @@ class Runs(unittest.TestCase):
             self.assertEqual(verdicts[0]["session"]["result"]["num_turns"], 3)
             self.assertTrue((run / "trials" / verdicts[0]["folder"] / "transcript.jsonl").is_file())
 
+    def test_an_agent_that_could_not_reach_the_engine_stops_the_run_without_a_verdict(self):
+        broken = AGENT.replace('print(json.dumps({"type": "system"',
+                               'print(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", '
+                               '"tool_use_id": "t", "content": "The container could not be started: '
+                               'infrastructure_error: Image unavailable"}]}}))\nprint(json.dumps({"type": "system"', 1)
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            data = archive(temp / "archive")
+            arguments = ["run", "--data", str(data), "--work-root", str(temp / "runs"), "--run-id", "t",
+                         "--harness", "claude", "--models", "m", "--solvers", "clingo_asp", "--tiers", "hard",
+                         "--allow-inherited-instructions", "--jobs", "1"]
+            run = temp / "runs" / "t"
+            with patch.object(judge, "run_in_image", FakeContainer()), \
+                    patch.object(judge, "_image", lambda solver_id: ({}, "sha256:test")), patch("builtins.print"), \
+                    patch.dict(harnesses.HARNESSES, {"claude": Scripted(broken)}):
+                self.assertEqual(cli.main(arguments), 2)
+            self.assertEqual(list(run.glob("trials/*/verdict.json")), [])
+            errors = list(run.glob("trials/*/harness_error.json"))
+            self.assertEqual(len(errors), 1)
+            self.assertIn("could not start a container", json.loads(errors[0].read_text(encoding="utf-8"))["detail"])
+
     def test_a_reference_run_goes_end_to_end_and_resumes_without_running_again(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)

@@ -25,6 +25,8 @@ from . import aspbench, harnesses, judge, workspace
 ROOT = Path(__file__).resolve().parents[1]
 BENCHMARKS = {aspbench.NAME: aspbench}
 ARMS = ("no-skill", "skill")
+EXEC_COULD_NOT_START = "The container could not be started: "   # what ./run-submission prints
+EXEC_INFRASTRUCTURE = EXEC_COULD_NOT_START + "infrastructure_error"
 # Summed per cell from each session's own count. A cost is left to the reader: a CLI that
 # does not know a model prices it with a fallback, so its total_cost_usd is not reported.
 TOKEN_FIELDS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
@@ -136,6 +138,17 @@ def session(harness, model, text, folder, trial_folder, timeout, extra):
             "timed_out": timed_out, **harness.summary(transcript, folder)}
 
 
+def untestable(folder):
+    """Why the agent could not test, if its ./run-submission could not start a container.
+    It then hands in code it never ran, through no fault of its own, and so would every
+    later session: in 2026-11 a sandbox grant labelled the repository Low integrity mid-run,
+    and Docker Desktop refuses a Python started from it."""
+    path = folder / "transcript.jsonl"
+    if path.is_file() and EXEC_INFRASTRUCTURE in path.read_text(encoding="utf-8", errors="replace"):
+        return "./run-submission could not start a container (infrastructure_error); see transcript.jsonl"
+    return None
+
+
 def run_trial(trial, config, benchmark, tasks, run_folder, stop):
     """Run and judge one trial, or return its verdict if it has one. `stop` is set by the
     first session that never reached the model, and no trial starts after that."""
@@ -162,9 +175,10 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop):
         harness = harnesses.HARNESSES[config["harness"]]
         record = session(harness, trial["model"], workspace.prompt(judge.solver(solver_id), config["run_timeout"]),
                          space, folder, config["agent_timeout"], config["harness_args"])
-        if problem := harness.failure(record):
-            # No verdict: the model never ran, so the trial is still owed and runs again on resume.
-            # A login or a usage limit fails every trial alike, so no further one starts.
+        if problem := harness.failure(record) or untestable(folder):
+            # No verdict: the model never ran, or could not test, so the trial is still owed and
+            # runs again on resume. A login, a usage limit or a broken engine fails every trial
+            # alike, so no further one starts.
             stop.set()
             row = {**trial, "session": record, "status": "harness_error", "detail": problem}
             write_json(folder / "harness_error.json", row)
@@ -399,7 +413,7 @@ def command_exec(args):
         return 2
     outcome = judge.run_submission(args.solver, judge.submission_files(folder), args.run_timeout, args.memory_mb)
     if outcome.error:
-        print(f"The container could not be started: {outcome.error}")
+        print(f"{EXEC_COULD_NOT_START}{outcome.error}")
         return 3
     if outcome.timed_out:
         print(f"Stopped: run.sh exceeded {args.run_timeout} seconds. The judge stops it at the same limit.")
