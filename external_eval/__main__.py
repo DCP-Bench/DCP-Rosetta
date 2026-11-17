@@ -138,6 +138,25 @@ def session(harness, model, text, folder, trial_folder, timeout, extra):
             "timed_out": timed_out, **harness.summary(transcript, folder)}
 
 
+def hold_run_lock(run_folder):
+    """Keep one runner per run: two at once rename each other's trial folders and judge the
+    wrong submissions. The lock is the operating system's, so it goes when the process does,
+    however it ends. Returns the open file that holds it."""
+    handle = open(run_folder / "runner.lock", "a+")
+    try:
+        handle.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        raise SystemExit(f"Another runner is working on {run_folder}. No session was started.") from None
+    return handle
+
+
 def untestable(folder):
     """Why the agent could not test, if its ./run-submission could not start a container.
     It then hands in code it never ran, through no fault of its own, and so would every
@@ -235,6 +254,7 @@ def command_run(args):
     except EvaluationError as error:
         raise SystemExit(f"No session was started. {error.detail}") from None
     run_folder.mkdir(parents=True, exist_ok=True)
+    lock = hold_run_lock(run_folder)  # noqa: F841 — held until this function returns
     manifest = run_folder / "manifest.json"
     if manifest.is_file():
         if json.loads(manifest.read_text(encoding="utf-8"))["config"] != config:

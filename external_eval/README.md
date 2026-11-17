@@ -68,7 +68,9 @@ start each session with this repository's `AGENTS.md`, and the runner refuses it
 A run is `<work-root>/<run-id>/`: `manifest.json` (settings, commit, image and skill
 digests), one folder per trial under `trials/` (workspace, `transcript.jsonl`,
 `verdict.json`), and `report.json`. A trial with a verdict is never run again, so the same
-command resumes an interrupted run. `judge` judges the trials of a run again from their
+command resumes an interrupted run. A runner holds a lock on `runner.lock` while it works,
+and a second runner on the same run exits before starting a session: two at once rename
+each other's trial folders. `judge` judges the trials of a run again from their
 workspaces, and `report` prints the table.
 
 `--harness reference` hands in the benchmark's own solutions instead of starting an agent.

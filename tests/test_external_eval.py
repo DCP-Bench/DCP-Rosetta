@@ -380,6 +380,16 @@ class Runs(unittest.TestCase):
             self.assertEqual(verdicts[0]["session"]["result"]["num_turns"], 3)
             self.assertTrue((run / "trials" / verdicts[0]["folder"] / "transcript.jsonl").is_file())
 
+    def test_a_second_runner_on_the_same_run_is_refused(self):
+        with tempfile.TemporaryDirectory() as temp:
+            first = cli.hold_run_lock(Path(temp))
+            try:
+                with self.assertRaises(SystemExit):
+                    cli.hold_run_lock(Path(temp))
+            finally:
+                first.close()
+            cli.hold_run_lock(Path(temp)).close()  # free again once the first runner is gone
+
     def test_an_agent_that_could_not_reach_the_engine_stops_the_run_without_a_verdict(self):
         broken = AGENT.replace('print(json.dumps({"type": "system"',
                                'print(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", '
