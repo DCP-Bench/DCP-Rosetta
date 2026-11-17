@@ -59,14 +59,37 @@ def tasks(root, tiers=TIERS):
 
 # ---- Statements -------------------------------------------------------------------------
 
+def _kind(value):
+    """What an entry of a list is: its placeholder, "list", "null", or a dict's keys."""
+    if isinstance(value, dict):
+        return tuple(sorted(value))
+    return "list" if isinstance(value, list) else "null" if value is None else PLACEHOLDERS[type(value)]
+
+
 def shorten(value):
-    """An output example with every value replaced by its type, and each list cut to its
-    first entry followed by "...". Keys and nesting stay, so the shape of the answer does."""
+    """An output example with every value replaced by its type, and each list cut to the
+    first entry of each kind followed by "...". A list of scalars of different kinds is a
+    tuple, such as [u, v, weight], and keeps every entry. Keys and nesting stay, so the
+    shape of the answer does."""
     if isinstance(value, list):
-        return [shorten(value[0]), "..."] if value else []
+        kinds = [_kind(item) for item in value]
+        if len(set(kinds)) > 1 and not any(isinstance(item, (list, dict)) for item in value):
+            return [shorten(item) for item in value]
+        first = {}
+        for kind, item in zip(kinds, value):
+            first.setdefault(kind, shorten(item))
+        return [*first.values(), "..."] if value else []
     if isinstance(value, dict):
         return {key: shorten(item) for key, item in value.items()}
     return value if value is None else PLACEHOLDERS[type(value)]
+
+
+def render(value):
+    """A shortened example as text, laid out as JSON, with <number>, <boolean> and the "..."
+    of a cut list written bare, as in the examples that do not parse, so none reads as a
+    string."""
+    text = json.dumps(value, indent=2)
+    return re.sub(r'"(<number>|<boolean>|\.\.\.)"(?!\s*:)', r"\1", text) + "\n"
 
 
 def _values(text):
@@ -118,7 +141,7 @@ def redact_examples(text):
     def replace(match):
         nonlocal count
         try:
-            example = json.dumps(shorten(json.loads(match.group(2))), indent=2) + "\n"
+            example = render(shorten(json.loads(match.group(2))))
         except ValueError:
             example = mask_values(match.group(2))
         if example == match.group(2):

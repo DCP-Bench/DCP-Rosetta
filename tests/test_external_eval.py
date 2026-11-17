@@ -109,6 +109,24 @@ class Statements(unittest.TestCase):
             "empty": []})
         self.assertEqual(aspbench.concrete_values(json.dumps(aspbench.shorten(example))), [])
 
+    def test_a_tuple_keeps_every_entry_and_mixed_records_one_of_each(self):
+        example = {"edges": [[["1", "3", 10], ["a", "c", 10]], [["1", "4", 20], ["a", "d", 20]]]}
+        self.assertEqual(aspbench.shorten(example),
+                         {"edges": [[["<string>", "<string>", "<number>"], "..."], "..."]})
+        rows = [{"step": "a", "at": 1}, {"step": "b", "at": 2}, {"task": "c", "at": 3}]
+        self.assertEqual(aspbench.shorten(rows), [{"step": "<string>", "at": "<number>"},
+                                                  {"task": "<string>", "at": "<number>"}, "..."])
+
+    def test_numbers_booleans_and_cuts_are_written_bare(self):
+        text = aspbench.render({"cost": "<number>", "ok": "<boolean>", "name": "<string>",
+                                "set": ["<number>", "..."]})
+        self.assertEqual(json.loads(text.replace("<number>", "0").replace("<boolean>", "true")
+                                    .replace("...", "0")), {"cost": 0, "ok": True, "name": "<string>", "set": [0, 0]})
+        self.assertNotIn('"<number>"', text)
+        self.assertNotIn('"<boolean>"', text)
+        self.assertNotIn('"..."', text)
+        self.assertEqual(aspbench.concrete_values(text), [])
+
     def test_values_in_an_example_that_does_not_parse_are_masked(self):
         text = '{"k": 3, "name": "Ann", "ok": true, "x": -1.5, "pick": "a" | "b", "n": <integer 0-9>, "z": null, ...}'
         self.assertEqual(aspbench.concrete_values(text), ["3", '"Ann"', "true", "-1.5"])
@@ -124,7 +142,7 @@ class Statements(unittest.TestCase):
         self.assertIn('{"numbers": [40, 41, 42]}', text)          # instance data is untouched
         self.assertIn('{"answer": <integer>}', text)               # a placeholder is untouched
         self.assertNotIn('"answer": 42', text)
-        self.assertIn('"answer": "<number>"', text)
+        self.assertIn('"answer": <number>', text)
         self.assertIn('{"cost": <number>, "side": "left" | "right", "rows": [{"id": <number>, "tag": "<string>"}, ...]}',
                       text)
         self.assertEqual(text.count(aspbench.NOTE), 2)

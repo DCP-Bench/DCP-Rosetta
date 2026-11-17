@@ -107,10 +107,12 @@ benchmark's own solutions are on the same disk, so every entry there is worth re
   in the hard tier (`selftest` prints the count). Examples that are not valid JSON leak too:
   some print the optimum, and the hard zebra puzzle prints most of the true first house.
   By default every value in an example under "Output Format" is replaced by its type
-  (`<number>`, `"<string>"`, `<boolean>`); keys, `<...>` placeholders and choices written
-  as `"a" | "b"` stay, and a list that parses as JSON keeps one entry. `selftest` fails if
-  a value is left or a redacted example is accepted. `--examples original` gives the
-  statements as published.
+  (`<number>`, `"<string>"`, `<boolean>`, with only strings in quotes); keys, `<...>`
+  placeholders and choices written as `"a" | "b"` stay. In an example that parses as
+  JSON, a list keeps the first entry of each kind followed by `...`, except a list of
+  scalars of different kinds, such as an edge `[u, v, weight]`, which keeps them all.
+  `selftest` fails if a value is left or a redacted example is accepted.
+  `--examples original` gives the statements as published.
 - **One instance.** A statement carries its instance in the text, one per variant, so a
   model fitted to that instance cannot be told from a general one.
 - **Free-form output.** Solutions are nested JSON with strings, so a submission formats its
