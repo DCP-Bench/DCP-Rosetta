@@ -89,10 +89,10 @@ API: [`clingo-dl.h`](https://github.com/potassco/clingo-dl/blob/master/libclingo
 | solve | `ctl.solve(SymbolicLiteralSpan{}, &handler, false, true)` with a handler calling `clingodl_on_model` |
 | all values of a model | `clingodl_assignment_begin`, then `clingodl_assignment_next` while true; `clingodl_get_symbol(thy, index)` is the variable, `clingodl_assignment_get_value` its `clingodl_value_t` (`.int_number` when `.type == clingodl_value_type_int`) |
 | one value | `clingodl_lookup_symbol(thy, symbol.to_c(), &index)` (false if unknown), `clingodl_assignment_has_value`, `clingodl_assignment_get_value` |
-| ASP constants of the data | facts in the program text, or `Control ctl{{"-c", "n=5"}}` |
+| ASP constants of the data | facts in the program text, `#const n=5.` in it, or `Control ctl{{"-c", "n=5"}}`; the `char const *` arguments need to stay valid only until the control is constructed, so build a computed one in a named `std::string` first |
 
 - **The AST callback hands you a borrowed reference.** Call `clingo_ast_acquire(ast)` before wrapping it in `AST::Node{ast}` (which releases it), or the program crashes inside the parser.
-- **`ctl.add("base", {}, "&diff { x } >= 1.")` does not work**: the theory atom is not rewritten, and grounding fails with `no definition found for theory atom`. Add a program that contains `&diff` through the builder. A program with no `&diff` needs no theory at all: `Control ctl{{"0"}}; ctl.add("base", {}, text); ctl.ground({{"base", {}}});` and `for (auto &model : ctl.solve(SymbolicLiteralSpan{}, nullptr, false, true)) { ... model.symbols(ShowType::Shown) ... }`, with no handler.
+- **`ctl.add("base", {}, "&diff { x } >= 1.")` does not work**: the theory atom is not rewritten, and grounding fails with `no definition found for theory atom`. Add a program that contains `&diff` through the builder. A program with no `&diff` needs no theory at all: `Control ctl{{"0"}}; ctl.add("base", {}, text); ctl.ground({{"base", {}}});` and `for (auto &model : ctl.solve(SymbolicLiteralSpan{}, nullptr, false, true)) { ... model.symbols(ShowType::Shown) ... }`, with no handler ([plain-clingo example](../assets/cpp/plain-clingo/README.md)).
 - Keep the theory alive as long as the control: create it first, destroy it last (a small struct with the two calls does it). Variables are symbols: `Id("makespan")`, `Function("start", {Number(3)})` (printed `start(3)`), or `parse_term("start(3)")`; read a symbol back with `symbol.number()`, `symbol.string()`, `symbol.name()`, `symbol.arguments()` and `symbol.to_string()`.
 - **Order matters in one text.** A `#program name(v,b).` line starts a part that runs to the next `#program` line, so put facts and the base program first and the parts you ground later last.
 - `ctl.solve({}, ...)` is ambiguous (two span types): write `SymbolicLiteralSpan{}`.
@@ -192,3 +192,4 @@ Each folder under `assets/cpp/` is a standalone program with its README (compile
 | [infeasible](../assets/cpp/infeasible/README.md) | no model: `is_unsatisfiable()` |
 | [scheduling](../assets/cpp/scheduling/README.md) | job shop from a JSON file |
 | [late-jobs](../assets/cpp/late-jobs/README.md) | reified constraints and `#minimize` over atoms |
+| [plain-clingo](../assets/cpp/plain-clingo/README.md) | no `&diff`: a plain control, `#minimize` with `optN`, a constant with `-c` |

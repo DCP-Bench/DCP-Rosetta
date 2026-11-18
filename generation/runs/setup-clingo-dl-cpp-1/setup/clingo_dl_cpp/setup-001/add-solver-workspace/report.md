@@ -22,7 +22,7 @@ Six of the seven problems need only plain clingo through the C++ API; the job sh
 
 ## Known gaps
 
-- A pure-ASP model has no runnable C++ asset (plain clingo is one bullet in `cpp.md`), and `cpp.md` does not warn about a dangling `char const *` in a `Control` argument list built from a temporary string. Both were suggested by the testers; neither blocked a program.
+- (Fixed afterwards.) The testers' suggestions for a pure-ASP example and a note on `Control` argument lifetimes were added as `assets/{cpp,asp}/plain-clingo` and a line in `cpp.md`; the skill was reviewed again and is clean.
 - Grounding cannot be interrupted from the driver; an overrun is killed by the runner at `execution_timeout` (status `timeout`).
 - A value computed inside the solver that overflows 32 bits is not caught; only literals in the program text are refused.
 - The `clingo-dl` application and the Python interface are not part of this integration; the image holds the conda `clingo` / `clingo-dl` binaries unused, off `PATH`.

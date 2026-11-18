@@ -149,3 +149,4 @@ Each folder under `assets/` is a standalone program with its README.
 | [infeasible](../assets/asp/infeasible/README.md) | no model: `unsatisfiable` |
 | [scheduling](../assets/asp/scheduling/README.md) | job shop from a JSON file |
 | [late-jobs](../assets/asp/late-jobs/README.md) | reified constraints and `#minimize` over atoms |
+| [plain-clingo](../assets/asp/plain-clingo/README.md) | no `&diff`: a plain control, `#minimize` with `optN`, a constant with `-c` |
