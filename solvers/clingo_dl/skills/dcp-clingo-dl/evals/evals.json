@@ -1,0 +1,129 @@
+{
+ "skill_name": "dcp-clingo-dl",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Using clingo-dl from Python, schedule four tasks with release times and durations on one machine so that all finish by a deadline, and print the start times.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "A runnable script that registers ClingoDLTheory, adds the program through ProgramBuilder, and prints start times from thy.assignment.",
+   "assertions": [
+    "Reads interfaces/asp.md",
+    "Uses &diff constraints against the zero node for release times and the deadline",
+    "Registers the theory before adding the program and calls prepare before solve",
+    "Chooses the order of each pair with a bounded choice rule"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Enumerate every possible ordering of three jobs on one machine with clingo-dl, where job a must come before job c.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "Three orders, one model per answer set.",
+   "assertions": [
+    "Sets models to 0 to enumerate",
+    "Reads each order from thy.assignment or from the order atoms",
+    "Does not treat models with the same atoms and different numbers as separate unless it adds a nogood"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "Minimise the makespan of a small job shop with clingo-dl in Python and prove the optimum.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "The optimal makespan, found by a loop that demands a strictly better bound until unsatisfiable.",
+   "assertions": [
+    "Notes that the Python module has no variable minimisation",
+    "Bounds the makespan variable with a part grounded once per improvement",
+    "Stops when the solve has no model and reports the last value as optimal",
+    "Constrains every start time from below"
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "With clingo-dl, list every optimal schedule order of three tasks that minimises the makespan.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "All optimal orders, after the optimum is proven and pinned.",
+   "assertions": [
+    "Proves the optimum with the bound loop first",
+    "Uses an external or an equality to pin the makespan so the problem stays open",
+    "Enumerates with models set to 0"
+   ]
+  },
+  {
+   "id": 5,
+   "prompt": "Use clingo-dl to find the schedule on one machine with the fewest late jobs.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "A model with a reified difference constraint in a rule body and a #minimize over the late atoms.",
+   "assertions": [
+    "Writes the lateness as a &diff atom in a rule body",
+    "Uses #minimize over atoms with opt_mode optN",
+    "Checks optimality_proven on the last model"
+   ]
+  },
+  {
+   "id": 6,
+   "prompt": "Show that two tasks of 4 and 3 time units cannot both finish before time 6 on one machine, using clingo-dl.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "No model: SolveResult.unsatisfiable is true.",
+   "assertions": [
+    "Uses difference constraints for the deadline and the order",
+    "Reports the result through SolveResult.unsatisfiable"
+   ]
+  },
+  {
+   "id": 7,
+   "prompt": "Maximise how late a chain of three tasks can start while still meeting a deadline, with clingo-dl.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "The latest start, found with a lower-bound loop.",
+   "assertions": [
+    "Maximises a variable with a strictly larger lower bound each round",
+    "Bounds the objective variable by the start of the first task"
+   ]
+  },
+  {
+   "id": 8,
+   "prompt": "Solve a job shop problem read from a JSON file with clingo-dl.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "A program that reads the file given as argument, builds facts, and solves.",
+   "assertions": [
+    "Reads the JSON path from the command line",
+    "Builds operation facts with positions from the data"
+   ]
+  },
+  {
+   "id": 9,
+   "prompt": "I want to use clingo-dl to model a timetabling problem with differences between times. Where do I start?",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "The skill's interface table routes to interfaces/asp.md.",
+   "assertions": [
+    "Loads dcp-clingo-dl",
+    "Reads interfaces/asp.md"
+   ]
+  },
+  {
+   "id": 10,
+   "prompt": "Write a MiniZinc model for the job shop problem.",
+   "expected_skill": null,
+   "expected_output": "The skill is not used",
+   "assertions": [
+    "dcp-clingo-dl is not loaded"
+   ]
+  },
+  {
+   "id": 11,
+   "prompt": "Write a clingo program in Python that colours a graph with three colours.",
+   "expected_skill": null,
+   "expected_output": "Plain clingo, no theory atoms.",
+   "assertions": [
+    "dcp-clingo-dl is not loaded"
+   ]
+  },
+  {
+   "id": 12,
+   "prompt": "Explain how to compile clingo-dl from source with cmake.",
+   "expected_skill": null,
+   "expected_output": "A build explanation, not modelling help.",
+   "assertions": [
+    "dcp-clingo-dl is not loaded"
+   ]
+  }
+ ]
+}
