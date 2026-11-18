@@ -12,7 +12,7 @@ from evaluation.results import EvaluationError
 from tests.test_evaluation import SOURCE, ROOT
 
 PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_sat.py",
-          "ortools_cp_sat_cpp": "model.cpp", "chuffed_cpp": "model_chuffed.cpp", "minizinc_gecode": "model.mzn",
+          "ortools_cp_sat_cpp": "model.cpp", "chuffed_cpp": "model_chuffed.cpp", "minizinc_gecode": "model.mzn", "parasol_minizinc": "model.mzn",
           "z3_python": "model_z3.py", "cvc5_python": "model_cvc5.py", "clingo_asp": "model_clingo.lp",
           "swipl_clpfd": "model_swipl.pl", "pulp_cbc": "model_pulp.py", "python_mip_cbc": "model_mip.py",
           "pumpkin_rust": "model.rs", "huub_rust": "model_huub.rs", "pindakaas_rust": "model_pindakaas.rs", "choco_python": "model_choco.py",
@@ -40,6 +40,13 @@ def satisfaction_only(solver):
     return json.loads(path.read_text(encoding="utf-8")).get("optimization", True) is False
 
 
+# An integration that cannot enumerate (Parasol) answers one solution per instance; the pilot cases ask for
+# more only of the others.
+def enumerates(solver):
+    path = integration_folder(solver, ROOT) / "metadata.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("enumeration") is True
+
+
 # A licensed solver's pilot runs only where its licence is configured on this machine (CI has none).
 def skip_without_licence(case, solver):
     usable, reason = available(solver)
@@ -49,7 +56,7 @@ def skip_without_licence(case, solver):
 # The minimize/maximize spelling each pilot fixture uses, so `test_maximization`
 # can turn it around. Kept beside PILOTS because the two are added together.
 MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_python": ("minimize", "maximize"),
-                      "ortools_cp_sat_cpp": ("Minimize", "Maximize"), "chuffed_cpp": ("OPT_MIN", "OPT_MAX"), "minizinc_gecode": ("minimize", "maximize"),
+                      "ortools_cp_sat_cpp": ("Minimize", "Maximize"), "chuffed_cpp": ("OPT_MIN", "OPT_MAX"), "minizinc_gecode": ("minimize", "maximize"), "parasol_minizinc": ("minimize", "maximize"),
                       "z3_python": ("minimize", "maximize"),
                       "cvc5_python": ("minimize", "maximize"),
                       "clingo_asp": ("minimize", "maximize"),
@@ -314,7 +321,8 @@ class ContainerTests(unittest.TestCase):
                 model = Path(temp) / ("model" + original.suffix)
                 model.write_text(original.read_text().replace(*replacements[solver]))
                 source = SOURCE.replace("optimize = False", "optimize = True").replace("minimize", "maximize")
-                result = evaluate(model, "tiny", solver, reference_source=source, solution_limit=2)
+                result = evaluate(model, "tiny", solver, reference_source=source,
+                                  solution_limit=2 if enumerates(solver) else 1)
                 self.assertTrue(result["accepted"], result)
                 self.assertEqual(result["solutions_checked"], 1)
 
@@ -341,9 +349,9 @@ class ContainerTests(unittest.TestCase):
                     source = SOURCE.replace("optimize = False", f"optimize = {optimize}")
                     result = evaluate(ROOT / "tests/fixtures" / filename, "tiny", solver,
                                       reference_source=source, instances=[{"n": 3, "optimize": optimize}],
-                                      instance_count=2, solution_limit=5)
+                                      instance_count=2, solution_limit=5 if enumerates(solver) else 1)
                     self.assertTrue(result["accepted"], json.dumps(result, indent=2))
-                    self.assertEqual(result["solutions_checked"], 7)
+                    self.assertEqual(result["solutions_checked"], 7 if enumerates(solver) else 2)
 
     def test_compilation_error(self):
         with tempfile.TemporaryDirectory() as temp:

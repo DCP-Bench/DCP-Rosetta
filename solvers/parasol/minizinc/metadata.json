@@ -1,0 +1,31 @@
+{
+  "id": "parasol_minizinc",
+  "name": "Parasol-e (MiniZinc)",
+  "language": "minizinc",
+  "framework": "minizinc",
+  "solver": "parasol",
+  "paradigms": [
+    "cp"
+  ],
+  "image": "dcp-eval/parasol_minizinc:v1",
+  "extension": ".mzn",
+  "instance_binding": "any",
+  "enumeration": false,
+  "readiness_level": 2,
+  "protocol_version": 2,
+  "licence": {
+    "id": "gurobi",
+    "kind": "server",
+    "port": 41954,
+    "target": "/run/licence/gurobi.lic",
+    "env": {
+      "GRB_LICENSE_FILE": "/run/licence/gurobi.lic"
+    },
+    "without": "size-limited",
+    "errors": [
+      "No Gurobi license",
+      "token server",
+      "HostID mismatch"
+    ]
+  }
+}
