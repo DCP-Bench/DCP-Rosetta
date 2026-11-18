@@ -30,7 +30,8 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "eclipse_clp": "model_eclipse.ecl",
           "maxicp_java": "model_maxicp_java.java",
           "hexaly_python": "model_hexaly.py",
-          "jacop_java": "model_jacop_java.java"}
+          "jacop_java": "model_jacop_java.java",
+          "aries_rust": "model_aries.rs"}
 
 # Integrations whose metadata says they cannot optimize. The pilot cases that
 # need an objective are not run for these, and they carry no MAXIMIZATION_SWAPS
@@ -59,6 +60,7 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "python_mip_cbc": ("mip.MINIMIZE", "mip.MAXIMIZE"),
                       "pumpkin_rust": ("minimise", "maximise"),
                       "huub_rust": ("minimise", "maximise"),
+                      "aries_rust": ("minimize", "maximize"),
                       "choco_python": ("minimize", "maximize"),
                       # hermax carries its objective on model.obj rather than
                       # in a keyword, so the swap replaces the whole expression

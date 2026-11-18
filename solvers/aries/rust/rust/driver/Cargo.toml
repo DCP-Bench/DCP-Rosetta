@@ -1,0 +1,17 @@
+[package]
+name = "dcp_aries"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+aries-solver = { git = "https://github.com/plaans/aries", rev = "595fccfdf030e7f2cb5079f0fadba7ca658b2deb" }
+serde_json = "=1.0.151"
+
+[profile.release]
+debug = false
+strip = "symbols"
+incremental = false

@@ -1,0 +1,23 @@
+FROM rust:1.98.1-slim-bookworm@sha256:ebd900bae66fd508b466cef82d64a83a5fb34682e4c8b2797a42908bddc95a57
+COPY --chmod=0755 solvers/apt-snapshot.sh /usr/local/bin/apt-snapshot
+RUN apt-snapshot 20261015T145814Z && apt-get update && apt-get install -y --no-install-recommends python3=3.11.2-1+b1 && rm -rf /var/lib/apt/lists/*
+# aries-solver is the repository's master at a fixed commit, not the crates.io 0.6.0 release: the release predates
+# the table, cumulative and has_value_in constraints. The commit is the pin; Cargo.lock records the same one.
+# Cargo.lock is committed and the build is --locked, so the crate graph is the
+# one that was tested rather than whatever resolves on the day of the build.
+COPY solvers/aries/rust/rust/driver /opt/crate
+WORKDIR /opt/crate
+# Only what rustc needs to link a submission is kept: the driver rlib, the
+# dependency rlibs, and the proc-macro dependencies, which build to .so rather
+# than .rlib and are needed all the same. The Cargo target directory and the
+# registry cache are build-time only, and /tmp is a 512 MiB tmpfs at run time.
+RUN cargo build --locked --release \
+ && mkdir -p /opt/rust/deps \
+ && cp /opt/crate/target/release/libdcp_aries.rlib /opt/rust/libdcp_aries.rlib \
+ && cp /opt/crate/target/release/deps/*.rlib /opt/rust/deps/ \
+ && (cp /opt/crate/target/release/deps/*.so /opt/rust/deps/ 2>/dev/null || true) \
+ && rm -rf /opt/crate/target /usr/local/cargo/registry /usr/local/rustup/toolchains/*/share/doc
+COPY solvers/aries/rust/rust/main.rs /opt/rust/main.rs
+COPY runner/runtime.py /opt/runner/runtime.py
+COPY solvers/aries/rust/run.py /opt/runner/run.py
+ENTRYPOINT ["python3", "/opt/runner/run.py"]
