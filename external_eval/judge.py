@@ -10,6 +10,7 @@ import functools
 import json
 from pathlib import Path
 import re
+import shlex
 import tempfile
 import time
 
@@ -155,22 +156,35 @@ def submission_files(folder):
     return files
 
 
-def run_submission(solver_id, files, timeout, memory_mb=2048, run=None):
-    """Run a submission as the judge does. `run` replaces run_in_image (tests)."""
+def run_submission(solver_id, files, timeout, memory_mb=2048, run=None, args=()):
+    """Run a submission as the judge does, as `sh run.sh ARGS`. `run` replaces run_in_image (tests)."""
     run = run or run_in_image
-    script = f"{solver(solver_id)['setup']}cp -r /input /tmp/work && cd /tmp/work && exec sh run.sh"
+    tail = "".join(" " + shlex.quote(a) for a in args)
+    script = f"{solver(solver_id)['setup']}cp -r /input /tmp/work && cd /tmp/work && exec sh run.sh{tail}"
     return run(solver_id, files, script, timeout, memory_mb=memory_mb)
 
 
+def _object(text):
+    try:
+        return isinstance(json.loads(text), dict)
+    except ValueError:
+        return False
+
+
 def extract_solution(stdout):
-    """The JSON object a run printed: its last line that is one, else all of stdout."""
-    candidates = [line.strip() for line in reversed(stdout.splitlines()) if line.strip()] + [stdout.strip()]
-    for text in candidates:
-        try:
-            if isinstance(json.loads(text), dict):
-                return text
-        except ValueError:
-            continue
+    """The JSON object a run printed: all of stdout when that is one object, else the longest
+    block at the end of stdout that is one (an indented object after log lines), else the
+    last line that is one. Reading the last line first would take an inner line of an
+    indented object, such as one element of a list, for the answer."""
+    lines = stdout.strip().splitlines()
+    for start, line in enumerate(lines):
+        if line.lstrip().startswith("{"):
+            block = "\n".join(lines[start:]).strip()
+            if _object(block):
+                return block
+    for line in reversed(lines):
+        if line.strip() and _object(line.strip()):
+            return line.strip()
     return None
 
 
@@ -200,6 +214,12 @@ def judge(benchmark, task, solver_id, folder, *, timeout, memory_mb=2048, run=No
     folder, run = Path(folder), run or run_in_image
     if not (folder / "run.sh").is_file():
         return {"status": "no_submission", "detail": "submission/run.sh does not exist"}
+    if hasattr(benchmark, "judge"):  # a benchmark that runs the submission on several instances
+        try:
+            files = submission_files(folder)
+        except ValueError as error:
+            return {"status": "no_submission", "detail": str(error)}
+        return benchmark.judge(task, solver_id, files, timeout=timeout, memory_mb=memory_mb, run=run)
     try:
         files = submission_files(folder)
     except ValueError as error:

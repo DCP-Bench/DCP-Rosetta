@@ -186,6 +186,13 @@ class Judging(unittest.TestCase):
         self.assertEqual(judge.extract_solution('{\n "a": 1\n}\n'), '{\n "a": 1\n}')
         self.assertIsNone(judge.extract_solution("[1, 2]\nno json"))
 
+    def test_extract_solution_reads_an_indented_object_whole(self):
+        # An indented object whose list puts one inner object per line: its last line that
+        # parses is an inner element, not the answer.
+        indented = '{\n  "order": [1, 2],\n  "details": [\n    {"id": 1},\n    {"id": 2}\n  ]\n}\n'
+        self.assertEqual(json.loads(judge.extract_solution(indented)), {"order": [1, 2], "details": [{"id": 1}, {"id": 2}]})
+        self.assertEqual(json.loads(judge.extract_solution("solving...\ndone\n" + indented))["order"], [1, 2])
+
     def test_statuses(self):
         self.assertEqual(self.judged(FakeContainer())["status"], "no_submission")
         (self.folder / "run.sh").write_bytes(b"python3 model.py\r\n")
@@ -379,6 +386,34 @@ class Runs(unittest.TestCase):
             self.assertEqual([v["session"]["loaded"]["skills"] for v in verdicts], [[], ["dcp-clingo"]] * 2)
             self.assertEqual(verdicts[0]["session"]["result"]["num_turns"], 3)
             self.assertTrue((run / "trials" / verdicts[0]["folder"] / "transcript.jsonl").is_file())
+
+    def test_dcpbench_task_statement_and_judge(self):
+        from external_eval import dcpbench
+        tasks = {t.problem: t for t in dcpbench.tasks()}
+        self.assertNotIn("knapsack", tasks)                        # named in the skills: left out
+        task = tasks["appointment_scheduling"]
+        text = dcpbench.statement(task)
+        self.assertIn("`m`", text)
+        self.assertIn("sh run.sh <instance file>", text)
+        self.assertIn("instance.json", dcpbench.workspace_files(task))
+        calls = []
+
+        def container(stdout):
+            def run(solver_id, files, script, timeout, memory_mb=2048):
+                calls.append((sorted(files), script))
+                return judge.Outcome(0, stdout, "", 0.1)
+            return run
+
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "run.sh").write_text('python3 m.py "$1"\n', encoding="utf-8")
+            verdict = judge.judge(dcpbench, task, "cpmpy_python", folder, timeout=5, run=container("no json"))
+            self.assertEqual(verdict["status"], "no_solution")
+            self.assertIn("instance.json", calls[0][0])
+            self.assertTrue(calls[0][1].endswith("exec sh run.sh instance.json"))
+            verdict = judge.judge(dcpbench, task, "cpmpy_python", folder, timeout=5, run=container('{"wrong": 1}'))
+            self.assertEqual(verdict["status"], "rejected")
+            self.assertIn("invalid_output", verdict["detail"])
 
     def test_a_second_runner_on_the_same_run_is_refused(self):
         with tempfile.TemporaryDirectory() as temp:

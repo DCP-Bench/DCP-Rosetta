@@ -17,7 +17,7 @@ RUN_SUBMISSION = """#!/bin/sh
 cd "$(dirname "$0")" || exit 2
 [ -n "$DCP_EXTERNAL_PYTHON" ] || {{ echo "run-submission works in a session the runner started"; exit 2; }}
 PYTHONPATH="$DCP_EXTERNAL_REPO" exec "$DCP_EXTERNAL_PYTHON" -m external_eval exec --solver {solver_id} \\
-    --submission submission --run-timeout {run_timeout} --memory-mb {memory_mb}
+    --submission submission --run-timeout {run_timeout} --memory-mb {memory_mb}{instance}
 """
 
 
@@ -37,15 +37,20 @@ def prompt(solver, run_timeout):
     return PROMPT.format(solver_name=solver["name"], environment=solver["environment"], run_timeout=run_timeout)
 
 
-def build(folder, *, statement, solver_id, skill, skill_folder, run_timeout, memory_mb):
+def build(folder, *, statement, solver_id, skill, skill_folder, run_timeout, memory_mb, files=None, instance=None):
     """Create the workspace at `folder`. `skill` is the skill bundle to install under
-    `skill_folder` (where the harness looks for project skills), or None for the arm without."""
+    `skill_folder` (where the harness looks for project skills), or None for the arm without.
+    `files` are written next to TASK.md; `instance` names one of them that `./run-submission`
+    passes to run.sh, as the judge passes each instance it checks."""
     folder = Path(folder)
     folder.mkdir(parents=True)
     (folder / "TASK.md").write_text(statement, encoding="utf-8", newline="\n")
+    for name, data in (files or {}).items():
+        (folder / name).write_bytes(data)
     (folder / "submission").mkdir()
     script = folder / "run-submission"
-    script.write_text(RUN_SUBMISSION.format(solver_id=solver_id, run_timeout=run_timeout, memory_mb=memory_mb),
+    script.write_text(RUN_SUBMISSION.format(solver_id=solver_id, run_timeout=run_timeout, memory_mb=memory_mb,
+                                            instance=f" --instance {instance}" if instance else ""),
                       encoding="utf-8", newline="\n")
     if os.name != "nt":
         script.chmod(0o755)

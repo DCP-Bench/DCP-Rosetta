@@ -20,12 +20,13 @@ import time
 from evaluation.results import EvaluationError
 from generation.skills import integration_skill
 
-from . import aspbench, harnesses, judge, workspace
+from . import aspbench, dcpbench, harnesses, judge, workspace
 
 ROOT = Path(__file__).resolve().parents[1]
-BENCHMARKS = {aspbench.NAME: aspbench}
+BENCHMARKS = {aspbench.NAME: aspbench, dcpbench.NAME: dcpbench}
 ARMS = ("no-skill", "skill")
-EXEC_COULD_NOT_START = "The container could not be started: "   # what ./run-submission prints
+INSTANCE_FILE = "instance.json"  # name of the instance file run.sh receives, in tests and when judged
+EXEC_COULD_NOT_START ="The container could not be started: "   # what ./run-submission prints
 EXEC_INFRASTRUCTURE = EXEC_COULD_NOT_START + "infrastructure_error"
 # Summed per cell from each session's own count. A cost is left to the reader: a CLI that
 # does not know a model prices it with a fallback, so its total_cost_usd is not reported.
@@ -183,9 +184,11 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop):
     skill = skill_of(solver_id)[0] if trial["arm"] == "skill" else None
     reference = config["harness"] == harnesses.REFERENCE
     skill_folder = ".claude/skills" if reference else harnesses.HARNESSES[config["harness"]].skill_folder
+    extra = benchmark.workspace_files(task) if hasattr(benchmark, "workspace_files") else {}
     space = workspace.build(folder / "workspace", statement=benchmark.statement(task, config["examples"]),
                             solver_id=solver_id, skill=skill, skill_folder=skill_folder,
-                            run_timeout=config["run_timeout"], memory_mb=config["memory_mb"])
+                            run_timeout=config["run_timeout"], memory_mb=config["memory_mb"],
+                            files=extra, instance=INSTANCE_FILE if INSTANCE_FILE in extra else None)
     if reference:
         for name, data in benchmark.reference_submission(task).items():
             (space / "submission" / name).write_bytes(data)
@@ -250,7 +253,7 @@ def command_run(args):
         raise SystemExit(f"The longest path of this run would have {length} characters and Windows stops at 260. "
                          "Use a shorter --work-root or --run-id.")
     try:  # every image the run needs, before any session spends usage
-        images = {solver_id: judge._image(solver_id)[1] for solver_id in {*solvers, benchmark.VALIDATOR_IMAGE}}
+        images = {solver_id: judge._image(solver_id)[1] for solver_id in {*solvers, benchmark.VALIDATOR_IMAGE} - {None}}
     except EvaluationError as error:
         raise SystemExit(f"No session was started. {error.detail}") from None
     run_folder.mkdir(parents=True, exist_ok=True)
@@ -296,6 +299,8 @@ def command_judge(args):
     by_id = {task.id: task for task in benchmark.tasks(args.data or manifest["data"])}
     for path in sorted((run_folder / "trials").glob("*/verdict.json")):
         row = json.loads(path.read_text(encoding="utf-8"))
+        if getattr(args, "not_accepted", False) and row["status"] == "accepted":
+            continue
         trial = {key: row[key] for key in ("id", "folder", "task", "tier", "solver", "arm", "model", "seed")}
         verdict = judge.judge(benchmark, by_id[row["task"]], row["solver"], path.parent / "workspace" / "submission",
                               timeout=config["run_timeout"], memory_mb=config["memory_mb"])
@@ -431,7 +436,11 @@ def command_exec(args):
     if not (folder / "run.sh").is_file():
         print("submission/run.sh does not exist")
         return 2
-    outcome = judge.run_submission(args.solver, judge.submission_files(folder), args.run_timeout, args.memory_mb)
+    files, run_args = judge.submission_files(folder), ()
+    if getattr(args, "instance", None):  # the instance the agent may test with, passed as the judge passes each
+        files[INSTANCE_FILE] = Path(args.instance).read_bytes()
+        run_args = (INSTANCE_FILE,)
+    outcome = judge.run_submission(args.solver, files, args.run_timeout, args.memory_mb, args=run_args)
     if outcome.error:
         print(f"{EXEC_COULD_NOT_START}{outcome.error}")
         return 3
@@ -484,6 +493,8 @@ def main(argv=None):
     again = commands.add_parser("judge", help="judge the trials of a run again")
     located(again)
     again.add_argument("--data")
+    again.add_argument("--not-accepted", action="store_true",
+                       help="judge again only the trials whose verdict is not accepted")
     again.set_defaults(function=command_judge)
 
     report = commands.add_parser("report", help="print the pass rates of a run")
@@ -503,6 +514,7 @@ def main(argv=None):
     execute.add_argument("--submission", required=True)
     execute.add_argument("--run-timeout", type=int, default=60)
     execute.add_argument("--memory-mb", type=int, default=2048)
+    execute.add_argument("--instance", help="an instance file to pass to run.sh")
     execute.set_defaults(function=command_exec)
 
     args = parser.parse_args(argv)
