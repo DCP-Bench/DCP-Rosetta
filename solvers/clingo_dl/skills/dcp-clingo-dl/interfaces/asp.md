@@ -56,7 +56,7 @@ API reference: [clingo.theory.Theory](https://docs.potassco.org/clingo/python-ap
 | ASP constants of the data | facts in the program text, or `clingo.Control(["-c", "n=5"])` |
 
 - **`ctl.add("base", [], "&diff { x } >= 1.")` does not work**: the theory atom is not rewritten, and grounding fails with `no definition found for theory atom`. Add a program that contains `&diff` through the builder. (A program with no `&diff` can use `ctl.add` and no theory at all.)
-- Variables are symbols: `start(3)` is `clingo.Function("start", [clingo.Number(3)])`, printed `start(3)`; a tuple term prints `(a,1)`.
+- Variables are symbols: `start(3)` is `clingo.Function("start", [clingo.Number(3)])`, printed `start(3)`; a tuple term prints `(a,1)`. Read a symbol back with `symbol.number`, `symbol.string`, `symbol.name`, `symbol.arguments` and `str(symbol)` (a shown atom's argument: `atom.arguments[0].string` for a string, `.number` for an integer).
 - **Order matters in one text.** A `#program name(v,b).` line starts a part that runs to the next `#program` line or the end of the text, so put facts and the base program first and the parts you ground later last. Facts written after a part belong to that part and never reach `base`.
 - Time limit: run the solve asynchronously, as in the clingo documentation: `ctl.solve(async_=True, yield_=True, on_model=thy.on_model)`, `handle.wait(seconds)`, `handle.cancel()`.
 
@@ -72,7 +72,7 @@ API reference: [clingo.theory.Theory](https://docs.potassco.org/clingo/python-ap
 
 Solve result, `handle.get()` after the loop ([`SolveResult`](https://docs.potassco.org/clingo/python-api/current/clingo/solving.html)): `satisfiable`, `unsatisfiable` (proven), `exhausted` (the search finished), `interrupted`, `unknown`. With one model requested, `exhausted` is false after a satisfiable run even though the model is complete; read `satisfiable`.
 
-Errors: a syntax error or an unsafe rule raises `RuntimeError` (`syntax error`, `grounding stopped because of errors`); the detailed message, with the line and column inside the program text, goes to stderr, and `Control(["1"], logger=callback)` hands each message `(code, text)` to the callback. A `&diff` that is not a difference constraint raises `RuntimeError: normalizing difference constraint failed: ...` while the program is added.
+Errors: a syntax error or an unsafe rule raises `RuntimeError` (`syntax error`, `grounding stopped because of errors`); the detailed message, with the line and column inside the program text, goes to stderr, and `Control(["1"], logger=callback)` hands each message `(code, text)` to the callback. A `&diff` that is not a difference constraint is accepted while the program is added, grounded and prepared, and raises `RuntimeError: normalizing difference constraint failed: ...` when the first solve starts.
 
 Reading values: a model's shown atoms are `model.symbols(shown=True)`; the integer assignment is the theory's (`thy.assignment`), not the model's atoms. Read it inside the loop over the models, while the model is current.
 

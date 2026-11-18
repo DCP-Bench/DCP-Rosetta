@@ -100,6 +100,51 @@
   },
   {
    "id": 10,
+   "prompt": "Using clingo-dl from C++, schedule four tasks with release times and durations on one machine so that all finish by a deadline, and print the start times.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "A C++ program that creates and registers the theory, adds the program through AST::ProgramBuilder with clingodl_rewrite_ast, and prints start times from the assignment.",
+   "assertions": [
+    "Reads interfaces/cpp.md",
+    "Uses &diff constraints against the zero node for release times and the deadline",
+    "Calls clingodl_register before the program is added and clingodl_prepare before solve",
+    "Acquires the AST reference in the rewrite callback",
+    "Passes the handler that calls clingodl_on_model to solve"
+   ]
+  },
+  {
+   "id": 11,
+   "prompt": "Minimise the makespan of a small job shop with clingo-dl from C++ and prove the optimum.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "The optimal makespan, found by a loop that grounds a strictly better bound until the solve has no model.",
+   "assertions": [
+    "Notes that the C API has no variable minimisation",
+    "Grounds a bound part for the makespan once per improvement",
+    "Reads the value with clingodl_lookup_symbol and clingodl_assignment_get_value",
+    "Stops when no model is found and reports the last value as optimal"
+   ]
+  },
+  {
+   "id": 12,
+   "prompt": "I link my C++ program against libclingo-dl and get an undefined reference to CXXABI_1.3.15. What is wrong?",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "The system libstdc++ comes before the one beside libclingo in the link line.",
+   "assertions": [
+    "Loads dcp-clingo-dl",
+    "Points at the library directory order or the conda compiler"
+   ]
+  },
+  {
+   "id": 13,
+   "prompt": "Show how to add a pip-installed clingo-dl to my C++ project's CMake file.",
+   "expected_skill": "dcp-clingo-dl",
+   "expected_output": "The pip wheel is a Python extension, not a library to link; use the conda-forge package or build from source.",
+   "assertions": [
+    "Says the wheels are not linkable",
+    "Gives find_package(Clingo) and find_package(ClingoDL) with the CMake prefix"
+   ]
+  },
+  {
+   "id": 14,
    "prompt": "Write a MiniZinc model for the job shop problem.",
    "expected_skill": null,
    "expected_output": "The skill is not used",
@@ -108,7 +153,7 @@
    ]
   },
   {
-   "id": 11,
+   "id": 15,
    "prompt": "Write a clingo program in Python that colours a graph with three colours.",
    "expected_skill": null,
    "expected_output": "Plain clingo, no theory atoms.",
@@ -117,7 +162,7 @@
    ]
   },
   {
-   "id": 12,
+   "id": 16,
    "prompt": "Explain how to compile clingo-dl from source with cmake.",
    "expected_skill": null,
    "expected_output": "A build explanation, not modelling help.",
