@@ -28,12 +28,12 @@ JUDGED_INSTANCES = 5
 REFERENCE_TIMEOUT = 120
 INSTANCE_FILE = "instance.json"
 ROOT = Path(__file__).resolve().parents[1]
-# Problems that the skills of the eight frameworks in the first study (clingo, CPMpy,
-# MiniZinc, SWI-Prolog, Picat, MaxiCP, IDP-Z3, Pumpkin) name as examples, measured on
-# 2026-11-18. They would favour the runs with a skill, so they are left out.
+# Problems that the skills of the frameworks studied (clingo, CPMpy, MiniZinc, SWI-Prolog,
+# Picat, MaxiCP, IDP-Z3, Pumpkin, hermax, SCIP) name as examples, measured on 2026-11-18/19.
+# They would favour the runs with a skill, so they are left out.
 SKILL_EXAMPLES = {"csplib_054_n_queens", "knapsack", "jobshop", "hidato", "knights_tour", "n_puzzle",
                   "session1_magic_square", "session2_subset_sum", "csplib_049_number_partitioning",
-                  "csplib_012_nonogram", "sudoku"}
+                  "csplib_012_nonogram", "sudoku", "assignment_costs"}
 
 
 @dataclass(frozen=True)

@@ -76,6 +76,20 @@ SOLVERS = {
         "setup": "",
         "marker": r"pumpkin",
     },
+    "hermax": {
+        "name": "hermax",
+        "environment": "Python 3.12 with the hermax package 1.3.0 (`import hermax`), which brings PySAT "
+                       "(`import pysat`); run with `python3 model.py`. NumPy is not installed.",
+        "setup": "",
+        "marker": r"hermax",
+    },
+    "scip_python": {
+        "name": "SCIP",
+        "environment": "Python 3.12 with PySCIPOpt 6.3.0 (`from pyscipopt import Model`) and NumPy; run with "
+                       "`python3 model.py`. There is no `scip` command.",
+        "setup": "",
+        "marker": r"pyscipopt",
+    },
     "maxicp_java": {
         "name": "MaxiCP",
         "environment": "Java 21 with MaxiCP 0.0.3 and Gson 2.11 in /opt/java/maxicp.jar and /opt/java/gson.jar, "
