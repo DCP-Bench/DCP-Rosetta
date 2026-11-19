@@ -191,7 +191,9 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop):
                             files=extra, instance=INSTANCE_FILE if INSTANCE_FILE in extra else None)
     if reference:
         for name, data in benchmark.reference_submission(task).items():
-            (space / "submission" / name).write_bytes(data)
+            path = space / "submission" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
         record = {"harness": harnesses.REFERENCE}
     else:
         harness = harnesses.HARNESSES[config["harness"]]
