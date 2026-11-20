@@ -1,14 +1,19 @@
 """DCP-Bench-Open as an external benchmark: the same agent setup as ASP-Bench, judged by our
 own reference models.
 
-A task is one problem with at least three listed instances. The agent gets the problem
-description, the names and shapes of the instance fields and of the outputs to print, and the
-first instance as `instance.json`. Its program is run as `sh run.sh <instance file>` and must
-print one JSON object holding exactly the declared outputs. The judge runs it on every listed
-instance (at most JUDGED_INSTANCES), the visible one and the hidden ones, and checks each
-printed solution against the problem's CPMpy reference: the values must extend to a solution
-of the reference, and reach its proven optimum on an optimisation problem. One failed instance
-fails the task. The reference runs on the host; it is this repository's trusted dataset code.
+A task is one problem. The agent gets the problem description, the names and shapes of the
+instance fields and of the outputs to print, and the first listed instance as `instance.json`.
+Its program is run as `sh run.sh <instance file>` and must print one JSON object holding
+exactly the declared outputs. The judge runs it on every listed instance (at most
+JUDGED_INSTANCES), the visible one and the hidden ones, and checks each printed solution
+against the problem's CPMpy reference: the values must extend to a solution of the
+reference, and reach its proven optimum on an optimisation problem. One failed instance fails
+the task. A problem that lists no instance keeps its data in the description: its program is
+run as `sh run.sh`, once. The reference runs on the host; it is this repository's trusted
+dataset code.
+
+Tiers: `multi` (at least MIN_INSTANCES listed instances), `few` (one or two), `embedded` (none)
+and `skill_example` (named as an example by a skill, whatever its instances).
 """
 from dataclasses import dataclass
 import json
@@ -21,7 +26,7 @@ from generation import brief as briefs
 from . import judge as judging
 
 NAME = "dcpbench"
-TIERS = ("multi",)          # problems with at least MIN_INSTANCES listed instances
+TIERS = ("multi", "few", "embedded", "skill_example")
 VALIDATOR_IMAGE = None      # the reference checks run on the host
 MIN_INSTANCES = 3
 JUDGED_INSTANCES = 5
@@ -30,7 +35,7 @@ INSTANCE_FILE = "instance.json"
 ROOT = Path(__file__).resolve().parents[1]
 # Problems that the skills of the frameworks studied (clingo, CPMpy, MiniZinc, SWI-Prolog,
 # Picat, MaxiCP, IDP-Z3, Pumpkin, hermax, SCIP) name as examples, measured on 2026-11-18/19.
-# They would favour the runs with a skill, so they are left out.
+# They would favour the runs with a skill, so they form their own tier.
 SKILL_EXAMPLES = {"csplib_054_n_queens", "knapsack", "jobshop", "hidato", "knights_tour", "n_puzzle",
                   "session1_magic_square", "session2_subset_sum", "csplib_049_number_partitioning",
                   "csplib_012_nonogram", "sudoku", "assignment_costs"}
@@ -43,19 +48,25 @@ class Task:
     problem: str
 
 
-def tasks(root=None, tiers=TIERS):
-    """Every problem with at least MIN_INSTANCES listed instances, in name order. `root` is
-    the dataset folder (default: this checkout's bench/dataset)."""
+def tier_of(problem):
+    if problem in SKILL_EXAMPLES:
+        return "skill_example"
+    listed = len([row for row in briefs.instance_rows(problem) if isinstance(row, dict)])
+    return "multi" if listed >= MIN_INSTANCES else "few" if listed else "embedded"
+
+
+def tasks(root=None, tiers=("multi",)):
+    """The problems of the given tiers, tier by tier, each in name order. `root` is the
+    dataset folder (default: this checkout's bench/dataset)."""
     root = Path(root) if root else ROOT / "bench" / "dataset"
+    folders = sorted(p.name for p in root.iterdir() if p.is_dir())
     found = []
     for tier in tiers:
         if tier not in TIERS:
             raise ValueError(f"Unknown tier {tier!r}; use one of {', '.join(TIERS)}")
-        for folder in sorted(p for p in root.iterdir() if p.is_dir()):
-            if folder.name not in SKILL_EXAMPLES and len(briefs.instance_rows(folder.name)) >= MIN_INSTANCES:
-                found.append(Task(f"dcp/{folder.name}", tier, folder.name))
+        found += [Task(f"dcp/{name}", tier, name) for name in folders if tier_of(name) == tier]
     if not found:
-        raise FileNotFoundError(f"No DCP-Bench-Open problem with {MIN_INSTANCES}+ instances under {root}")
+        raise FileNotFoundError(f"No DCP-Bench-Open problem of tiers {', '.join(tiers)} under {root}")
     return found
 
 
@@ -77,21 +88,32 @@ def statement(task, examples="redacted"):
     goal = {"satisfaction": "Find any solution that satisfies every constraint.",
             "minimize": "Find a solution that satisfies every constraint and has the smallest possible objective value.",
             "maximize": "Find a solution that satisfies every constraint and has the largest possible objective value."}[b["objective"]]
+    listed = len(instances(task))
+    if not listed:
+        given = ("The judge runs your program as `sh run.sh`, with no arguments and no instance file. Every\n"
+                 "value the problem needs is in the description above.")
+    else:
+        given = f"""The judge runs your program as `sh run.sh <instance file>`. The instance file is a JSON object
+with these fields (a name or note field may also be present; ignore it):
+
+{fields}
+
+"""
+        if listed == 1:
+            given += f"""`{INSTANCE_FILE}` in this folder is the instance the judge uses. Read every value and size
+from the file; do not write the values of `{INSTANCE_FILE}` into your program."""
+        else:
+            given += f"""`{INSTANCE_FILE}` in this folder is one instance. The judge also runs your program on other
+instances of this problem: the same fields with other values and sizes. Sizes in the
+description and the shapes in this file are those of `{INSTANCE_FILE}`. Read every value and
+size from the file; do not write the values of `{INSTANCE_FILE}` into your program."""
     return f"""# {task.problem.replace('_', ' ')}
 
 {b['description'].strip()}
 
 ## Input
 
-The judge runs your program as `sh run.sh <instance file>`. The instance file is a JSON object
-with these fields (a name or note field may also be present; ignore it):
-
-{fields}
-
-`{INSTANCE_FILE}` in this folder is one instance. The judge also runs your program on other
-instances of this problem: the same fields with other values and sizes. Sizes in the
-description and the shapes in this file are those of `{INSTANCE_FILE}`. Read every value and
-size from the file; do not write the values of `{INSTANCE_FILE}` into your program.
+{given}
 
 ## Output
 
@@ -107,8 +129,8 @@ the shape given.
 
 
 def workspace_files(task):
-    first = instances(task)[0]
-    return {INSTANCE_FILE: (json.dumps(first, indent=1) + "\n").encode("utf-8")}
+    rows = instances(task)
+    return {INSTANCE_FILE: (json.dumps(rows[0], indent=1) + "\n").encode("utf-8")} if rows else {}
 
 
 def _source(task):
@@ -138,11 +160,14 @@ def check(task, instance, solution_text):
 def judge(task, solver_id, files, *, timeout, memory_mb=2048, run=None):
     """Run the submission on each judged instance and check every printed solution."""
     checked = []
-    for index, instance in enumerate(instances(task)):
-        name = instance.get("name", f"#{index}")
+    for index, instance in enumerate(instances(task) or [None]):
         data = dict(files)
-        data[INSTANCE_FILE] = json.dumps(instance).encode("utf-8")
-        outcome = judging.run_submission(solver_id, data, timeout, memory_mb, run, args=(INSTANCE_FILE,))
+        if instance is None:      # the data is in the description: run once, without a file
+            name, args, instance = "embedded", (), {}
+        else:
+            name, args = instance.get("name", f"#{index}"), (INSTANCE_FILE,)
+            data[INSTANCE_FILE] = json.dumps(instance).encode("utf-8")
+        outcome = judging.run_submission(solver_id, data, timeout, memory_mb, run, args=args)
         base = {"instances": checked, "run_seconds": round(outcome.seconds, 2), "exit_code": outcome.code,
                 "stderr_tail": outcome.stderr[-2000:]}
         if outcome.error:
@@ -183,7 +208,7 @@ def value(e):
         return bool(v)
     return int(v)
 
-instance = json.load(open(sys.argv[1]))
+instance = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
 model, outputs = load_reference(open("reference.cpmpy.py").read(), instance)
 assert model.solve(solver="ortools", **SOLVER_OPTIONS)
 print(json.dumps({name: value(e) for name, e in outputs.items()}))
@@ -194,7 +219,7 @@ def reference_submission(task):
     """The problem's own reference as a submission for the cpmpy_python image, to check the
     pipeline end to end without an agent."""
     package = ROOT / "bench" / "dcp_bench"
-    return {"run.sh": b'python3 driver.py "$1"\n', "driver.py": DRIVER.encode(),
+    return {"run.sh": b'python3 driver.py "$@"\n', "driver.py": DRIVER.encode(),
             "reference.cpmpy.py": _source(task).encode("utf-8"),
             "dcp_bench/__init__.py": b"", "dcp_bench/reference.py": (package / "reference.py").read_bytes(),
             "dcp_bench/results.py": (package / "results.py").read_bytes()}

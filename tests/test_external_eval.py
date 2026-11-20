@@ -415,6 +415,32 @@ class Runs(unittest.TestCase):
             self.assertEqual(verdict["status"], "rejected")
             self.assertIn("invalid_output", verdict["detail"])
 
+    def test_dcpbench_problem_without_instances_runs_once_without_a_file(self):
+        from external_eval import dcpbench
+        every = {t.problem: t for t in dcpbench.tasks(tiers=dcpbench.TIERS)}
+        self.assertEqual(every["knapsack"].tier, "skill_example")
+        self.assertEqual(every["three_coins"].tier, "few")
+        self.assertIn("is the instance the judge uses", dcpbench.statement(every["three_coins"]))
+        task = every["abbots_puzzle"]
+        self.assertEqual(task.tier, "embedded")
+        self.assertIn("no instance file", dcpbench.statement(task))
+        self.assertEqual(dcpbench.workspace_files(task), {})
+        calls = []
+
+        def container(solver_id, files, script, timeout, memory_mb=2048):
+            calls.append((sorted(files), script))
+            return judge.Outcome(0, '{"wrong": 1}', "", 0.1)
+
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "run.sh").write_text("python3 m.py\n", encoding="utf-8")
+            verdict = judge.judge(dcpbench, task, "cpmpy_python", folder, timeout=5, run=container)
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn("instance.json", calls[0][0])
+        self.assertTrue(calls[0][1].endswith("exec sh run.sh"))
+        self.assertEqual(verdict["status"], "rejected")
+        self.assertIn("invalid_output", verdict["detail"])
+
     def test_a_second_runner_on_the_same_run_is_refused(self):
         with tempfile.TemporaryDirectory() as temp:
             first = cli.hold_run_lock(Path(temp))
