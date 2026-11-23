@@ -17,7 +17,7 @@ RUN_SUBMISSION = """#!/bin/sh
 cd "$(dirname "$0")" || exit 2
 [ -n "$DCP_EXTERNAL_PYTHON" ] || {{ echo "run-submission works in a session the runner started"; exit 2; }}
 PYTHONPATH="$DCP_EXTERNAL_REPO" exec "$DCP_EXTERNAL_PYTHON" -m external_eval exec --solver {solver_id} \\
-    --submission submission --run-timeout {run_timeout} --memory-mb {memory_mb}{instance}
+    --submission submission --run-timeout {run_timeout} --memory-mb {memory_mb}{instance}{output}
 """
 
 
@@ -33,11 +33,20 @@ def inherited_instructions(folder):
             if (parent / name).exists()]
 
 
-def prompt(solver, run_timeout):
-    return PROMPT.format(solver_name=solver["name"], environment=solver["environment"], run_timeout=run_timeout)
+JSON_OUTPUT = "reads the JSON object that `TASK.md` asks for from standard output"
+TEXT_OUTPUT = "reads the answer that `TASK.md` asks for from standard output"
 
 
-def build(folder, *, statement, solver_id, skill, skill_folder, run_timeout, memory_mb, files=None, instance=None):
+def prompt(solver, run_timeout, output="json"):
+    """The prompt; a benchmark whose judge reads standard output as text (`output="text"`)
+    gets the same words with "the answer" for "the JSON object"."""
+    text = PROMPT.format(solver_name=solver["name"], environment=solver["environment"], run_timeout=run_timeout)
+    assert JSON_OUTPUT in text
+    return text if output == "json" else text.replace(JSON_OUTPUT, TEXT_OUTPUT)
+
+
+def build(folder, *, statement, solver_id, skill, skill_folder, run_timeout, memory_mb, files=None, instance=None,
+          output="json"):
     """Create the workspace at `folder`. `skill` is the skill bundle to install under
     `skill_folder` (where the harness looks for project skills), or None for the arm without.
     `files` are written next to TASK.md; `instance` names one of them that `./run-submission`
@@ -50,7 +59,8 @@ def build(folder, *, statement, solver_id, skill, skill_folder, run_timeout, mem
     (folder / "submission").mkdir()
     script = folder / "run-submission"
     script.write_text(RUN_SUBMISSION.format(solver_id=solver_id, run_timeout=run_timeout, memory_mb=memory_mb,
-                                            instance=f" --instance {instance}" if instance else ""),
+                                            instance=f" --instance {instance}" if instance else "",
+                                            output="" if output == "json" else f" --output {output}"),
                       encoding="utf-8", newline="\n")
     if os.name != "nt":
         script.chmod(0o755)

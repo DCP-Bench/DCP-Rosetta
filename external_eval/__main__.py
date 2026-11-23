@@ -20,12 +20,13 @@ import time
 from evaluation.results import EvaluationError
 from generation.skills import integration_skill
 
-from . import aspbench, dcpbench, harnesses, judge, workspace
+from . import aspbench, dcpbench, harnesses, judge, lpcp, workspace
 
 ROOT = Path(__file__).resolve().parents[1]
-BENCHMARKS = {aspbench.NAME: aspbench, dcpbench.NAME: dcpbench}
+BENCHMARKS = {aspbench.NAME: aspbench, dcpbench.NAME: dcpbench, lpcp.NAME: lpcp}
 ARMS = ("no-skill", "skill")
 INSTANCE_FILE = "instance.json"  # name of the instance file run.sh receives, in tests and when judged
+# (a benchmark module may name its own, as lpcp does with instance.in)
 EXEC_COULD_NOT_START ="The container could not be started: "   # what ./run-submission prints
 EXEC_INFRASTRUCTURE = EXEC_COULD_NOT_START + "infrastructure_error"
 # Summed per cell from each session's own count. A cost is left to the reader: a CLI that
@@ -185,10 +186,12 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop):
     reference = config["harness"] == harnesses.REFERENCE
     skill_folder = ".claude/skills" if reference else harnesses.HARNESSES[config["harness"]].skill_folder
     extra = benchmark.workspace_files(task) if hasattr(benchmark, "workspace_files") else {}
+    instance_file = getattr(benchmark, "INSTANCE_FILE", INSTANCE_FILE)
+    output = getattr(benchmark, "OUTPUT", "json")
     space = workspace.build(folder / "workspace", statement=benchmark.statement(task, config["examples"]),
                             solver_id=solver_id, skill=skill, skill_folder=skill_folder,
                             run_timeout=config["run_timeout"], memory_mb=config["memory_mb"],
-                            files=extra, instance=INSTANCE_FILE if INSTANCE_FILE in extra else None)
+                            files=extra, instance=instance_file if instance_file in extra else None, output=output)
     if reference:
         for name, data in benchmark.reference_submission(task).items():
             path = space / "submission" / name
@@ -197,7 +200,8 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop):
         record = {"harness": harnesses.REFERENCE}
     else:
         harness = harnesses.HARNESSES[config["harness"]]
-        record = session(harness, trial["model"], workspace.prompt(judge.solver(solver_id), config["run_timeout"]),
+        record = session(harness, trial["model"], workspace.prompt(judge.solver(solver_id), config["run_timeout"],
+                                                                   output),
                          space, folder, config["agent_timeout"], config["harness_args"])
         if problem := harness.failure(record) or untestable(folder):
             # No verdict: the model never ran, or could not test, so the trial is still owed and
@@ -236,6 +240,8 @@ def command_run(args):
               "agent_timeout": args.agent_timeout, "run_timeout": args.run_timeout, "memory_mb": args.memory_mb,
               "harness_args": args.harness_arg,
               "prompt_sha256": hashlib.sha256(workspace.PROMPT.encode()).hexdigest()}
+    if getattr(benchmark, "OUTPUT", "json") != "json":
+        config["output"] = benchmark.OUTPUT
     if args.dry_run:
         print(f"{len(trials)} trials: {len(chosen)} tasks x {len(solvers)} solvers x {len(arms)} arms x "
               f"{len(models)} models x {args.seeds} seeds")
@@ -243,7 +249,8 @@ def command_run(args):
             print(" ", trial["id"])
         if not reference:
             print("command:", " ".join(harnesses.HARNESSES[args.harness].command(models[0], args.harness_arg)))
-            print("prompt:\n" + workspace.prompt(judge.solver(solvers[0]), args.run_timeout))
+            print("prompt:\n" + workspace.prompt(judge.solver(solvers[0]), args.run_timeout,
+                                                  getattr(benchmark, "OUTPUT", "json")))
         return 0
     run_folder = Path(args.work_root).resolve() / args.run_id
     inherited = workspace.inherited_instructions(run_folder)
@@ -388,6 +395,15 @@ def command_selftest(args):
     agent gets must hold no concrete value in an example, nor an example the validator
     accepts. Also counts the printed examples the validators accept as published."""
     benchmark = BENCHMARKS[args.benchmark]
+    if hasattr(benchmark, "selftest"):
+        rows = benchmark.selftest(args.data, judge.run_in_image)
+        failures = 0
+        for task_id, example, empty, truncated in rows:
+            ok = example == "valid" and empty != "valid" and truncated != "valid"
+            failures += not ok
+            print(f"{'ok  ' if ok else 'FAIL'} {task_id}: README example {example}, empty answer {empty}, "
+                  f"truncated answer {truncated}", flush=True)
+        return 1 if failures else 0
     tasks = benchmark.tasks(args.data, csv(args.tiers))
     image = benchmark.VALIDATOR_IMAGE  # the reference solutions need what the validators need
 
@@ -434,14 +450,20 @@ def command_selftest(args):
 
 def command_exec(args):
     """What `./run-submission` calls in a workspace: run the submission, print what it printed."""
+    # A program may print characters the console encoding lacks (IDP-Z3 prints ⨯ and ∈); printing
+    # them must not crash run-submission and hide the output from the agent.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     folder = Path(args.submission)
     if not (folder / "run.sh").is_file():
         print("submission/run.sh does not exist")
         return 2
     files, run_args = judge.submission_files(folder), ()
     if getattr(args, "instance", None):  # the instance the agent may test with, passed as the judge passes each
-        files[INSTANCE_FILE] = Path(args.instance).read_bytes()
-        run_args = (INSTANCE_FILE,)
+        name = Path(args.instance).name
+        files[name] = Path(args.instance).read_bytes()
+        run_args = (name,)
     outcome = judge.run_submission(args.solver, files, args.run_timeout, args.memory_mb, args=run_args)
     if outcome.error:
         print(f"{EXEC_COULD_NOT_START}{outcome.error}")
@@ -454,6 +476,8 @@ def command_exec(args):
     print(outcome.stdout[-20000:])
     print("--- stderr ---")
     print(outcome.stderr[-8000:])
+    if args.output == "text":
+        return 0  # the judge reads standard output as it is
     solution = judge.extract_solution(outcome.stdout)
     print("--- the judge would read ---")
     print(solution if solution is not None else "nothing: no JSON object on standard output")
@@ -517,6 +541,8 @@ def main(argv=None):
     execute.add_argument("--run-timeout", type=int, default=60)
     execute.add_argument("--memory-mb", type=int, default=2048)
     execute.add_argument("--instance", help="an instance file to pass to run.sh")
+    execute.add_argument("--output", default="json", choices=("json", "text"),
+                         help="what the judge reads: one JSON object, or standard output as it is")
     execute.set_defaults(function=command_exec)
 
     args = parser.parse_args(argv)
