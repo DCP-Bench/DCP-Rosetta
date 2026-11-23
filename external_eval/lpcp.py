@@ -32,6 +32,8 @@ INSTANCE_FILE = "instance.in"
 OUTPUT = "text"                     # the judge reads the whole standard output, not a JSON object
 VALIDATOR_IMAGE = "clingo_asp"      # any image with python3 runs the checkers
 CHECKER_TIMEOUT = 120
+CHECKER_TAIL = 20000                # bytes of checker output kept
+EXIT_MARKER = "LPCP_CHECKER_EXIT="
 ROOT = Path(__file__).resolve().parents[1] / "external_benchmarks" / "lpcp"
 # Stand-ins for python-igraph (Hashi, Slant: connectivity and cycle tests) and sympy (RoBeep
 # imports it unused), which no judge image has; they sit next to checker.py when it runs.
@@ -101,18 +103,23 @@ def workspace_files(task):
 def check(task, instance_text, answer, run):
     """("valid" | "invalid" | "validator_error", message): the contest's checker on one answer."""
     shims = {path.name: path.read_bytes() for path in SHIMS.glob("*.py")}
+    # Some checkers print the grid after every step, megabytes on a large instance, more than
+    # the runner keeps; only the tail of what they print is kept, with their exit code after it.
     outcome = run(VALIDATOR_IMAGE,
                   {**shims, "checker.py": (task.folder / "checker.py").read_bytes(),
                    "input.txt": (instance_text + answer).encode("utf-8")},
-                  "cd /tmp && PYTHONIOENCODING=utf-8 python3 /input/checker.py < /input/input.txt", CHECKER_TIMEOUT)
+                  "cd /tmp && { PYTHONIOENCODING=utf-8 python3 /input/checker.py < /input/input.txt 2>&1; "
+                  f"echo; echo {EXIT_MARKER}$?; }} | tail -c {CHECKER_TAIL}", CHECKER_TIMEOUT)
     if outcome.error:
         return "validator_error", outcome.error
     if outcome.timed_out:
         return "validator_error", f"the checker exceeded {CHECKER_TIMEOUT} seconds"
-    said = (outcome.stdout + "\n" + outcome.stderr).strip()
-    if outcome.code == 0 and "CORRECT!" in outcome.stdout:
+    said, marker, code = outcome.stdout.rstrip().rpartition(EXIT_MARKER)
+    if not marker or not code.strip().isdigit():
+        return "validator_error", f"the checker's exit code is missing: {outcome.stdout[-500:]}{outcome.stderr[-500:]}"
+    if int(code) == 0 and "CORRECT!" in said:
         return "valid", "CORRECT!"
-    return "invalid", said[-1500:]
+    return "invalid", said.strip()[-1500:]
 
 
 def audit(solver_id, files, answer):

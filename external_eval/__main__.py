@@ -310,6 +310,8 @@ def command_judge(args):
         row = json.loads(path.read_text(encoding="utf-8"))
         if getattr(args, "not_accepted", False) and row["status"] == "accepted":
             continue
+        if getattr(args, "status", None) and row["status"] not in args.status.split(","):
+            continue
         trial = {key: row[key] for key in ("id", "folder", "task", "tier", "solver", "arm", "model", "seed")}
         verdict = judge.judge(benchmark, by_id[row["task"]], row["solver"], path.parent / "workspace" / "submission",
                               timeout=config["run_timeout"], memory_mb=config["memory_mb"])
@@ -521,6 +523,8 @@ def main(argv=None):
     again.add_argument("--data")
     again.add_argument("--not-accepted", action="store_true",
                        help="judge again only the trials whose verdict is not accepted")
+    again.add_argument("--status", help="judge again only the trials with one of these statuses (comma-separated), "
+                                        "such as validator_error")
     again.set_defaults(function=command_judge)
 
     report = commands.add_parser("report", help="print the pass rates of a run")
