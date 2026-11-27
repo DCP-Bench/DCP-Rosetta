@@ -132,7 +132,11 @@ def relay(records, killed, solution_limit, output, returncode):
         # A syntax error is reported by Picat's compiler on its own output, and
         # the thrown term alone does not say where it is.
         detail = f"{detail}; picat printed: {printed[-1500:]}"
-    finish(status["status"], detail, **{key: status[key] for key in TIMING if key in status})
+    # The cp module's backtracks, under DCP-Runner's name for failures; a sat run has none.
+    counters = ({"conflicts": status["backtracks"], "picat:backtracks": status["backtracks"]}
+                if "backtracks" in status else {})
+    finish(status["status"], detail, **{key: status[key] for key in TIMING if key in status},
+           **({"statistics": counters} if counters else {}))
 
 
 def main():

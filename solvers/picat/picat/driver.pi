@@ -53,6 +53,7 @@ dcp_run(RequestFile) =>
     G.put(dcp_building, dcp_clock()),
     cl(ModelFile),
     Backend = dcp_backend(),
+    G.put(dcp_backend, Backend),
     dcp_solve(Data, Limit, Backend, Status),
     dcp_status(Status, "").
 
@@ -288,7 +289,19 @@ dcp_status(Status, Detail) =>
                         G.get(dcp_build_seconds, 0.0), G.get(dcp_read_seconds, 0.0),
                         dcp_clock() - G.get(dcp_started)),
     dcp_record("{\"type\":\"status\",\"status\":" ++ dcp_quote(to_string(Status)) ++
-               ",\"detail\":" ++ dcp_quote(Detail) ++ Timing ++ "}").
+               ",\"detail\":" ++ dcp_quote(Detail) ++ Timing ++ dcp_counters() ++ "}").
+
+% The search's work, for comparing runs where the time cannot: the cp module's
+% backtracks (its failures, so DCP-Runner's conflicts), counted over every
+% search of the run. The sat module hands the CNF to Kissat, built into Picat,
+% whose statistics Picat does not expose, so a sat run reports none.
+dcp_counters() = Text =>
+    if get_global_map().get(dcp_backend, none) == cp then
+        statistics(backtracks, Backtracks),
+        Text = to_fstring(",\"backtracks\":%d", Backtracks)
+    else
+        Text = ""
+    end.
 
 % Wall-clock seconds, for benchmarking: Picat offers only CPU time and whole
 % seconds, so this reads the kernel's uptime, which counts in hundredths.

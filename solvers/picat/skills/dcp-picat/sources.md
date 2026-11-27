@@ -36,6 +36,7 @@ Verified by running: every example under `assets/picat/` and the Quick start, in
 - Syntax errors print `*** SYNTAX ERROR *** (line-range)` on stderr with exit code 1.
 - The `sat` defect: two variables over 0..3 under `all_different/1`, each equal to `2 * A + B` over its own two 0/1 variables, give 192 solutions under `sat` against the correct 12 under `cp` or with pairwise `#!=` under `sat`.
 - The assignment example optimum 13 agrees with a brute-force enumeration of all 24 permutations.
+- Search statistics: `statistics(backtracks, B)` counts the `cp` module's backtracks over the whole process, the same count on every run of a model (572456 twice on one model). Under `sat` it stays 0: Picat 3.9#12 hands the CNF to Kissat, linked into the `picat` binary, and no `solve` option or `statistics/2` key reads Kissat's counters (`$verbose` prints nothing; `statistics_all()` lists only runtime, memory areas, gc and backtracks).
 
 ## Independent toy test
 
