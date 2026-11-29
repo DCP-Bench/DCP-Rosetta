@@ -28,11 +28,4 @@ print(sum(values) - solver.cost, [xi.decode(model) for xi in x])
   - ordering: `engine.add_alldifferent(xs)` (direct/coupled only)
 - **Objectives and solving:** `f = WCNF()`; `f.append([lit], weight=w)` (soft: pays `w` when false); `r = RC2(f)`; `m = r.compute()` (None when UNSAT); `r.cost`; `x.decode(m)`; `l in m` for a literal; satisfaction: `with Solver(bootstrap_with=cnf) as s: s.solve(); m = s.get_model()` (`from pysat.solvers import Solver`; `s.solve(assumptions=[l])`)
 
-## Modelling
-- **Domains:** tight bounds from the data (every value costs clauses); `"coupled"` when you need both `equals` and `ge`/`le` or `add_alldifferent`; `"order"` for large sums and totals; plain 0/1 choices as `pool.id(...)` literals, not Integers
-- **Structure:** all-different values: `engine.add_alldifferent(xs)`; choose-k or capacity over Booleans: `CardEnc`/`PBEnc`; linear sums over Integers: one `engine.add_linear(...)`
-- **Lookups and costs:** a table or element: `cnf.append([-i.equals(k), y.equals(t[k])])` for each `k`; a cost of an Integer: soft `[-z.ge(v)]` with weight 1 per threshold `v` (order/coupled), or `[b]` with weight `c` per Boolean
-- **Symmetry:** order interchangeable items `engine.add_linear(x[i + 1] - x[i] >= 1)` and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand) as one `PBEnc` or `add_linear` over the aggregate
-
 Docs: https://pysathq.github.io/docs/html/

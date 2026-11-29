@@ -22,11 +22,4 @@ print(round(model.ObjVal), [round(x[i].X) for i in range(3)])
   - arithmetic: `model.addConstr(d == gp.abs_(z))` (`z` must be a variable, not an expression: define `z == x - y` first)
 - **Objectives and solving:** `model.setObjective(e, GRB.MINIMIZE)` or `GRB.MAXIMIZE`; `model.optimize()`; `model.Status == GRB.OPTIMAL`; `model.ObjVal`; `v.X` (floats: `round()` them); `model.Params.MIPGap = 0`, `model.Params.OutputFlag = 0`
 
-## Modelling
-- **Domains:** the tightest `lb`/`ub` the data allows (they set the strength of every big-M and indicator); a choice among few values: binaries `y[i, v]` with `y.sum(i, "*") == 1` and `x[i] == gp.quicksum(v * y[i, v] for v in V)`
-- **Structure:** all-different: one-hot `y[i, v]` with `y.sum("*", v) <= 1` per value; tour or path: binary arcs only between allowed pairs, one out and one in per node, plus order variables `(go[i, j] == 1) >> (o[j] >= o[i] + 1)` (the start node has none)
-- **Lookups:** weight binaries directly in sums (`gp.quicksum(d[i][j] * go[i, j] ...)`); a binary times a bounded integer: `(b == 1) >> (p == v)` and `(b == 0) >> (p == 0)`, not `b * v`
-- **Symmetry:** order interchangeable objects (`x[i] <= x[i + 1] - 1`) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-
 Docs: https://docs.gurobi.com/projects/optimizer/en/current/reference/python.html

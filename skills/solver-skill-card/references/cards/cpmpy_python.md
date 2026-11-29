@@ -25,11 +25,4 @@ print(model.objective_value(), x.value())
   - scheduling: `cp.Cumulative(start, duration, demand=d, capacity=c)`; `cp.NoOverlap(start, duration)`
 - **Objectives and solving:** `model.minimize(e)` / `model.maximize(e)`; `model.solve()` (True if a solution); `x.value()`; `model.objective_value()`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `cp.InDomain(x, [1, 4, 7])`
-- **Structure:** tour or path: `cp.Circuit(succ)` with each successor restricted to its allowed neighbours (a path adds a dummy node that closes the cycle), not a position sequence with move tests; row patterns: `cp.Regular`; resources: `cp.Cumulative`
-- **Lookups:** `cp.cpm_array(d[i])[succ[i]]` per row, not a computed flat index
-- **Symmetry:** order interchangeable objects, `cp.Increasing(xs)` or `x[i] < x[i + 1]`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-
 Docs: https://cpmpy.readthedocs.io/

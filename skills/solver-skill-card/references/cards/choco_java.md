@@ -34,12 +34,4 @@ public class Knapsack {
   - scheduling: `model.cumulative(starts, int[] durations, int[] heights, int capacity)`; `model.diffN(xs, ys, widths, heights, true)`; `model.binPacking(binOf, int[] sizes, loads, 0)`
 - **Objectives and solving:** `Solution s = model.getSolver().findOptimalSolution(obj, Model.MAXIMIZE)` (or `Model.MINIMIZE`; `null` if infeasible); satisfaction: `Solution s = model.getSolver().findSolution()`; `s.getIntVal(v)`; `model.getSolver().solve()` then `v.getValue()`; `model.getSolver().limitTime("10s")`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `model.intVar("x", new int[]{1, 4, 7})`
-- **Structure:** a tour is successor variables `succ[i]` restricted to allowed neighbours with `model.circuit(succ)` (a path adds a dummy node), not position sequences with move tests; sequence patterns: `model.regular(...)` or `model.table(...)`; resources: `model.cumulative(...)`; packing: `model.binPacking(...)`; rectangles: `model.diffN(...)`
-- **Lookups:** index a constant row directly, `model.element(leg[i], row_i, succ[i], 0)`, not a computed flat index; weight 0/1 choices straight in `model.scalar(bools, coeffs, "<=", cap)`; a product with a small-domain factor: `model.ifThen(model.arithm(l, "=", k), model.arithm(c, "=", k * p))` per value `k`
-- **Symmetry:** order interchangeable objects, `model.increasing(xs, 1)` (strict), and `model.lexLessEq(row_i, row_j)` between interchangeable rows
-- **Implied constraints:** add totals the solver cannot infer, e.g. `model.sum(xs, "=", total)` with bounds on `total`, or a redundant `model.cumulative` per axis
-- **Search:** `model.getSolver().setSearch(Search.inputOrderLBSearch(decisions), Search.domOverWDegSearch(rest))` with the deciding variables first; `Search.minDomLBSearch(xs)` is first-fail with smallest value; `Search.intVarSearch(new FirstFail(model), new IntDomainMin(), xs)`; `Search.lastConflict(strategy)`; `model.getSolver().setLubyRestart(50, new FailCounter(model, 1), 10000)`
-
 Docs: https://choco-solver.org/docs/

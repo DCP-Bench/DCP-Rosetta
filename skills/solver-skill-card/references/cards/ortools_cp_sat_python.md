@@ -24,12 +24,4 @@ print(solver.objective_value, [solver.value(v) for v in x])
   - scheduling: `model.new_fixed_size_interval_var(start, size, name)`; `model.new_interval_var(start, size, end, name)`; `model.new_optional_fixed_size_interval_var(start, size, lit, name)`; `model.add_no_overlap(intervals)`; `model.add_cumulative(intervals, demands, capacity)`; `model.add_no_overlap_2d(x_intervals, y_intervals)`
 - **Objectives and solving:** `model.minimize(e)` / `model.maximize(e)`; `solver = cp_model.CpSolver()`; `solver.parameters.max_time_in_seconds = 60`; `solver.parameters.num_workers = 8`; `status = solver.solve(model)` (compare with `cp_model.OPTIMAL`, `cp_model.FEASIBLE`, `cp_model.INFEASIBLE`); `solver.value(e)`; `solver.boolean_value(b)`; `solver.objective_value`
 
-## Modelling
-- **Domains:** the tightest `new_int_var(lb, ub)` the data allows; allowed value sets: `new_int_var_from_domain(cp_model.Domain.from_values(vs), name)`
-- **Structure:** one `add_circuit` over arcs with Boolean literals for allowed neighbours only (a path adds a dummy node closing the cycle) instead of position sequences; row patterns: `add_automaton`; resources: interval variables with `add_cumulative` / `add_no_overlap`; permutations: `add_all_different`; one-of choices: `add_exactly_one`
-- **Lookups:** `add_element(idx, row_i, v)` with the constant row, not a computed flat index; a product with a small-domain factor: Boolean per value, sum `value * b`; `add_allowed_assignments` for explicit tuples
-- **Symmetry:** order interchangeable objects with `model.add(x[i] <= x[i + 1])` and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand); channel a second view of a permutation with `add_inverse`
-- **Search:** `model.add_decision_strategy(xs, cp_model.CHOOSE_MIN_DOMAIN_SIZE, cp_model.SELECT_MIN_VALUE)` on the deciding variables first; `solver.parameters.num_workers = 8` for portfolio search
-
 Docs: https://developers.google.com/optimization/cp

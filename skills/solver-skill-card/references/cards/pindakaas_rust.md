@@ -32,11 +32,4 @@ Solver `s = Cadical::default()` is also the clause database; every encoding call
 - **Reified comparisons on an IntVar:** `x.equals(&mut s, v)?`, `x.at_least(&mut s, v)?`, `x.at_most(&mut s, v)?` return a `BoolVal` literal (⇔ x = v / x ≥ v / x ≤ v); usable in clauses and `!`
 - **Solving:** `s.solve()` → `SolveResult::Satisfied(sol)` (borrows `s`), `Unsatisfiable(_)`, `Unknown`; values: `sol.value(lit)` (needs `Valuation`), `x.value(&sol)`
 
-## Modelling
-- **Domains:** tight `IntVar::new(lo..=hi)` from the data; a set of allowed values: `x.equals(&mut s, v)?` literals in one clause, or `!x.equals(...)` to forbid a value
-- **Structure:** all-different: for each value `v`, `Σ x_i.equals(&mut s, v)` as `LinExp` `LessEq 1`; assignments and permutations are 0/1 literals with `Equal 1` rows and columns; a cardinality bound is a `Linear` over literals
-- **Lookups:** index a constant row by a variable: for each `j`, `s.add_clause([!idx.equals(&mut s, j)?, r.equals(&mut s, row[j])?])`; tuples: one selector literal per row, `!sel ∨ x.equals(v)` per column, selectors `Equal 1`
-- **Symmetry:** order interchangeable objects with `Linear` `x_a - x_b LessEq -1`, and fix the first one
-- **Implied constraints:** add redundant totals (Σ over rows = Σ over columns) as extra `Linear` rows; keep coefficients small, products of big domains blow up (split on the small factor's values, `x.equals`)
-
 Docs: https://docs.rs/pindakaas/0.6.0/pindakaas/

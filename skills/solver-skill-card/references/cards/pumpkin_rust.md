@@ -31,11 +31,4 @@ Every constraint is `solver.add_constraint(pumpkin_solver::name(args, tag)).post
   - scheduling: `cumulative(starts, durations, demands, capacity, tag)`
 - **Objectives and solving:** `solver.optimise(&mut brancher, &mut termination, &mut resolver, LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` → `OptimisationResult::Optimal(s)`; satisfaction: `solver.satisfy(&mut brancher, &mut termination, &mut resolver)` → `SatisfactionResult::Satisfiable(r)`, `r.solution()`; values: `s.get_integer_value(v)`, `s.get_literal_value(l)` (needs `ProblemSolution`)
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `solver.new_sparse_integer(vec![1, 4, 7])`
-- **Structure:** tour or path (no circuit): successor variables, each restricted to its allowed neighbours, with `all_different`, plus rank variables, `equals(vec![rank[j].scaled(1), rank[i].scaled(-1)], 1, tag)` `.implied_by(b)` where `b` reifies `succ[i] = j`; a path adds a dummy node that closes the cycle; never channel a position sequence to a grid through n⁴ literals
-- **Lookups:** a constant table indexed by a variable: `table(vec![succ[i], leg[i]], rows, tag)` with rows `vec![j, d[i][j]]` (`element` needs variables)
-- **Symmetry:** order interchangeable objects, `binary_less_than(a, b, tag)`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence); a redundant `all_different` on predecessors helps a tour
-
 Docs: https://docs.rs/pumpkin-solver/0.5.0/pumpkin_solver/

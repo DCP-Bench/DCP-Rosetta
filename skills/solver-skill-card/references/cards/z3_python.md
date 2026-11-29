@@ -23,11 +23,4 @@ print(obj.value(), [z3.is_true(m.eval(v, model_completion=True)) for v in x])
 - **Objectives and solving:** `s = z3.Solver()` (satisfaction) or `z3.Optimize()` (`s.minimize(e)` / `s.maximize(e)`, returns a handle: `h.value()`); `s.add(c1, c2, ...)` or `s.add(list)`; `s.check()` is `z3.sat` / `z3.unsat` / `z3.unknown`; `m = s.model()`; `m.eval(e, model_completion=True)`; `.as_long()`; `z3.is_true(v)`; `s.set("timeout", ms)`
 - A Bool cannot be added or multiplied as a number; Python `and`/`or`/`not` do not build constraints.
 
-## Modelling
-- **Domains:** state tight bounds for every Int (`z3.And(a >= 1, a <= n)`); a set of allowed values: `z3.Or([a == v for v in vals])`
-- **Structure:** `z3.Distinct(xs)` for all-different; 0/1 choices as Bools with `z3.PbEq` / `z3.AtMost` for cardinality, `z3.If(b, w, 0)` inside `z3.Sum` for weighted totals; scheduling: pairwise disjunctions `z3.Or(s1 + d1 <= s2, s2 + d2 <= s1)`
-- **Lookups:** variable index into a constant row: `arr = z3.Array(...)` with `s.add(arr[i] == v)` per entry, then `arr[idx]`; or `z3.Sum([z3.If(idx == j, row[j], 0) for j in range(len(row))])`
-- **Symmetry:** order interchangeable objects, `x[i] < x[i + 1]`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, bounds on a sum)
-
 Docs: https://z3prover.github.io/api/html/namespacez3py.html

@@ -20,11 +20,4 @@ print(solver.getBestSoFar(), solver.getLastSolutionFor(x))
 - **Arithmetic constraints:** `solver.addConstraint(terms, use_lb, lb, use_ub, ub)` with `terms = [(coef, name), ...]` (lb ≤ Σ ≤ ub; = when lb = ub); `solver.addMultiplication([a, b], True, z, True, z)` (z = a·b, z a variable name)
 - **Objectives and solving:** `solver.setObjective(terms, minimize=True, offset=0)` (linear); `solver.runFull()`; `solver.hasSolution()` (`runFull` returns "UNSAT" also after proving the optimum); `solver.getBestSoFar()`; `solver.getLastSolutionFor(names)`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows in `addVariable`; a choice among few values: one 0/1 variable per value with `Σ = 1`
-- **Structure:** tour or path: 0/1 arc variables only between allowed pairs, one arc out and one in per node, plus order variables `addRightReification(go_ij, True, [(1, o_j), (-1, o_i)], 1)` (arc ⇒ o_j ≥ o_i + 1; the start node has none); never a position-by-value grid over all pairs
-- **Costs:** weight the 0/1 choices directly in sums (`Σ d_ij · go_ij`) instead of lookups; a product with a small-domain factor: split on its values instead of `addMultiplication`
-- **Symmetry:** order interchangeable objects (`[(1, b), (-1, a)] ≥ 1`) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-
 Docs: https://gitlab.com/nonfiction-software/exact

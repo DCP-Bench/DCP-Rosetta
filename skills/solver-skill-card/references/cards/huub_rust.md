@@ -31,11 +31,4 @@ Every `.post()` returns a `Result` (`Err` = conflict, infeasible): propagate wit
   - scheduling: `m.cumulative().start_times(s).durations(d).usages(u).capacity(c).post()`; `m.disjunctive().start_times(s).durations(d).post()` (constant `Vec<i64>` d, u); `m.no_overlap().origins(o).sizes(z).post()` (`o[i]`, `z[i]`: one `Vec<View<i64>>` per object, one entry per dimension; fixed sizes)
 - **Objectives and solving:** `let (mut solver, map): (Solver, _) = m.lower().to_solver().unwrap();` `let v = map.get(&mut solver, view);` `v.val(sol)` (needs `Valuation`; `i64`/`bool`); `solver.solve().on_solution(|s| ..).maximize(obj)` (or `minimize`) → `(Status, Option<i64>)`, `Status::Complete` = proven, must be the first solve; satisfy: `solver.solve().on_solution(..).satisfy()` → `Status::Satisfied`/`Unsatisfiable`; all solutions over views: `.all_solutions(vec![v1, v2]).on_solution(..).satisfy()` → `Complete`
 
-## Modelling
-- **Domains:** tight `lo..=hi` from the data; allowed values: `m.table(vec![x]).values(vec![vec![1], vec![4]])` or `.contains(Set).member(x)`.
-- **Structure:** `unique` for permutations and distinctness; no `circuit`, `regular`, `count`, `lex` or `inverse`: a tour is successors `nx` with `unique(nx)`, `nx[i] ≠ i`, an order `ord` with `ord[0] = 0`, `element(nx).index(ord[i]).result(ord[i+1])`; resources use `cumulative` or `disjunctive`, placement `no_overlap`; counts via `x.eq(v)` sums.
-- **Lookups:** index a constant `i64` row by a variable with `m.element(row).index(i).result(r)`; a row of allowed pairs is `table(vec![a, b])`; product of two variables `m.mul(x, y).define()`.
-- **Symmetry:** order interchangeable variables `m.linear(a).lt(b).post()`; fix the first of a symmetric class.
-- **Implied constraints:** bound totals the solver cannot infer (Σ demand ≤ Σ capacity); post a 2-term equality as `.le(r)` and `.ge(r)` (a single `a + b = c` or `y = 3x` can hang on large domains).
-
 Docs: https://docs.rs/huub/100.1.0/huub/

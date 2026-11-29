@@ -47,12 +47,4 @@ int main() {
   - scheduling: `cumulative(starts, durs, uses, limit)` (`vec<int>` durs, uses); `disjunctive(starts, durs)`
 - **Objectives and solving:** `optimize(obj, OPT_MIN)` or `OPT_MAX` (once, before `engine.solve(&problem)`); `branch(xs, VAR_INORDER, VAL_MAX)` (also `VAR_SIZE_MIN`, `VAL_SPLIT_MIN`); `engine.setSolutionCallback([&](Problem*) {...})` reads `x->getVal()` per solution (last improving one is optimal); satisfaction with several solutions: `output_vars(xs)` and `so.nof_solutions = n`; `so.print_sol = false`; link `-I/opt/chuffed/include -lchuffed -lchuffed_fzn -lchuffed -lpthread`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows in `newIntVar(lo, hi)`; a set of allowed values: `table` over one variable with one-element rows
-- **Structure:** tour or path: successor variables restricted to allowed neighbours with `table` pairs, plus `circuit(succ)` (a path adds a dummy node); patterns: `regular`; resources: `cumulative(starts, durs, uses, cap)`, non-overlap: `disjunctive`; allowed combinations: `table`
-- **Lookups:** `array_int_element(succ[i], row_i, leg[i])` per row, not a computed flat index; a product with a small-domain factor: split on its values, `int_rel_reif(l, IRT_EQ, k, b)` then `int_linear(one, cv, IRT_EQ, k * p, b)`
-- **Symmetry:** order interchangeable objects with `int_rel(a, IRT_LT, b)` or `lex(xs, ys, false)`; `value_precede_int(s, t, xs)` for interchangeable values
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand) with `int_linear`
-- **Search:** `branch` first on the variables that decide the rest, `VAR_SIZE_MIN`; one `branch` per array, in that order
-
 Docs: https://github.com/chuffed/chuffed

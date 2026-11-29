@@ -24,11 +24,4 @@ output ["\(total) \(x)\n"];
   - scheduling: `cumulative(s, d, r, b)`; `disjunctive(s, d)`
 - **Objectives and solving:** `solve minimize e;` / `solve maximize e;` / `solve satisfy;`; `output ["\(x)\n"];`; `show(x)`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `var {1, 4, 7}: x;`
-- **Structure:** tour or path: `circuit(succ)` with each successor restricted to its allowed neighbours (a path adds a dummy node that closes the cycle), not a position sequence with move tests; row patterns: `regular`; resources: `cumulative`
-- **Lookups:** index a data array with the variable directly, `d[i, succ[i]]`, not a computed flat index
-- **Symmetry:** order interchangeable objects, `increasing(xs)` or `x[i] < x[i + 1]`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-
 Docs: https://docs.minizinc.dev/

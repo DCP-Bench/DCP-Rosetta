@@ -27,12 +27,4 @@ print(sol.get_int_val(total), [sol.get_int_val(v) for v in x])
   - scheduling: `model.task(start, dur)`; `model.cumulative(tasks, heights, capacity)` (heights and capacity IntVars: `model.intvar(c)`); `model.diff_n(xs, ys, widths, heights, True)`; `model.bin_packing(item_bin, sizes, loads)`
 - **Objectives and solving:** `solver = model.get_solver()`; `solver.find_solution()`; `solver.find_optimal_solution(obj, maximize=True)` (obj an IntVar; `None` if unsat); `solver.find_all_solutions(solution_limit=n)`; `sol.get_int_val(v)`
 
-## Modelling
-- **Domains:** the tightest bounds from the data; allowed values: `model.intvar([1, 4, 7])` or `model.member(x, [1, 4, 7])`
-- **Structure:** a tour is successor variables plus `model.circuit(succ)` (a path adds a dummy node), not a position sequence with move tests; patterns: `model.regular`; resources: `model.cumulative`; packing: `model.bin_packing`, `model.diff_n`
-- **Lookups:** `model.element(cost, d[i], succ[i])` per row, not a computed flat index; a product with a small-domain factor: `model.times`
-- **Symmetry:** order interchangeable objects with `model.increasing(xs)` or `model.arithm(x[i], "<", x[i + 1])`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand); `model.sum` over the Booleans of a partition
-- **Search:** one call such as `solver.set_min_dom_lb_search(*vars)` or `solver.set_input_order_lb_search(*vars)` before solving, listing all decision variables (reading a variable left out of it raises an error); the later call replaces the earlier
-
 Docs: https://pychoco.readthedocs.io/

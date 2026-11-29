@@ -24,11 +24,4 @@ print(r[value], [r[xi] for xi in x])
   - scheduling: `m &= m.cumulative(starts, durations, demands, capacity)`
 - **Objectives and solving:** `m.obj += e` (minimised; maximise with `-e`); `r = m.solve(time_limit=None)`; `r.ok`; `r.status`; `r[x]`, `r[e]`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows (every integer is encoded in clauses: a wide range costs size); a choice among few values: `bool_vector` with `exactly_one()`
-- **Structure:** tour or path: Boolean arcs only between allowed pairs, one out and one in per node, plus order variables `(u[j] >= u[i] + 1).only_if(x[i][j])` (the start node fixed); never a position-by-value grid over all pairs
-- **Costs:** weight the Boolean choices directly in sums (`sum(d[i][j] * x[i][j] ...)`) instead of lookups or products
-- **Symmetry:** order interchangeable objects, `m &= xs.increasing()`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence); a redundant `all_different` or degree constraint helps
-
 Docs: https://hermax.readthedocs.io/en/latest/

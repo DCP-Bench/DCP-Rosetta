@@ -25,12 +25,4 @@ such that
   - ordering: `xs <=lex ys`; `xs <lex ys`
 - **Objectives and solving:** `minimising e` / `maximising e` (one line before `such that`; none for satisfaction); `branching on [xs, y]`; `heuristic sdf` (also `conflict`); the constraints follow `such that`, comma-separated, no trailing comma
 
-## Modelling
-- **Domains:** the tightest bounds the data allows, `find x : int(lo..hi)`; a set of allowed values: `table([x], [[1], [4], [7]])`
-- **Structure:** a permutation or all-distinct group: `allDiff(flatten(g))` and `forAll i : int(1..n) . allDiff(g[i,..])`; fixed value counts: `gcc(xs, vals, counts)`; a relation between variables: `table`, not a chain of `\/`
-- **Lookups:** index a constant matrix by a variable directly, `cost[i, s[i]]`, and sum it; a Boolean in a sum is `toInt(b)`
-- **Symmetry:** order interchangeable rows or entries, `forAll i : int(1..n-1) . g[i,..] <=lex g[i+1,..]` or `x[i] < x[i+1]`
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand); define each sum as a bounded `find` variable and constrain that variable
-- **Search:** `branching on [decisions]` with the deciding variables first, then `heuristic sdf`; auxiliary variables are left out of the list
-
 Docs: https://savilerow.cs.st-andrews.ac.uk/documentation/

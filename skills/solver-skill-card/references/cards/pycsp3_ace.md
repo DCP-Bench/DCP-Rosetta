@@ -23,11 +23,4 @@ if solve() is OPTIMUM:
   - scheduling: `Cumulative(origins=s, lengths=d, heights=h) <= cap`; `NoOverlap(origins=s, lengths=d)`
 - **Objectives and solving:** `minimize(e)` / `maximize(e)` (at most one); `solve()` returns `SAT`, `OPTIMUM`, `UNSAT`; `value(x)`; `values(xs)` (flat list, also for 2-D); `bound()` (objective); unset variables print `*`
 
-## Modelling
-- **Domains:** the tightest `range(lo, hi + 1)` the data allows; a set of allowed values: `Var(dom={1, 4, 7})`
-- **Structure:** tour or path: `Circuit(succ)` with each successor domain restricted to allowed neighbours (a path adds a dummy node), not a position sequence with move tests; row patterns: `Regular`; resources: `Cumulative`, `NoOverlap`; allocation counts: `Cardinality`; compatible pairs: `Table`
-- **Lookups:** `cp_array(d[i])[succ[i]]` per row, not a computed flat index; a cost over a few variables: `Table(scope=[a, b, cost], supports=rows)`
-- **Symmetry:** order interchangeable objects, `Increasing(xs, strict=True)` or `LexIncreasing([row1, row2])`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (`Sum(cap) >= Sum(demand)`, count bounds on prefixes of a sequence)
-
 Docs: https://pycsp.org/documentation/

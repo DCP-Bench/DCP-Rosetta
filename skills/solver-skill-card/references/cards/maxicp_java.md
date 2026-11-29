@@ -32,11 +32,4 @@ public class Knapsack {
   - scheduling: `makeIntervalVar(cp, false, d)`; `start(iv)`; `end(iv)`; `cp.post(endBeforeStart(a, b))`; `cp.post(noOverlap(ivs))`; `makespan(ivs)`; `cp.post(le(sum(pulse(iv, h), ...), cap))` (cumulative)
 - **Objectives and solving:** `DFSearch s = makeDfs(cp, Searches.firstFailBinary(xs))`; `s.onSolution(() -> ...)` (read `x.min()` there; the last call is the optimum); `s.optimize(cp.minimize(obj))` or `cp.maximize(obj)`; satisfaction: `s.solve(st -> st.numberOfSolutions() >= 1)`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `makeIntVar(cp, Set.of(1, 4, 7))`
-- **Structure:** tour or path: `circuit(succ)` with each successor restricted to its allowed neighbours (a path adds a dummy node that closes the cycle), not a position sequence with move tests; resources: `noOverlap` / `pulse` sums
-- **Lookups:** `element(row_i, succ[i])` per row, not a computed flat index; a product of two variables where one has a small domain: split on its values `cp.post(implies(isEq(l, k), isEq(c, mul(p, k))))`
-- **Symmetry:** order interchangeable objects, `cp.post(lt(x[i], x[i + 1]))`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence); a redundant `allDifferent` helps
-
 Docs: http://www.maxicp.org

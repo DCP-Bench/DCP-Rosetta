@@ -25,12 +25,4 @@ main :-
   - scheduling: `cumulative(Starts, Durations, Usages, Capacity)` (needs `:- lib(ic_edge_finder).`)
 - **Objectives and solving:** `minimize(labeling(Vars), Cost)` (maximise with `Cost #= -Total`); satisfaction: `labeling(Vars)`; print with `printf("%w%n", [X])`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `X :: [1, 4, 7]`
-- **Structure:** tour or path: `circuit(Succ)` with each successor restricted to its allowed neighbours (`S :: Nbs`; a path adds a dummy node that closes the cycle), not a position sequence with `abs`/`or` move tests; patterns: `table`; resources: `cumulative`
-- **Lookups:** `element(S, Row, Leg)` per row, not a computed flat index; a product of two variables where one has a small domain: split on its values, `(L #= K) => (C #= K * P)`
-- **Symmetry:** order interchangeable objects (`X #< Y` for neighbours) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-- **Search:** `search_goal(Vars) :- search(Vars, 0, first_fail, indomain_min, complete, []).`, with the variables that decide the rest (successors, production levels) first in `Vars`
-
 Docs: https://eclipseclp.org/doc/

@@ -44,12 +44,4 @@ int main() {
   - scheduling: `cumulative(*this, cap, starts, IntArgs(dur), IntArgs(use))`; `unary(*this, starts, IntArgs(dur))`
 - **Objectives and solving:** derive from `IntMaximizeSpace` / `IntMinimizeSpace` with `IntVar cost() const override`; `BAB<M> e(new M)` (last `e.next()` is optimal); satisfaction: derive from `Space`, `DFS<M> e(new M); M* s = e.next();`; values: `s->x.val()`, `std::cout << s->xs`; link `-lgecodesearch -lgecodeminimodel -lgecodeint -lgecodekernel -lgecodesupport`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `IntVar(*this, IntSet(IntArgs({1, 4, 7})))` or `dom(*this, x, IntSet(...))`
-- **Structure:** tour or path: successor variables, each restricted to its allowed neighbours, with `circuit(*this, IntArgs(cost), succ, total)` (cost flat n×n; a path adds a dummy node that closes the cycle), not a position sequence with `abs`/`||` move tests; row patterns: `REG z(0), o(1); extensional(*this, xs, DFA(*z + o + +z + o + *z))`; resources: `cumulative`
-- **Lookups:** `element(*this, IntArgs(row_i), succ[i], leg[i])` per row, not a computed flat index; a product of two variables where one has a small domain: split on its values, `rel(*this, (l == k) >> (c == k * p))`
-- **Symmetry:** order interchangeable objects, `rel(*this, xs, IRT_LE)`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-- **Search:** branch first on the variables that decide the rest (successors, production levels), `INT_VAR_SIZE_MIN()`; one `branch` per array, in that order
-
 Docs: https://www.gecode.org/doc-latest/reference/

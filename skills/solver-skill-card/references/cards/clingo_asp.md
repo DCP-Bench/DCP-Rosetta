@@ -20,12 +20,4 @@ Optimum 22 (clingo reports cost -22 for `#maximize`), answer `take(1) take(2)`.
   - indexing/extensional: facts are tables; join them in a body `:- x(I,V), cost(I,C), ...`; `_` is the anonymous variable
 - **Objectives and solving:** `#minimize { C,I : y(I), cost(I,C) }.` / `#maximize { ... }.` (tuple elements as in `#sum`); `#show p/2.` selects printed predicates, `#show t(I) : y(I).` prints derived terms; `#project p/1.`
 
-## Modelling
-- **Domains:** keep the domain predicates tight (`val(1..3)`) and range over them in every choice rule; an unbounded or loosely bounded `V = 0..1000` multiplies the grounding
-- **Structure:** exactly-one and permutations are two-sided choice rules, `1 { p(K,O) : op(O) } 1 :- pos(K).  1 { p(K,O) : pos(K) } 1 :- op(O).`; capacities and totals are one `#sum`/`#count` constraint over the choices, not pairwise rules
-- **Lookups:** keep data as facts and join them in the rule body; derive helper predicates once (`score(S) :- S = #sum { H*V,I : hits(I,H), tgt(I,V) }.`) and reuse them
-- **Symmetry:** break interchangeable choices with an ordering constraint, `:- x(I,V), x(J,W), I<J, V>W.`
-- **Implied constraints:** add redundant `#count`/`#sum` bounds that the grounder cannot infer, e.g. a total over all items next to the per-group ones
-- **Grounding size:** keep rule bodies short (few free variables); split a long join into intermediate predicates; avoid large `**` or product terms over wide domains
-
 Docs: https://potassco.org/clingo/

@@ -37,12 +37,4 @@ public class Knapsack {
   - scheduling: `Cumulative(starts, durations, usages, limit)` (all `IntVar[]`, `limit` an `IntVar`); `Diff2(new IntVar[][]{{x, y, dx, dy}, ...})` (non-overlapping rectangles)
 - **Objectives and solving:** `DepthFirstSearch<IntVar> search`; `search.labeling(store, new SimpleSelect<>(vars, varOrder, valOrder))` for satisfaction, `search.labeling(store, select, cost)` minimises the `IntVar cost` (maximise by minimising its negation); returns whether a solution was found, values are then readable; `search.setPrintInfo(false)`, `search.setTimeOut(seconds)`; var orders `SmallestDomain<>()`, `MostConstrainedStatic<>()`, `LargestDomain<>()`, `SmallestMin<>()`; value orders `IndomainMin<>()`, `IndomainMax<>()`, `IndomainMiddle<>()`, `IndomainRandom<>()`; `new InputOrderSelect<>(store, vars, new IndomainMin<>())` (input order)
 
-## Modelling
-- **Domains:** the tightest `lb`/`ub` the data allows; give the objective variable its true range
-- **Structure:** a tour is successor variables with `Circuit(succ)` (1-based; a path adds a dummy node); patterns and transitions: `Table(vars, tuples)` or `Regular`; resources: `Cumulative`; packing: `Diff2`; exactly-one or at-most-one over 0/1 variables: `LinearInt(bs, ones, "==", 1)`, not pairwise `Or`s
-- **Lookups:** `store.impose(new Element(succ[i], row_i, leg[i]))` per row (row_i an `int[]`, index 1-based), not a computed flat index; a product with a small-domain factor: `Reified(new XeqC(l, k), b)` per value, or `Element` over the constants
-- **Symmetry:** order interchangeable variables with `XltY(a[i], a[i + 1])` (`XlteqY` if ties are allowed) and fix the first
-- **Implied constraints:** redundant totals such as `SumInt(parts, "==", total)` alongside the individual sums; `Alldistinct` instead of `Alldifferent` when pruning matters
-- **Search:** put the deciding variables first (build `SimpleSelect` over only those, the rest follow by propagation) with `SmallestDomain<>()` and `IndomainMin<>()`; for optimisation `IndomainMax<>()` on 0/1 choice variables often finds good solutions early
-
 Docs: https://github.com/radsz/jacop

@@ -31,11 +31,4 @@ int main() {
   - scheduling: `NewIntervalVar(start, size, end)`; `NewFixedSizeIntervalVar(start, size)`; `NewOptionalIntervalVar(start, size, end, present)`; `AddNoOverlap(intervals)`; `CumulativeConstraint cu = AddCumulative(cap); cu.AddDemand(iv, d);`; `NoOverlap2DConstraint o = AddNoOverlap2D(); o.AddRectangle(x_iv, y_iv);`
 - **Objectives and solving:** `model.Minimize(expr)` / `model.Maximize(expr)` (integer expression); `Solve(model.Build())` returns a `CpSolverResponse`: `r.status()` (`CpSolverStatus::OPTIMAL`, `FEASIBLE`, `INFEASIBLE`), `r.objective_value()`, `SolutionIntegerValue(r, x)`, `SolutionBooleanValue(r, b)`; link `ortools::ortools` (CMake `find_package(ortools CONFIG)`)
 
-## Modelling
-- **Domains:** the tightest `Domain(lo, hi)` from the data; every variable in a product, division or modulo needs finite bounds; a set of allowed values: `NewIntVar(Domain::FromValues(vals))` or `AddLinearConstraint(x, Domain::FromValues(vals))`; forbidden values: `AddLinearConstraint(x - y, Domain::FromValues({-1, 1}).Complement())`
-- **Structure:** `AddAllDifferent` for distinctness; tour or path: one literal per allowed arc in `AddCircuitConstraint` (skipped nodes via self-loop arcs), not position variables with move tests; resources: intervals with `AddNoOverlap` / `AddCumulative` / `AddNoOverlap2D`; patterns: `AddAutomaton`; small allowed or forbidden relations: `AddAllowedAssignments` instead of reified disjunctions; choose one of n: Boolean per option with `AddExactlyOne` and linear sums over those Booleans
-- **Lookups:** `AddElement(idx, std::vector<int64_t>{row...}, leg)` per constant row, not a computed flat index; Boolean times a bounded value: `AddEquality(y, v).OnlyEnforceIf(b)` and `AddEquality(y, 0).OnlyEnforceIf(b.Not())`, not `AddMultiplicationEquality`
-- **Symmetry:** order interchangeable objects, `AddLessThan(x[i], x[i + 1])`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer, e.g. `AddEquality(LinearExpr::Sum(vars), total)` or `AddLessOrEqual` on capacities; a channel `b ⇔ (x == v)`: `AddEquality(x, v).OnlyEnforceIf(b)` plus `AddNotEqual(x, v).OnlyEnforceIf(b.Not())`
-
 Docs: https://developers.google.com/optimization/cp

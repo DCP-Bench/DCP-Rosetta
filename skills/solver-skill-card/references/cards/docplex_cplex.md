@@ -18,11 +18,4 @@ print(round(sol.objective_value), [round(sol[xi]) for xi in x])
 - **Arithmetic constraints:** `model.add_constraint(e <= k, ctname="c")` with `<=`, `>=`, `==`; `model.add_constraints(generator)` (one statement for a whole family); `model.add_range(lo, e, hi)`; `model.sum(iterable)`; `model.dot(vars, coeffs)` (also `model.scal_prod`); `model.abs(e)`, `model.min(a, b)`, `model.max(a, b)` (also over a list)
 - **Objectives and solving:** `model.minimize(e)` or `model.maximize(e)`; `sol = model.solve()` returns `None` when infeasible; `sol.objective_value`; `sol[v]` or `v.solution_value` (floats: `round()` them for integers); `model.parameters.timelimit = 60`
 
-## Modelling
-- **Domains:** the tightest `lb`/`ub` the data allows (bounds set the strength of every big-M and linearisation); a choice among few values: binaries `y[i, v]` with `model.sum(y[i, v] for v in V) == 1` and `x[i] == model.sum(v * y[i, v] for v in V)`
-- **Structure:** all-different: one-hot `y[i, v]` with `Σ_i y[i, v] <= 1`; tour or path: binary arcs only between allowed pairs, one out and one in per node, plus order variables `model.add_indicator(go[i, j], o[j] >= o[i] + 1)` (the start node has none)
-- **Costs:** weight binaries directly in sums (`model.sum(d[i][j] * go[i, j] ...)`); a product of two binaries: `model.add_equivalence(z, a + b == 2)` or `z <= a`, `z <= b`, `z >= a + b - 1`; a conditional equation: `add_indicator`, not big-M
-- **Symmetry:** order interchangeable objects (`x[i] <= x[i + 1]`) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-
 Docs: https://ibmdecisionoptimization.github.io/docplex-doc/mp/index.html
