@@ -23,6 +23,6 @@ main :-
   - indexing/extensional: `element(I, List, V)` (1-based); `table([Xs], Tuples)` (needs `:- lib(ic_mdd).`)
   - graph: `circuit(Succs)` (1-based)
   - scheduling: `cumulative(Starts, Durations, Usages, Capacity)` (needs `:- lib(ic_edge_finder).`)
-- **Objectives and solving:** `minimize(labeling(Vars), Cost)` (maximise with `Cost #= -Total`); satisfaction: `labeling(Vars)`; `search(Vars, 0, first_fail, indomain, complete, [])` (from `lib(ic)`; there is no `library(search)` and no `labeling/2` with options); print with `printf("%w%n", [X])`
+- **Objectives and solving:** `minimize(labeling(Vars), Cost)` (maximise with `Cost #= -Total`); satisfaction: `labeling(Vars)`; `search(Vars, 0, first_fail, indomain, complete, [])` (from `lib(ic)`); print with `printf("%w%n", [X])`
 
 Docs: https://eclipseclp.org/doc/
