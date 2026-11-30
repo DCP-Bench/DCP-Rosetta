@@ -9,7 +9,7 @@ array[1..3] of var bool: x;
 constraint sum(i in 1..3)(weights[i] * x[i]) <= capacity;
 var int: total = sum(i in 1..3)(values[i] * x[i]);
 solve maximize total;
-output ["\(total) \(x)\n"];
+output [show(total), " ", show(x), "\n"];
 ```
 
 ## API
@@ -22,6 +22,6 @@ output ["\(total) \(x)\n"];
   - ordering: `increasing(xs)`; `lex_lesseq(xs, ys)`
   - graph: `circuit(succ)`
   - scheduling: `cumulative(s, d, r, b)`; `disjunctive(s, d)`
-- **Objectives and solving:** `solve minimize e;` / `solve maximize e;` / `solve satisfy;`; `output ["\(x)\n"];`; `show(x)`
+- **Objectives and solving:** `solve minimize e;` / `solve maximize e;` / `solve satisfy;`; `output [show(x), "\n"];` (each value as its own list element); `show(x)`
 
 Docs: https://docs.minizinc.dev/
