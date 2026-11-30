@@ -1,26 +1,25 @@
 # Pindakaas (Rust) — Rust, SAT-based encoder for Boolean, integer and linear constraints (CaDiCaL), satisfaction only
 
-## Minimal working example (knapsack)
+## Minimal working example (SEND+MORE=MONEY)
 ```rust
-use pindakaas::{ClauseDatabaseTools, Valuation, solver::{Solver, SolveResult, cadical::Cadical}, constraint::linear::{Comparator, LinExp, Linear, LinearEncoder}};
-fn main() {
-    let (values, weights, capacity) = (vec![6, 10, 12], vec![1, 2, 3], 5);
-    for target in (0..=values.iter().sum::<i64>()).rev() {
-        let mut s = Cadical::default();
-        let enc: LinearEncoder = LinearEncoder::default();
-        let x: Vec<_> = (0..values.len()).map(|_| s.new_lit()).collect();
-        let (mut w, mut v) = (LinExp::default(), LinExp::default());
-        for i in 0..x.len() {
-            w += LinExp::from(x[i]) * weights[i];
-            v += LinExp::from(x[i]) * values[i];
-        }
-        s.encode(&Linear::new(w, Comparator::LessEq, capacity), &enc).unwrap();
-        if s.encode(&Linear::new(v, Comparator::GreaterEq, target), &enc).is_err() { continue; }
-        if let SolveResult::Satisfied(sol) = s.solve() {
-            println!("{} {:?}", target, x.iter().map(|l| sol.value(*l)).collect::<Vec<_>>());
-            break;
-        }
+use pindakaas::{ClauseDatabaseTools, solver::{Solver, SolveResult, cadical::Cadical}, constraint::linear::{Comparator, LinExp, Linear, LinearEncoder}, decision::integer::IntVar};
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut s = Cadical::default();
+    let x: Vec<IntVar> = (0..8).map(|_| IntVar::new(0..=9)).collect();
+    let coef = [1000, 91, -90, 1, -9000, -900, 10, -1];
+    let mut e = LinExp::default();
+    for (xi, c) in x.iter().zip(coef) { e += LinExp::from(xi.clone()) * c; }
+    let enc: LinearEncoder = LinearEncoder::default();
+    s.encode(&Linear::new(e, Comparator::Equal, 0), &enc)?;
+    for v in 0..=9 {
+        let eq: Vec<_> = x.iter().map(|xi| xi.equals(&mut s, v)).collect::<Result<_, _>>()?;
+        for i in 0..8 { for j in i + 1..8 { s.add_clause([!eq[i], !eq[j]])?; } }
     }
+    for i in [0, 4] { let z = x[i].equals(&mut s, 0)?; s.add_clause([!z])?; }
+    if let SolveResult::Satisfied(sol) = s.solve() {
+        println!("{:?}", x.iter().map(|xi| xi.value(&sol)).collect::<Vec<_>>());
+    }
+    Ok(())
 }
 ```
 

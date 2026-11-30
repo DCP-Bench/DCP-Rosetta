@@ -38,6 +38,7 @@ Leave out any item or family the solver does not have. Do not write "none".
 
 ## Minimal working example
 - 0/1 knapsack with values `[6, 10, 12]`, weights `[1, 2, 3]` and capacity `5`, on one line. Maximise, then print the optimum (22) and the solution in a single print.
+- Satisfaction-only solver (no objective): SEND+MORE=MONEY instead, with digits 0..9, all different, S and M non-zero and the sum as one linear equation; print the 8 digits `[9, 5, 6, 7, 1, 0, 8, 2]` (S E N D M O R Y) in a single print.
 - Follow the official docs' recommended, modern style (for example CPMpy `model = cp.Model(); model.add(...)`). Check the getting-started or tutorial page; when the docs offer several APIs, pick the one the target users will need.
 - Add constraints the way a long model would: create the model empty and add one statement per constraint.
 - Include the imports and setup. No comments, no blank lines that aren't needed, no file input, no unused code.
@@ -54,7 +55,7 @@ Leave out any item or family the solver does not have. Do not write "none".
 
 ## Verification (mandatory)
 1. Take signatures from the installed library itself: Python `dir()` and docstrings, `javap`, headers, crate source. Don't trust memory or the docs alone.
-2. Run the minimal example in the solver's real environment; it must print 22.
+2. Run the minimal example in the solver's real environment; it must print 22 (satisfaction-only: the 8 SEND+MORE=MONEY digits).
 3. Write a scratch program that uses every form listed in the API, and check that it compiles and runs.
 4. Test any non-obvious semantics with a tiny model and enumerate the feasible pairs: reification direction and sign, index base, bound flags, what solve returns, whether a constraint must be posted explicitly (e.g. `m &= vec.all_different()` vs a bare call).
 5. Grep the finished card for harness terms (entrypoint names, instance/outputs glue) and remove them.
@@ -73,7 +74,7 @@ Use a strong model, or write it yourself. Card writing takes judgement: what cou
 
 ## Checklist
 - [ ] Title line names the solver, language and paradigm
-- [ ] Example: one-line data, one print, recommended style, prints 22 when run
+- [ ] Example: one-line data, one print, recommended style, prints 22 (or the SEND+MORE=MONEY digits) when run
 - [ ] API: names in `code`, one form per concept, empty items omitted, no recipes, no harness glue
 - [ ] Every listed form ran in a scratch program; non-obvious semantics tested
 - [ ] Size within budget
