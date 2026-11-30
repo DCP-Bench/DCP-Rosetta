@@ -11,13 +11,10 @@ for xi in x:
 solver.add(c5.Sum([w * xi for w, xi in zip(weights, x)]) <= capacity)
 value = c5.Sum([v * xi for v, xi in zip(values, x)])
 best, sol = None, None
-solver.push()
 while solver.check() == c5.sat:
     m = solver.model()
     best, sol = m.eval(value).as_long(), [m.eval(xi).as_long() for xi in x]
     solver.add(value > best)
-solver.pop()
-solver.add(value == best)
 print(best, sol)
 ```
 
