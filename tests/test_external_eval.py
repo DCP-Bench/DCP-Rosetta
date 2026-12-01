@@ -763,6 +763,52 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "nu
             all_ids = [t.id for t in aspbench.tasks(root, include_excluded=True)]
             self.assertEqual(len(all_ids), 7)
 
+    def test_himec_judge_aspbench_both_targets(self):
+        from external_eval import himec_judge
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            data = archive(temp / "archive", names=("01_demo",))
+            task = aspbench.tasks(data, ("hard",))[0]
+            run_dir = temp / "runs" / "asp-himec-test"
+            trial_dir = run_dir / "trials" / "hard-01-demo-cpmpy-python-mweapi-m-s1-abcdef"
+            (trial_dir / "workspace" / "submission").mkdir(parents=True)
+            (trial_dir / "workspace" / "submission" / "run.sh").write_text("python3 ok.py\n", encoding="utf-8")
+            (trial_dir / "workspace" / "submission" / "ok.py").write_text("import cpmpy\n", encoding="utf-8")
+            (trial_dir / "attempts" / "attempt_01").mkdir(parents=True)
+            (trial_dir / "attempts" / "attempt_01" / "run.sh").write_text("python3 bad.py\n", encoding="utf-8")
+            (trial_dir / "attempts" / "attempt_01" / "bad.py").write_text("import cpmpy\n", encoding="utf-8")
+            cli.write_json(run_dir / "manifest.json", {
+                "config": {"benchmark": "aspbench", "run_timeout": 10, "memory_mb": 2048},
+                "data": str(data),
+            })
+            cli.write_json(trial_dir / "verdict.json", {
+                "id": "hard-01_demo__cpmpy_python__card-mwe-api__m__s1",
+                "folder": trial_dir.name, "task": task.id, "tier": task.tier,
+                "solver": "cpmpy_python", "arm": "card-mwe-api", "model": "m", "seed": 1,
+                "status": "pending_judge",
+                "session": {"modelling_attempts": 2, "attempt_1_runnable": True, "skill_used": True,
+                            "result": {"usage": {"output_tokens": 50, "cache_read_input_tokens": 200}}},
+            })
+
+            def fake_run(solver_id, files, script, timeout, memory_mb=2048):
+                if solver_id == aspbench.VALIDATOR_IMAGE:
+                    ans = json.loads(files["solution.json"].decode("utf-8"))["answer"]
+                    # Simulate Apptainer startup warning + multi-line pretty-printed validator JSON.
+                    body = "WARNING: Overriding HOME\n" + json.dumps({"valid": ans == 42, "message": "ok" if ans == 42 else "wrong"}, indent=2) + "\n"
+                    return judge.Outcome(0, body, "", 0.05)
+                return judge.Outcome(0, '{"answer": 42}\n' if "ok.py" in files else '{"answer": 1}\n', "", 0.15)
+
+            with patch("builtins.print"):
+                summary = himec_judge.judge_run(run_dir, data=str(data), target="both", jobs=2,
+                                                runner=himec_judge.EngineRunner(fake_run))
+            v_final = json.loads((trial_dir / "verdict.json").read_text(encoding="utf-8"))
+            v_att1 = json.loads((trial_dir / "verdict_attempt_01.json").read_text(encoding="utf-8"))
+            self.assertEqual(v_final["status"], "accepted")
+            self.assertEqual(v_att1["status"], "rejected")
+            self.assertEqual(summary["cells"][0]["final_accepted"], 1)
+            self.assertEqual(summary["cells"][0]["attempt1_accepted"], 0)
+            self.assertTrue((run_dir / "experiment1_summary.json").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

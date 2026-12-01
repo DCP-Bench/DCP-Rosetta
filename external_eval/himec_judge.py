@@ -38,7 +38,7 @@ from bench.dcp_bench.reference import ReferenceSession
 from evaluation.results import EvaluationError
 
 from . import __main__ as cli
-from . import dcpbench, judge
+from . import aspbench, dcpbench, judge
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("final", "attempt_01", "both")
@@ -81,6 +81,7 @@ class RunlimitRunner:
         for slot in self.backend.slots(jobs, cpus=1, mem_mib=mem_mb):
             self.slots.put(slot)
 
+    STDOUT_START = "__DCP_EXTERNAL_STDOUT_START__\n"
     STDERR_SPLIT = "\n__DCP_EXTERNAL_STDERR_SPLIT__\n"
 
     def run(self, solver_id, files, script, timeout, *, memory_mb=2048):
@@ -95,10 +96,10 @@ class RunlimitRunner:
                     path.parent.chmod(0o755)
                     path.write_bytes(data)
                     path.chmod(0o644)
-                # runlimit/runexec merges stdout and stderr into a single stream. Capture the
-                # submission's stderr into /tmp so trailing warnings never corrupt stdout JSON.
+                # runlimit/runexec merges stdout and stderr (including Apptainer startup warnings)
+                # into one stream. Frame the submission's stdout and capture stderr into /tmp.
                 wrapped = (
-                    f"( {script} ) 2>/tmp/_dcp_sub_stderr; _dcp_rc=$?; "
+                    f"printf '{self.STDOUT_START}'; ( {script} ) 2>/tmp/_dcp_sub_stderr; _dcp_rc=$?; "
                     f"printf '{self.STDERR_SPLIT}'; cat /tmp/_dcp_sub_stderr 2>/dev/null; exit $_dcp_rc"
                 )
                 spec = self._Spec(
@@ -115,6 +116,8 @@ class RunlimitRunner:
             timed_out = outcome.termination == "time"
             oom = outcome.termination == "memory"
             raw_out = outcome.stdout or ""
+            if self.STDOUT_START in raw_out:
+                _, raw_out = raw_out.split(self.STDOUT_START, 1)
             if self.STDERR_SPLIT in raw_out:
                 stdout, sep_err = raw_out.rsplit(self.STDERR_SPLIT, 1)
                 stderr = (sep_err + "\n" + (outcome.stderr or "")).strip()
@@ -148,7 +151,8 @@ class EngineRunner:
         return outcome, extra
 
 
-def _execute_trial(trial, task, sub_dir, cache_path, runner, *, timeout, memory_mb, force_exec=False):
+def _execute_trial(trial, task, sub_dir, cache_path, runner, *, timeout, memory_mb,
+                   benchmark_name=dcpbench.NAME, force_exec=False):
     """Phase 1: run one submission across a task's judged instances, caching raw outcomes."""
     if not force_exec and cache_path.is_file():
         return json.loads(cache_path.read_text(encoding="utf-8"))
@@ -164,7 +168,7 @@ def _execute_trial(trial, task, sub_dir, cache_path, runner, *, timeout, memory_
         return payload
 
     runs = []
-    inst_list = dcpbench.instances(task) or [None]
+    inst_list = (dcpbench.instances(task) or [None]) if benchmark_name == dcpbench.NAME else [None]
     for index, instance in enumerate(inst_list):
         data = dict(files)
         if instance is None:
@@ -300,6 +304,92 @@ def _validate_target(work_items, by_id, *, target, reference_threads=4):
     return verdicts
 
 
+def _validate_aspbench_target(work_items, by_id, runner, *, target, jobs=1, memory_mb=2048):
+    """Phase 2 for ASP-Bench: run each task's validator inside the clingo_asp sandbox in parallel."""
+    to_check = []
+    for trial, sub_dir, verdict_path, exec_data in work_items:
+        if exec_data.get("status") != "executed":
+            continue
+        run_rec = exec_data["runs"][0] if exec_data.get("runs") else None
+        if run_rec and run_rec.get("solution") is not None:
+            to_check.append((trial["folder"], by_id[trial["task"]], run_rec["solution"]))
+
+    def val_run(solver_id, files, script, timeout):
+        outcome, _ = runner.run(solver_id, files, script, timeout, memory_mb=memory_mb)
+        if outcome.error and not outcome.stderr:
+            return judge.Outcome(outcome.code, outcome.stdout, outcome.error, outcome.seconds,
+                                 timed_out=outcome.timed_out, error=outcome.error)
+        # Strip any runtime warnings preceding multi-line JSON validator output.
+        extracted = judge.extract_solution(outcome.stdout)
+        if extracted is not None and extracted != outcome.stdout:
+            outcome = judge.Outcome(outcome.code, extracted, outcome.stderr, outcome.seconds,
+                                    timed_out=outcome.timed_out, error=outcome.error)
+        return outcome
+
+    checks = {}  # folder -> (verdict, message)
+    if jobs <= 1:
+        for folder, task, sol in to_check:
+            checks[folder] = aspbench.validate(task, sol, val_run)
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+            futs = {pool.submit(aspbench.validate, task, sol, val_run): folder
+                    for folder, task, sol in to_check}
+            done = 0
+            for fut in concurrent.futures.as_completed(futs):
+                checks[futs[fut]] = fut.result()
+                done += 1
+                if done % 50 == 0 or done == len(to_check):
+                    print(f"[{target}] Phase 2 progress: {done}/{len(to_check)}", flush=True)
+
+    verdicts = []
+    for trial, sub_dir, verdict_path, exec_data in work_items:
+        base_meta = {key: trial[key] for key in ("id", "folder", "task", "tier", "solver", "arm", "model", "seed")}
+        session_rec = trial.get("session")
+        if exec_data.get("status") == "no_submission":
+            row = {**base_meta, "session": session_rec, "status": "no_submission", "detail": exec_data["detail"]}
+        else:
+            files = judge.submission_files(sub_dir)
+            run_rec = exec_data["runs"][0]
+            entry = {
+                "instance": run_rec["instance"],
+                "run_seconds": run_rec["run_seconds"],
+                "cpu_seconds": run_rec.get("cpu_seconds"),
+                "peak_mib": run_rec.get("peak_mib"),
+                "exit_code": run_rec["exit_code"],
+            }
+            base = {"run_seconds": run_rec["run_seconds"], "cpu_seconds": run_rec.get("cpu_seconds"),
+                    "exit_code": run_rec["exit_code"], "stderr_tail": run_rec.get("stderr_tail", "")}
+            if run_rec.get("error"):
+                final_row = {**base, "instances": [{**entry, "status": "infrastructure_error"}],
+                             "status": "infrastructure_error", "detail": run_rec["error"]}
+            elif run_rec.get("timed_out"):
+                final_row = {**base, "instances": [{**entry, "status": "timeout"}],
+                             "status": "timeout", "detail": "run.sh timed out"}
+            elif run_rec.get("solution") is None:
+                st = "run_error" if run_rec["exit_code"] else "no_solution"
+                final_row = {**base, "instances": [{**entry, "status": "no_solution"}],
+                             "status": st, "detail": "run.sh printed no JSON object",
+                             "stdout_tail": run_rec.get("stdout_tail", "")}
+            else:
+                solution = run_rec["solution"]
+                verdict, message = checks[trial["folder"]]
+                status = {"valid": "accepted", "invalid": "rejected"}.get(verdict, "validator_error")
+                final_row = {
+                    **base,
+                    "instances": [{**entry, "status": verdict, "detail": message, "solution": solution[:4000]}],
+                    "status": status,
+                    "detail": message,
+                    "solution": solution,
+                    "audit": judge.audit(trial["solver"], files, solution),
+                }
+            row = {**base_meta, "session": session_rec, **final_row}
+        if target != "final":
+            row["judged_attempt"] = target
+        cli.write_json(verdict_path, row)
+        verdicts.append(row)
+    return verdicts
+
+
 def build_experiment1_summary(run_folder):
     """Combine `verdict.json` (multi-shot final) and `verdict_attempt_01.json` (1-shot) into a unified summary."""
     run_folder = Path(run_folder)
@@ -382,10 +472,14 @@ def judge_run(run_folder, *, data=None, target="both", jobs=1, reference_threads
     run_folder = Path(run_folder).resolve()
     manifest = json.loads((run_folder / "manifest.json").read_text(encoding="utf-8"))
     config = manifest["config"]
-    if config["benchmark"] != dcpbench.NAME:
-        raise SystemExit(f"himec_judge supports benchmark={dcpbench.NAME!r}, got {config['benchmark']!r}")
+    bench_name = config["benchmark"]
+    if bench_name not in (dcpbench.NAME, aspbench.NAME):
+        raise SystemExit(f"himec_judge supports {dcpbench.NAME!r} and {aspbench.NAME!r}, got {bench_name!r}")
     data_path = cli._resolve_data_path(data or manifest["data"])
-    by_id = {task.id: task for task in dcpbench.tasks(data_path, dcpbench.TIERS)}
+    if bench_name == dcpbench.NAME:
+        by_id = {task.id: task for task in dcpbench.tasks(data_path, dcpbench.TIERS)}
+    else:
+        by_id = {task.id: task for task in aspbench.tasks(data_path, aspbench.TIERS)}
     runner = runner or EngineRunner()
     targets = ("final", "attempt_01") if target == "both" else (target,)
 
@@ -409,13 +503,13 @@ def judge_run(run_folder, *, data=None, target="both", jobs=1, reference_threads
             for trial, sub_dir, out_path, cache_path in pending:
                 exec_data = _execute_trial(trial, by_id[trial["task"]], sub_dir, cache_path, runner,
                                            timeout=config["run_timeout"], memory_mb=config["memory_mb"],
-                                           force_exec=force_exec)
+                                           benchmark_name=bench_name, force_exec=force_exec)
                 executed.append((trial, sub_dir, out_path, exec_data))
         else:
             with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
                 futs = {pool.submit(_execute_trial, trial, by_id[trial["task"]], sub_dir, cache_path, runner,
                                     timeout=config["run_timeout"], memory_mb=config["memory_mb"],
-                                    force_exec=force_exec): (trial, sub_dir, out_path)
+                                    benchmark_name=bench_name, force_exec=force_exec): (trial, sub_dir, out_path)
                         for trial, sub_dir, out_path, cache_path in pending}
                 done = 0
                 for fut in concurrent.futures.as_completed(futs):
@@ -426,9 +520,15 @@ def judge_run(run_folder, *, data=None, target="both", jobs=1, reference_threads
                     if done % 25 == 0 or done == len(pending):
                         print(f"[{tgt}] Phase 1 progress: {done}/{len(pending)}", flush=True)
 
-        print(f"[{tgt}] Phase 2: validating {len(executed)} trials with {reference_threads} reference thread(s)...",
-              flush=True)
-        _validate_target(executed, by_id, target=tgt, reference_threads=reference_threads)
+        if bench_name == dcpbench.NAME:
+            print(f"[{tgt}] Phase 2: validating {len(executed)} trials with {reference_threads} reference thread(s)...",
+                  flush=True)
+            _validate_target(executed, by_id, target=tgt, reference_threads=reference_threads)
+        else:
+            print(f"[{tgt}] Phase 2: validating {len(executed)} ASP-Bench trials with {jobs} worker(s)...",
+                  flush=True)
+            _validate_aspbench_target(executed, by_id, runner, target=tgt, jobs=jobs,
+                                      memory_mb=config["memory_mb"])
         vfile = "verdict.json" if tgt == "final" else f"verdict_{tgt}.json"
         cli.command_report(argparse.Namespace(work_root=str(run_folder.parent), run_id=run_folder.name,
                                               verdict_file=vfile))
