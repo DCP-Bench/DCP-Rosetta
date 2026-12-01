@@ -98,6 +98,40 @@ SOLVERS = {
         "setup": "",
         "marker": r"maxicp",
     },
+    "paramita_python": {
+        "name": "Paramita",
+        "environment": "Python 3.12 with Paramita 1.2.0 (`import paramita`), CaDiCaL 3.0.0, EvalMaxSAT2022, "
+                       "and the `pblib` and `pysat` PB-to-CNF encoders prebuilt in the default plugin "
+                       "directories; run with `python3 model.py`. NumPy is not installed.",
+        "setup": "",
+        "marker": r"paramita",
+    },
+    "gecode_cpp": {
+        "name": "Gecode",
+        "environment": "C++17 (g++ 12.2) with Gecode 6.2.0 (`libgecode-dev` headers in /usr/include/gecode) "
+                       "and nlohmann/json 3.11 (`/usr/include/nlohmann/json.hpp`), and Python 3. Compile with "
+                       "`g++ -std=c++17 -O2 main.cpp -o /tmp/main -lgecodesearch -lgecodeminimodel "
+                       "-lgecodeset -lgecodefloat -lgecodeint -lgecodekernel -lgecodesupport` and run "
+                       "`/tmp/main`; the compile counts toward the time limit.",
+        "setup": "",
+        "marker": r"gecode",
+    },
+    "eclipse_clp": {
+        "name": "ECLiPSe",
+        "environment": "ECLiPSe Prolog 7.2 as the `eclipse.exe` command (`/opt/eclipse/lib/x86_64_linux/eclipse.exe`, "
+                       "e.g. `eclipse.exe -f model.ecl -e \"main, halt\" </dev/null`), with `ic`, `ic_global`, "
+                       "`ic_mdd`, `ic_edge_finder`, `gfd`, `branch_and_bound`, `listut`, and `json` libraries "
+                       "(no `eplex` LP solver), and Python 3.",
+        "setup": "export PATH=/opt/eclipse/lib/x86_64_linux:$PATH; ",
+        "marker": r"eclipse|\.ecl\b|lib\((?:ic|gfd)\)",
+    },
+    "exact": {
+        "name": "Exact",
+        "environment": "Python 3.12 with the Exact pseudo-Boolean solver package 2.2.1 (`import exact`); "
+                       "run with `python3 model.py`. NumPy is not installed.",
+        "setup": "",
+        "marker": r"from\s+exact\b|import\s+exact\b|\bExact\s*\(",
+    },
 }
 
 

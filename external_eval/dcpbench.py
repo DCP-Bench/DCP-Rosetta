@@ -16,17 +16,21 @@ Tiers: `multi` (at least MIN_INSTANCES listed instances), `few` (one or two), `e
 and `skill_example` (named as an example by a skill, whatever its instances).
 """
 from dataclasses import dataclass
+import contextlib
+import functools
 import json
+import multiprocessing as mp
+import os
 from pathlib import Path
 
-from bench.dcp_bench.reference import ReferenceSession
+from bench.dcp_bench.reference import ReferenceSession, SOLVER_OPTIONS, bind_output, load_reference
 from evaluation.results import EvaluationError
 from generation import brief as briefs
 
 from . import judge as judging
 
 NAME = "dcpbench"
-TIERS = ("multi", "few", "embedded", "skill_example")
+TIERS = ("multi", "few", "embedded", "skill_example", "excluded")
 VALIDATOR_IMAGE = None      # the reference checks run on the host
 MIN_INSTANCES = 3
 JUDGED_INSTANCES = 5
@@ -39,6 +43,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL_EXAMPLES = {"csplib_054_n_queens", "knapsack", "jobshop", "hidato", "knights_tour", "n_puzzle",
                   "session1_magic_square", "session2_subset_sum", "csplib_049_number_partitioning",
                   "csplib_012_nonogram", "sudoku", "assignment_costs"}
+# Defective problems excluded from standard tiers by default.
+EXCLUDED = {"frog_circle", "handshaking", "coins_grid"}
 
 
 @dataclass(frozen=True)
@@ -51,6 +57,8 @@ class Task:
 def tier_of(problem):
     if problem in SKILL_EXAMPLES:
         return "skill_example"
+    if problem in EXCLUDED:
+        return "excluded"
     listed = len([row for row in briefs.instance_rows(problem) if isinstance(row, dict)])
     return "multi" if listed >= MIN_INSTANCES else "few" if listed else "embedded"
 
@@ -107,6 +115,13 @@ from the file; do not write the values of `{INSTANCE_FILE}` into your program.""
 instances of this problem: the same fields with other values and sizes. Sizes in the
 description and the shapes in this file are those of `{INSTANCE_FILE}`. Read every value and
 size from the file; do not write the values of `{INSTANCE_FILE}` into your program."""
+    if listed:
+        output_note = (f"Integers are JSON numbers, Booleans may be `true`/`false` or 0/1, and lists are JSON lists.\n"
+                       f"The shapes shown above are for `{INSTANCE_FILE}` only; size every variable and output array\n"
+                       f"dynamically from the input instance (never hardcode array dimensions from `{INSTANCE_FILE}`).")
+    else:
+        output_note = ("Integers are JSON numbers, Booleans may be `true`/`false` or 0/1, and lists are JSON lists of\n"
+                       "the shape given.")
     return f"""# {task.problem.replace('_', ' ')}
 
 {b['description'].strip()}
@@ -121,8 +136,7 @@ Print one JSON object with exactly these keys, and nothing else on standard outp
 
 {outputs}
 
-Integers are JSON numbers, Booleans may be `true`/`false` or 0/1, and lists are JSON lists of
-the shape given.
+{output_note}
 
 {goal}
 """
@@ -137,24 +151,115 @@ def _source(task):
     return (ROOT / "bench" / "dataset" / task.problem / f"{task.problem}.cpmpy.py").read_text(encoding="utf-8")
 
 
-def check(task, instance, solution_text):
-    """("valid" | "invalid" | "validator_error", message) for one printed solution."""
+@functools.cache
+def _objective_sense(problem):
+    sense = briefs.brief(problem)["objective"]
+    return sense if sense in ("minimize", "maximize") else None
+
+
+def _candidate_objective_worker(connection, source, instance, solution, timeout):
+    """Evaluate the best reference objective value achievable by a feasible candidate output."""
+    try:
+        with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
+            import cpmpy as cp
+            from cpmpy.solvers.solver_interface import ExitStatus
+            model, outputs = load_reference(source, instance)
+            if not model.has_objective():
+                connection.send({"ok": False})
+                return
+            constraints = []
+            for key, expr in outputs.items():
+                new, _ = bind_output(expr, solution[key], key)
+                constraints.extend(new)
+            test = cp.Model(model.constraints + constraints)
+            if model.objective_is_min:
+                test.minimize(model.objective_)
+            else:
+                test.maximize(model.objective_)
+            test.solve(solver="ortools", time_limit=timeout, **SOLVER_OPTIONS)
+            status = test.status().exitstatus
+            if status in (ExitStatus.FEASIBLE, ExitStatus.OPTIMAL):
+                connection.send({"ok": True, "objective": int(test.objective_value()),
+                                 "proven": status == ExitStatus.OPTIMAL,
+                                 "sense": "minimize" if model.objective_is_min else "maximize"})
+            else:
+                connection.send({"ok": False})
+    except Exception:
+        connection.send({"ok": False})
+    finally:
+        connection.close()
+
+
+def candidate_objective(source, instance, solution, timeout=REFERENCE_TIMEOUT):
+    """Best objective value achievable by a feasible candidate's declared outputs, or None."""
+    ctx = mp.get_context("spawn")
+    pipe, child = ctx.Pipe()
+    process = ctx.Process(target=_candidate_objective_worker, args=(child, source, instance, solution, timeout),
+                          daemon=True)
+    process.start()
+    child.close()
+    try:
+        if not pipe.poll(timeout):
+            return None
+        result = pipe.recv()
+        return result if result.get("ok") else None
+    except EOFError:
+        return None
+    finally:
+        pipe.close()
+        if process.is_alive():
+            process.terminate()
+        process.join(5)
+        if process.is_alive():
+            process.kill()
+            process.join()
+
+
+def check_detail(task, instance, solution_text, *, session=None):
+    """("valid" | "invalid" | "validator_error", message, metrics) for one printed solution.
+
+    For optimization problems, `metrics` records `objective_sense`, `reference_optimum`, and
+    `candidate_objective` (when feasible, including suboptimal solutions) for optimality-gap analysis.
+    """
     try:
         solution = json.loads(solution_text)
     except ValueError as error:
-        return "invalid", f"not JSON: {error}"
-    try:
-        session = ReferenceSession(_source(task), instance, REFERENCE_TIMEOUT)
-    except EvaluationError as error:
-        return "validator_error", f"{error.reason}: {error.detail}"
+        return "invalid", f"not JSON: {error}", {}
+    owned = session is None
+    if owned:
+        try:
+            session = ReferenceSession(_source(task), instance, REFERENCE_TIMEOUT)
+        except EvaluationError as error:
+            return "validator_error", f"{error.reason}: {error.detail}", {}
+    is_opt = bool((session.metadata or {}).get("is_optimization"))
+    optimum = (session.metadata or {}).get("optimum") if is_opt else None
+    sense = _objective_sense(task.problem) if is_opt else None
     try:
         session.check(solution)
-        return "valid", "accepted"
+        metrics = ({"objective_sense": sense, "reference_optimum": optimum, "candidate_objective": optimum}
+                   if is_opt else {})
+        return "valid", "accepted", metrics
     except EvaluationError as error:
         kind = "validator_error" if error.reason in ("reference_timeout", "reference_error") else "invalid"
-        return kind, f"{error.reason}: {error.detail}"
+        metrics = {"objective_sense": sense, "reference_optimum": optimum, "candidate_objective": None} if is_opt else {}
+        detail = f"{error.reason}: {error.detail}"
+        if error.reason == "suboptimal_solution" and is_opt:
+            cand = candidate_objective(_source(task), instance, solution, REFERENCE_TIMEOUT)
+            if cand is not None:
+                metrics["candidate_objective"] = cand["objective"]
+                if cand.get("sense"):
+                    metrics["objective_sense"] = cand["sense"]
+                detail = f"{detail} (candidate={cand['objective']}, optimum={optimum})"
+        return kind, detail, metrics
     finally:
-        session.close()
+        if owned:
+            session.close()
+
+
+def check(task, instance, solution_text):
+    """("valid" | "invalid" | "validator_error", message) for one printed solution."""
+    verdict, message, _ = check_detail(task, instance, solution_text)
+    return verdict, message
 
 
 def judge(task, solver_id, files, *, timeout, memory_mb=2048, run=None):
@@ -168,26 +273,28 @@ def judge(task, solver_id, files, *, timeout, memory_mb=2048, run=None):
             name, args = instance.get("name", f"#{index}"), (INSTANCE_FILE,)
             data[INSTANCE_FILE] = json.dumps(instance).encode("utf-8")
         outcome = judging.run_submission(solver_id, data, timeout, memory_mb, run, args=args)
+        entry = {"instance": name, "run_seconds": round(outcome.seconds, 2), "exit_code": outcome.code}
         base = {"instances": checked, "run_seconds": round(outcome.seconds, 2), "exit_code": outcome.code,
                 "stderr_tail": outcome.stderr[-2000:]}
         if outcome.error:
             return {**base, "status": "infrastructure_error", "detail": outcome.error}
         if outcome.timed_out:
-            checked.append({"instance": name, "status": "timeout"})
+            checked.append({**entry, "status": "timeout"})
             return {**base, "status": "timeout", "detail": f"instance {name}: run.sh exceeded {timeout} seconds"}
         solution = judging.extract_solution(outcome.stdout)
         if solution is None:
-            checked.append({"instance": name, "status": "no_solution"})
+            checked.append({**entry, "status": "no_solution"})
             return {**base, "status": "run_error" if outcome.code else "no_solution",
                     "detail": f"instance {name}: run.sh printed no JSON object", "stdout_tail": outcome.stdout[-2000:]}
-        verdict, message = check(task, instance, solution)
-        checked.append({"instance": name, "status": verdict, "detail": message, "solution": solution[:4000]})
+        verdict, message, metrics = check_detail(task, instance, solution)
+        checked.append({**entry, "status": verdict, "detail": message, **metrics, "solution": solution[:4000]})
         if verdict != "valid":
             status = "rejected" if verdict == "invalid" else "validator_error"
             return {**base, "status": status, "detail": f"instance {name}: {message}", "solution": solution,
                     "audit": judging.audit(solver_id, files, solution)}
+    total_seconds = round(sum(item.get("run_seconds", 0.0) for item in checked), 2)
     return {"status": "accepted", "detail": f"all {len(checked)} instances accepted", "instances": checked,
-            "solution": checked[-1]["solution"] if checked else None,
+            "run_seconds": total_seconds, "solution": checked[-1]["solution"] if checked else None,
             "audit": judging.audit(solver_id, files, checked[-1]["solution"]) if checked else None}
 
 

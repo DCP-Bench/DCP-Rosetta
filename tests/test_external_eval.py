@@ -252,7 +252,10 @@ class Workspaces(unittest.TestCase):
         self.assertIn("with Picat", text)
         self.assertIn("If a skill for Picat is available, use it.", text)
         self.assertEqual(text.lower().count("skill"), 1)       # that sentence and nothing else
-        self.assertIn("after 60 seconds", text)
+        self.assertIn("Do not set an internal time limit inside your solver call.", text)
+        self.assertNotIn("60 seconds", text)
+        self.assertIn("only execution channel", text)
+        self.assertIn("exploratory probe scripts", text)
         self.assertNotIn("{", text)
 
     def test_instructions_above_a_workspace_are_found(self):
@@ -338,10 +341,14 @@ class Runs(unittest.TestCase):
             self.assertEqual(first, cli.select(tasks, ["hard"], 3, 0, []))
             self.assertEqual(len(first), 3)
             self.assertEqual(cli.select(tasks, ["hard"], 0, 0, []), tasks)
+            hashed = cli.select(tasks, ["hard"], 0, 0, [], order="hash")
+            self.assertEqual(len(hashed), len(tasks))
+            self.assertEqual({t.id for t in hashed[:3]}, {t.id for t in first})
             self.assertEqual([t.id for t in cli.select(tasks, ["hard"], 0, 0, ["hard/02_t"])], ["hard/02_t"])
             trials = cli.plan(first, ["clingo_asp", "picat"], cli.ARMS, ["haiku"], 2)
-            self.assertEqual(len(trials), 3 * 2 * 2 * 1 * 2)
+            self.assertEqual(len(trials), 3 * 2 * len(cli.ARMS) * 1 * 2)
             self.assertEqual(len({trial["id"] for trial in trials}), len(trials))
+            self.assertEqual(len({trial["folder"] for trial in trials}), len(trials))
 
     def test_summary_gives_rates_intervals_and_the_paired_comparison(self):
         def row(task, arm, status, **extra):
@@ -494,7 +501,7 @@ class Runs(unittest.TestCase):
                              [("hard/01_demo", "no-skill", "accepted"), ("hard/01_demo", "skill", "accepted"),
                               ("hard/02_other", "no-skill", "accepted"), ("hard/02_other", "skill", "accepted")])
             self.assertEqual(verdicts[0]["id"], "hard-01_demo__clingo_asp__no-skill__reference__s1")
-            self.assertTrue(verdicts[0]["folder"].startswith("hard-01-demo-clingo_asp-ns-reference-s1-"))
+            self.assertTrue(verdicts[0]["folder"].startswith("hard-01-demo-clingo-asp-ns-reference-s1-"))
             without, with_skill = (run / "trials" / verdict["folder"] / "workspace" for verdict in verdicts[:2])
             self.assertTrue((with_skill / ".claude" / "skills" / "dcp-clingo" / "SKILL.md").is_file())
             self.assertFalse((without / ".claude").exists())
@@ -502,6 +509,237 @@ class Runs(unittest.TestCase):
             manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["solvers"]["clingo_asp"]["skill"], "solvers/clingo/skills/dcp-clingo")
             self.assertEqual(json.loads((run / "report.json").read_text(encoding="utf-8"))["cells"][0]["rate"], 1.0)
+
+
+class CardAblationsAndAuditFixes(unittest.TestCase):
+    SIX_SOLVERS = ("cpmpy_python", "minizinc_gecode", "pumpkin_rust", "picat", "hermax", "paramita_python")
+    TWELVE_SOLVERS = SIX_SOLVERS + ("gecode_cpp", "maxicp_java", "eclipse_clp", "idp_z3", "exact", "scip_python")
+
+    def test_paramita_and_batch2_solvers_are_registered(self):
+        info = judge.solver("paramita_python")
+        self.assertEqual(info["name"], "Paramita")
+        self.assertIn("Paramita 1.2.0", info["environment"])
+        self.assertIn("EvalMaxSAT2022", info["environment"])
+        self.assertEqual(info["marker"], r"paramita")
+        for sid, expected_name in (
+            ("gecode_cpp", "Gecode"), ("maxicp_java", "MaxiCP"), ("eclipse_clp", "ECLiPSe"),
+            ("idp_z3", "IDP-Z3"), ("exact", "Exact"), ("scip_python", "SCIP"),
+        ):
+            self.assertEqual(judge.solver(sid)["name"], expected_name)
+        self.assertIn("/opt/eclipse/lib/x86_64_linux", judge.solver("eclipse_clp")["setup"])
+        # Exact marker must match actual solver imports/calls, not plain English prose.
+        import re
+        exact_pat = re.compile(judge.solver("exact")["marker"], re.IGNORECASE)
+        self.assertTrue(exact_pat.search("from exact import Exact\ns = Exact()\n"))
+        self.assertFalse(exact_pat.search("# compute the exact optimal answer in pure Python\n"))
+
+    def test_all_twelve_pr35_cards_slice_deterministically_without_modelling_or_docs(self):
+        from external_eval import cards
+        for solver_id in self.TWELVE_SOLVERS:
+            skill_name = cli.skill_of(solver_id)[0].name
+            solver_name = judge.solver(solver_id)["name"]
+            for arm in ("card-mwe", "card-api", "card-mwe-api"):
+                rendered = cards.render_skill_md(solver_id, arm, skill_name=skill_name, solver_name=solver_name)
+                self.assertTrue(rendered.startswith(f"---\nname: {skill_name}\ndescription:"))
+                self.assertNotIn("## Modelling", rendered)
+                self.assertNotIn("Docs:", rendered)
+                if arm == "card-mwe":
+                    self.assertIn("## Minimal working example (knapsack)", rendered)
+                    self.assertNotIn("## API", rendered)
+                elif arm == "card-api":
+                    self.assertNotIn("## Minimal working example (knapsack)", rendered)
+                    self.assertIn("## API", rendered)
+                else:
+                    self.assertIn("## Minimal working example (knapsack)", rendered)
+                    self.assertIn("## API", rendered)
+
+    def test_dcpbench_excludes_three_defective_problems_and_warns_dynamic_shapes(self):
+        from external_eval import dcpbench
+        multi = {t.problem for t in dcpbench.tasks(tiers=("multi",))}
+        few_emb = {t.problem for t in dcpbench.tasks(tiers=("few", "embedded"))}
+        excluded = {t.problem for t in dcpbench.tasks(tiers=("excluded",))}
+        self.assertEqual(excluded, {"frog_circle", "handshaking", "coins_grid"})
+        for bad in excluded:
+            self.assertNotIn(bad, multi)
+            self.assertNotIn(bad, few_emb)
+        self.assertEqual(len(multi) + len(few_emb), 149)
+        sample_multi = dcpbench.tasks(tiers=("multi",))[0]
+        stmt = dcpbench.statement(sample_multi)
+        self.assertIn("for `instance.json` only", stmt)
+        self.assertIn("never hardcode array dimensions", stmt)
+
+    def test_dcpbench_records_candidate_objective_vs_reference_optimum_when_suboptimal(self):
+        from external_eval import dcpbench
+        knapsack = [t for t in dcpbench.tasks(tiers=("skill_example",)) if t.problem == "knapsack"][0]
+        inst = dcpbench.instances(knapsack)[0]
+        # All zeros is feasible for 0/1 knapsack with objective 0, strictly suboptimal.
+        zero_sol = json.dumps({"x": [0] * len(inst["values"])})
+        verdict, detail, metrics = dcpbench.check_detail(knapsack, inst, zero_sol)
+        self.assertEqual(verdict, "invalid")
+        self.assertIn("suboptimal_solution", detail)
+        self.assertEqual(metrics["objective_sense"], "maximize")
+        self.assertEqual(metrics["candidate_objective"], 0)
+        self.assertGreater(metrics["reference_optimum"], 0)
+        self.assertIn("candidate=0", detail)
+
+    def test_folder_names_stay_under_250_chars_and_preserve_interleaved_order(self):
+        from external_eval import dcpbench
+        tasks = dcpbench.tasks(tiers=("multi", "few", "embedded"))
+        arms = ("no-skill", "card-mwe", "card-api", "card-mwe-api")
+        trials = cli.plan(tasks, self.TWELVE_SOLVERS, arms, ["claude-haiku-5-5"], 1)
+        self.assertEqual(len({t["folder"] for t in trials}), len(trials))
+        # Interleaved order: first 4 trials share task[0] and solver[0] across the 4 arms.
+        self.assertEqual([t["arm"] for t in trials[:4]], list(arms))
+        self.assertEqual(len({t["task"] for t in trials[:48]}), 1)
+        # No underscores mixed into folder names, no mid-word 'had-hermax' truncation.
+        had = [t for t in trials if "hadamard" in t["task"] and t["solver"] == "hermax"][0]
+        self.assertNotIn("_", had["folder"])
+        self.assertIn("hadamard", had["folder"])
+        longest = cli.longest_path(Path("C:/dcp-runs/card-multi-v1"), trials, ".claude/skills")
+        self.assertLessEqual(longest, 250)
+
+    def test_exec_enforces_attempt_cap_and_snapshots_each_attempt(self):
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            sub = temp / "submission"
+            sub.mkdir()
+            attempts_dir = temp / "attempts"
+            env = {cli.ATTEMPTS_DIR_ENV: str(attempts_dir), cli.MAX_ATTEMPTS_ENV: "2"}
+            container = FakeContainer(stdout='{"answer": 42}\n')
+            with patch.dict(os.environ, env), patch.object(judge, "run_in_image", container), patch("builtins.print"):
+                # Missing run.sh must not consume an attempt slot.
+                self.assertEqual(cli.main(["exec", "--solver", "cpmpy_python", "--submission", str(sub)]), 2)
+                self.assertFalse((attempts_dir / "attempt_01").exists())
+                # Attempt 1
+                (sub / "run.sh").write_text("python3 model.py\n", encoding="utf-8")
+                (sub / "model.py").write_text("# v1\n", encoding="utf-8")
+                self.assertEqual(cli.main(["exec", "--solver", "cpmpy_python", "--submission", str(sub)]), 0)
+                # Attempt 2 (modified model)
+                (sub / "model.py").write_text("# v2\n", encoding="utf-8")
+                self.assertEqual(cli.main(["exec", "--solver", "cpmpy_python", "--submission", str(sub)]), 0)
+                # Attempt 3 must be rejected by the cap without invoking container.
+                self.assertEqual(cli.main(["exec", "--solver", "cpmpy_python", "--submission", str(sub)]), 1)
+            self.assertEqual(len(container.calls), 2)
+            self.assertEqual((attempts_dir / "attempt_01" / "model.py").read_text(encoding="utf-8"), "# v1\n")
+            self.assertEqual((attempts_dir / "attempt_02" / "model.py").read_text(encoding="utf-8"), "# v2\n")
+            self.assertFalse((attempts_dir / "attempt_03").exists())
+            log = cli.read_attempts_log(attempts_dir)
+            self.assertEqual(len(log), 2)
+            self.assertTrue(all(e["has_json_solution"] and e["exit_code"] == 0 for e in log))
+
+    def test_skip_judge_resume_card_staging_and_attempt_judging(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            data = archive(temp / "archive", names=("01_demo",))
+            agent = r'''
+import json, os, pathlib, sys
+assert "TASK.md" in sys.stdin.read()
+pathlib.Path("submission/run.sh").write_text("python3 solution.py\n")
+pathlib.Path("submission/solution.py").write_text('{"answer": 1}\n')
+att = pathlib.Path(os.environ["DCP_EXTERNAL_ATTEMPTS_DIR"]) / "attempt_01"
+att.mkdir(parents=True)
+(att / "run.sh").write_text("python3 solution.py\n")
+(att / "solution.py").write_text('{"answer": 1}\n')
+(att.parent / "attempts.jsonl").write_text(json.dumps({"attempt": 1, "exit_code": 0, "seconds": 0.1, "timed_out": False, "error": None, "has_json_solution": True}) + "\n")
+pathlib.Path("submission/solution.py").write_text('{"answer": 42}\n')
+skills = sorted(path.parent.name for path in pathlib.Path(".").glob(".claude/skills/*/SKILL.md"))
+print(json.dumps({"type": "system", "subtype": "init", "skills": skills, "mcp_servers": []}))
+if skills:
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": skills[0]}}]}}))
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "num_turns": 4,
+                  "usage": {"input_tokens": 10, "output_tokens": 5}, "permission_denials": []}))
+'''
+            run_args = ["run", "--data", str(data), "--work-root", str(temp / "runs"), "--run-id", "skip-t",
+                        "--harness", "claude", "--models", "m", "--solvers", "cpmpy_python",
+                        "--arms", "no-skill,card-mwe,card-api,card-mwe-api", "--tiers", "hard",
+                        "--allow-inherited-instructions", "--skip-judge"]
+            container = FakeContainer()
+            with patch.object(judge, "run_in_image", container), \
+                    patch.object(judge, "_image", lambda solver_id: ({}, "sha256:test")), \
+                    patch.dict(harnesses.HARNESSES, {"claude": Scripted(agent)}), patch("builtins.print"):
+                self.assertEqual(cli.main(run_args), 0)
+                self.assertEqual(len(container.calls), 0)  # skipped judging!
+                # Resume must skip all already-generated pending_judge trials.
+                self.assertEqual(cli.main(run_args), 0)
+                # Now judge final submissions targeting pending_judge.
+                self.assertEqual(cli.main(["judge", "--work-root", str(temp / "runs"), "--run-id", "skip-t",
+                                           "--data", str(data), "--status", "pending_judge", "--jobs", "2"]), 0)
+                # And judge attempt_01 (which wrote {"answer": 1} -> rejected) without overwriting final verdict.json.
+                self.assertEqual(cli.main(["judge", "--work-root", str(temp / "runs"), "--run-id", "skip-t",
+                                           "--data", str(data), "--attempt", "1", "--jobs", "2"]), 0)
+            run = temp / "runs" / "skip-t"
+            manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+            self.assertTrue(manifest["bench_commit"])
+            self.assertEqual(set(manifest["solvers"]["cpmpy_python"]["arm_sha256"]),
+                             {"card-mwe", "card-api", "card-mwe-api"})
+            finals = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(run.glob("trials/*/verdict.json"))]
+            att1s = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(run.glob("trials/*/verdict_attempt_01.json"))]
+            self.assertTrue(all(v["status"] == "accepted" for v in finals))
+            self.assertTrue(all(v["status"] == "rejected" for v in att1s))
+            by_arm = {v["arm"]: v for v in finals}
+            self.assertFalse(by_arm["no-skill"]["session"]["skill_used"])
+            for arm in ("card-mwe", "card-api", "card-mwe-api"):
+                self.assertTrue(by_arm[arm]["session"]["skill_used"])
+                self.assertEqual(by_arm[arm]["session"]["modelling_attempts"], 1)
+                self.assertTrue(by_arm[arm]["session"]["attempt_1_runnable"])
+                sk = (run / "trials" / by_arm[arm]["folder"] / "workspace" / ".claude" / "skills" / "dcp-cpmpy" / "SKILL.md").read_text(encoding="utf-8")
+                self.assertNotIn("## Modelling", sk)
+                self.assertNotIn("Docs:", sk)
+
+    def test_himec_judge_two_phase_both_targets(self):
+        from external_eval import dcpbench, himec_judge
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            run_dir = temp / "runs" / "himec-test"
+            task = [t for t in dcpbench.tasks(tiers=("skill_example",)) if t.problem == "knapsack"][0]
+            # Solve reference for every judged instance to get accepted solutions for final, and suboptimal all-zeros for attempt_01.
+            from bench.dcp_bench.reference import load_reference, SOLVER_OPTIONS
+            opt_by_json = {}
+            sub_by_json = {}
+            for inst in dcpbench.instances(task):
+                key = json.dumps(inst)
+                m, outs = load_reference(dcpbench._source(task), inst)
+                assert m.solve(solver="ortools", **SOLVER_OPTIONS)
+                opt_by_json[key] = json.dumps({"x": [int(v) for v in outs["x"].value()]})
+                sub_by_json[key] = json.dumps({"x": [0] * len(inst["values"])})
+
+            trial_dir = run_dir / "trials" / "dcp-knapsack-cpmpy-python-ns-m-s1-abcdef"
+            (trial_dir / "workspace" / "submission").mkdir(parents=True)
+            (trial_dir / "workspace" / "submission" / "run.sh").write_text("python3 opt.py\n", encoding="utf-8")
+            (trial_dir / "workspace" / "submission" / "opt.py").write_text("import cpmpy\n", encoding="utf-8")
+            (trial_dir / "attempts" / "attempt_01").mkdir(parents=True)
+            (trial_dir / "attempts" / "attempt_01" / "run.sh").write_text("python3 sub.py\n", encoding="utf-8")
+            (trial_dir / "attempts" / "attempt_01" / "sub.py").write_text("import cpmpy\n", encoding="utf-8")
+            cli.write_json(run_dir / "manifest.json", {
+                "config": {"benchmark": "dcpbench", "run_timeout": 10, "memory_mb": 2048},
+                "data": "bench/dataset",
+            })
+            cli.write_json(trial_dir / "verdict.json", {
+                "id": "dcp-knapsack__cpmpy_python__no-skill__m__s1",
+                "folder": trial_dir.name, "task": task.id, "tier": task.tier,
+                "solver": "cpmpy_python", "arm": "no-skill", "model": "m", "seed": 1,
+                "status": "pending_judge",
+                "session": {"modelling_attempts": 2, "attempt_1_runnable": True, "skill_used": False,
+                            "result": {"usage": {"output_tokens": 100, "cache_read_input_tokens": 500}}},
+            })
+
+            def fake_run(solver_id, files, script, timeout, memory_mb=2048):
+                key = files["instance.json"].decode("utf-8")
+                return judge.Outcome(0, opt_by_json[key] if "opt.py" in files else sub_by_json[key], "", 0.25)
+
+            with patch("builtins.print"):
+                summary = himec_judge.judge_run(run_dir, target="both", jobs=1,
+                                                runner=himec_judge.EngineRunner(fake_run))
+            v_final = json.loads((trial_dir / "verdict.json").read_text(encoding="utf-8"))
+            v_att1 = json.loads((trial_dir / "verdict_attempt_01.json").read_text(encoding="utf-8"))
+            self.assertEqual(v_final["status"], "accepted")
+            self.assertEqual(v_att1["status"], "rejected")
+            self.assertEqual(v_att1["instances"][0]["candidate_objective"], 0)
+            self.assertGreater(v_att1["instances"][0]["reference_optimum"], 0)
+            self.assertEqual(summary["cells"][0]["final_accepted"], 1)
+            self.assertEqual(summary["cells"][0]["attempt1_accepted"], 0)
+            self.assertTrue((run_dir / "experiment1_summary.json").is_file())
 
 
 if __name__ == "__main__":
