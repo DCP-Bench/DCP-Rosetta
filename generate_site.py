@@ -37,7 +37,7 @@ SKILLS_URL = "https://github.com/DCP-Bench/DCP-skills"
 SITE_URL = "https://dcp-bench.github.io/DCP-Rosetta/"
 
 TITLE = "DCP Rosetta"
-ASSET_VERSION = "catalogue-v60"
+ASSET_VERSION = "catalogue-v61"
 # Set by main() from the content of data.js and labels.js.
 DATA_VERSION = ""
 LABELS_VERSION = ""
@@ -52,6 +52,7 @@ SUBTITLE_TEXT = re.sub(r"<[^>]+>", "", SUBTITLE)
 # names: what a reader calls the collection, and where it lives.
 SOURCE_COLLECTIONS = {
     "aplai_course": ("APLAI course", "https://github.com/kostis-init/CP-LLMs-ICL/tree/main/data/APLAI_course"),
+    "community": ("Community contributions", "https://github.com/DCP-Bench/DCP-Bench-Open/blob/main/SOURCES.md"),
     "complex_or": ("ComplexOR", "https://github.com/xzymustbexzy/Chain-of-Experts"),
     "cpmpy_examples": ("CPMpy examples", "https://github.com/CPMpy/cpmpy/tree/master/examples"),
     "csplib": ("CSPLib", "https://www.csplib.org/Problems/"),
