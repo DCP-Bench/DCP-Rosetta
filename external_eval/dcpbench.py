@@ -117,8 +117,9 @@ description and the shapes in this file are those of `{INSTANCE_FILE}`. Read eve
 size from the file; do not write the values of `{INSTANCE_FILE}` into your program."""
     if listed:
         output_note = (f"Integers are JSON numbers, Booleans may be `true`/`false` or 0/1, and lists are JSON lists.\n"
-                       f"The shapes shown above are for `{INSTANCE_FILE}` only; size every variable and output array\n"
-                       f"dynamically from the input instance (never hardcode array dimensions from `{INSTANCE_FILE}`).")
+                       f"The shapes shown above are for `{INSTANCE_FILE}` only; size instance-dependent variable and\n"
+                       f"output arrays dynamically from the input instance (do not hardcode instance-dependent\n"
+                       f"dimensions from `{INSTANCE_FILE}`, while keeping fixed problem sizes stated in the description).")
     else:
         output_note = ("Integers are JSON numbers, Booleans may be `true`/`false` or 0/1, and lists are JSON lists of\n"
                        "the shape given.")

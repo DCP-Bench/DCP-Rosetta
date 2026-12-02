@@ -34,10 +34,13 @@ class Claude:
         and a child that saw them would not be the session a terminal starts. They are
         dropped, so the child uses the CLI's own login and defaults."""
         if "CLAUDECODE" not in environment:
-            return dict(environment)
-        return {key: value for key, value in environment.items()
-                if key in self.KEPT_VARIABLES
-                or not (key.startswith(("CLAUDE_", "CLAUDECODE")) or key == "ANTHROPIC_BASE_URL")}
+            cleaned = dict(environment)
+        else:
+            cleaned = {key: value for key, value in environment.items()
+                       if key in self.KEPT_VARIABLES
+                       or not (key.startswith(("CLAUDE_", "CLAUDECODE")) or key == "ANTHROPIC_BASE_URL")}
+        cleaned["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+        return cleaned
 
     def command(self, model, extra=()):
         """The command line; the prompt goes to its standard input."""
@@ -74,7 +77,7 @@ class Claude:
         root = plain(str(workspace))
         paths = {plain(match) for pattern in (self.WINDOWS_PATH, self.POSIX_PATH) for match in pattern.findall(text)}
         # The CLI writes a long tool result to a file of its own and the session reads it back there.
-        own = re.compile(r"/\.claude/projects/[^/]+/[^/]+/tool-results(/|$)")
+        own = re.compile(r"/(?:\.claude|claude-config)/projects/[^/]+/(?:[^/]+/tool-results|memory)(/|$)")
         return sorted(path for path in paths if path != "/dev/null" and path != root
                       and not path.startswith(root + "/") and not own.search(path))
 

@@ -18,6 +18,19 @@ NAME = "aspbench"
 TIERS = ("easy", "hard")
 VALIDATOR_IMAGE = "clingo_asp"
 VALIDATOR_TIMEOUT = 120
+# Mechanically verified defective/redaction-broken v1.1 tasks excluded by default:
+# - easy/47_dna_sequence_assembly: validator rejects valid optimal overlap 42 (expects 39)
+# - hard/26_tower_of_hanoi: validator rejects valid optimal 16 moves (expects 19)
+# - hard/49_auction_mechanism, hard/55_recipe_planning, easy/52_nim_game: validator requires
+#   exact literal strings ("license_electronics", "roast_chicken", "losing") present only in
+#   the Output Format example masked by redact_examples.
+EXCLUDED = {
+    "easy/47_dna_sequence_assembly",
+    "easy/52_nim_game",
+    "hard/26_tower_of_hanoi",
+    "hard/49_auction_mechanism",
+    "hard/55_recipe_planning",
+}
 
 OUTPUT_HEADING = re.compile(r"^#+\s*output format\s*$", re.I | re.M)
 JSON_BLOCK = re.compile(r"(```json\s*\n)(.*?)(```)", re.S)
@@ -38,7 +51,7 @@ class Task:
     solution_path: Path
 
 
-def tasks(root, tiers=TIERS):
+def tasks(root, tiers=TIERS, *, include_excluded=False):
     """Every task of the given tiers, in file order. Raises when the archive is incomplete."""
     root, found = Path(root), []
     for tier in tiers:
@@ -51,6 +64,8 @@ def tasks(root, tiers=TIERS):
                         root / "solutions" / tier / f"{name}_{tier}_solution.py")
             if not task.validator_path.is_file():
                 raise FileNotFoundError(f"No validator for {task.id}: {task.validator_path}")
+            if not include_excluded and task.id in EXCLUDED:
+                continue
             found.append(task)
     if not found:
         raise FileNotFoundError(f"No ASP-Bench statements under {root / 'problems'}")

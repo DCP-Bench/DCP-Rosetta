@@ -78,10 +78,10 @@ SOLVERS = {
     },
     "hermax": {
         "name": "hermax",
-        "environment": "Python 3.12 with the hermax package 1.3.0 (`import hermax`), which brings PySAT "
-                       "(`import pysat`); run with `python3 model.py`. NumPy is not installed.",
+        "environment": "Python 3.12 with the hermax package 1.3.0 (`import hermax`); run with `python3 model.py`. "
+                       "NumPy is not installed.",
         "setup": "",
-        "marker": r"hermax",
+        "marker": r"hermax\.(?:model|core)|from\s+hermax\.",
     },
     "scip_python": {
         "name": "SCIP",

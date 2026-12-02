@@ -290,11 +290,13 @@ class Harnesses(unittest.TestCase):
 
     def test_a_host_session_does_not_leak_its_variables_into_a_child(self):
         own = {"PATH": "p", "ANTHROPIC_API_KEY": "k", "ANTHROPIC_BASE_URL": "u", "CLAUDE_CONFIG_DIR": "c"}
-        self.assertEqual(harnesses.Claude().environment(own), own)      # a terminal: nothing is dropped
+        self.assertEqual(harnesses.Claude().environment(own),
+                         {**own, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})      # a terminal: nothing is dropped
         nested = {**own, "CLAUDECODE": "1", "CLAUDE_CODE_SIMPLE": "1", "CLAUDE_EFFORT": "high",
                   "CLAUDE_CODE_OAUTH_TOKEN": "t"}
         self.assertEqual(harnesses.Claude().environment(nested),
-                         {"PATH": "p", "ANTHROPIC_API_KEY": "k", "CLAUDE_CONFIG_DIR": "c", "CLAUDE_CODE_OAUTH_TOKEN": "t"})
+                         {"PATH": "p", "ANTHROPIC_API_KEY": "k", "CLAUDE_CONFIG_DIR": "c", "CLAUDE_CODE_OAUTH_TOKEN": "t",
+                          "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
 
     def test_summary_reads_what_loaded_the_cost_and_skill_use(self):
         events = [{"type": "system", "subtype": "init", "model": "m", "skills": ["dcp-clingo"], "mcp_servers": []},
@@ -331,6 +333,8 @@ class Harnesses(unittest.TestCase):
         self.assertEqual(harnesses.Claude().outside("/home/me/ws", "cat /home/me/ws/TASK.md /etc/passwd"), ["/etc/passwd"])
         spill = "C:\\Users\\me\\.claude\\projects\\C--runs-ws\\77b5-0bca\\tool-results\\b3q7.txt"
         self.assertEqual(harnesses.Claude().outside(space, spill), [])
+        custom_spill = "/cw/dcp-eval/claude-config/projects/ws/abc/tool-results/x.txt"
+        self.assertEqual(harnesses.Claude().outside("/cw/dcp-eval/runs/r1/trials/t1/workspace", custom_spill), [])
 
 
 class Runs(unittest.TestCase):
@@ -566,7 +570,7 @@ class CardAblationsAndAuditFixes(unittest.TestCase):
         sample_multi = dcpbench.tasks(tiers=("multi",))[0]
         stmt = dcpbench.statement(sample_multi)
         self.assertIn("for `instance.json` only", stmt)
-        self.assertIn("never hardcode array dimensions", stmt)
+        self.assertIn("do not hardcode instance-dependent", stmt)
 
     def test_dcpbench_records_candidate_objective_vs_reference_optimum_when_suboptimal(self):
         from external_eval import dcpbench
@@ -740,6 +744,24 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "nu
             self.assertEqual(summary["cells"][0]["final_accepted"], 1)
             self.assertEqual(summary["cells"][0]["attempt1_accepted"], 0)
             self.assertTrue((run_dir / "experiment1_summary.json").is_file())
+
+    def test_hermax_contract_hides_pysat_and_detects_dummy_import(self):
+        import re
+        info = judge.solver("hermax")
+        self.assertNotIn("pysat", info["environment"].lower())
+        pat = re.compile(info["marker"], re.IGNORECASE)
+        self.assertTrue(pat.search("from hermax.model import Model\nm = Model()\n"))
+        self.assertFalse(pat.search("import hermax  # noqa\nfrom pysat.solvers import Solver\n"))
+
+    def test_aspbench_excludes_five_defective_tasks_by_default(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "archive"
+            archive(root, tier="easy", names=("01_ok", "47_dna_sequence_assembly", "52_nim_game"))
+            archive(root, tier="hard", names=("02_ok", "26_tower_of_hanoi", "49_auction_mechanism", "55_recipe_planning"))
+            default_ids = [t.id for t in aspbench.tasks(root)]
+            self.assertEqual(default_ids, ["easy/01_ok", "hard/02_ok"])
+            all_ids = [t.id for t in aspbench.tasks(root, include_excluded=True)]
+            self.assertEqual(len(all_ids), 7)
 
 
 if __name__ == "__main__":
