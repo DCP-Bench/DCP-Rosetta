@@ -11,7 +11,7 @@ main :-
     Total #= sum(Values * Xs),
     Cost #= -Total,
     minimize(labeling(Xs), Cost),
-    printf("%w %w%n", [Total, Xs]).
+    printf("%Dw %Dw%n", [Total, Xs]).
 ```
 
 ## API
@@ -23,6 +23,6 @@ main :-
   - indexing/extensional: `element(I, List, V)` (1-based); `table([Xs], Tuples)` (needs `:- lib(ic_mdd).`)
   - graph: `circuit(Succs)` (1-based)
   - scheduling: `cumulative(Starts, Durations, Usages, Capacity)` (needs `:- lib(ic_edge_finder).`)
-- **Objectives and solving:** `minimize(labeling(Vars), Cost)` (maximise with `Cost #= -Total`); satisfaction: `labeling(Vars)`; `search(Vars, 0, first_fail, indomain, complete, [])` (from `lib(ic)`); print with `printf("%w%n", [X])`
+- **Objectives and solving:** `minimize(labeling(Vars), Cost)` (maximise with `Cost #= -Total`); satisfaction: `labeling(Vars)`; `search(Vars, 0, first_fail, indomain, complete, [])` (from `lib(ic)`); print with `printf("%Dw%n", [X])` (`D` disables the 20-element `print_depth` truncation)
 
 Docs: https://eclipseclp.org/doc/

@@ -29,7 +29,7 @@ Every constraint is `solver.add_constraint(pumpkin_solver::name(args, tag)).post
   - counting: `all_different(xs, tag)`
   - indexing/extensional: `element(idx, xs, value, tag)` (0-based); `table(xs, rows, tag)`
   - scheduling: `cumulative(starts, durations, demands, capacity, tag)`
-- **Objectives and solving:** `solver.optimise(&mut brancher, &mut termination, &mut resolver, LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` → `OptimisationResult::Optimal(s)`; satisfaction: `solver.satisfy(&mut brancher, &mut termination, &mut resolver)` → `SatisfactionResult::Satisfiable(r)`, `r.solution()`; values: `s.get_integer_value(v)`, `s.get_literal_value(l)` (needs `ProblemSolution`)
+- **Objectives and solving:** `solver.optimise(&mut brancher, &mut termination, &mut resolver, LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` → `OptimisationResult::Optimal(s)`; satisfaction: `let res = solver.satisfy(&mut brancher, &mut termination, &mut resolver);` → `SatisfactionResult::Satisfiable(r)`, `r.solution()` (bind to a local or end `if let`/`match` with `;` so temporaries drop before `resolver`); values: `s.get_integer_value(v)`, `s.get_literal_value(l)` (needs `ProblemSolution`)
 
 ## Modelling
 - **Domains:** the tightest bounds the data allows; a set of allowed values: `solver.new_sparse_integer(vec![1, 4, 7])`

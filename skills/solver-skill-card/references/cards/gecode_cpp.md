@@ -35,7 +35,7 @@ int main() {
 ## API
 - **Decision variables:** `IntVar(*this, lb, ub)`; `BoolVar(*this, 0, 1)`; `IntVarArray(*this, n, lb, ub)`; `BoolVarArray(*this, n, 0, 1)` (class members, each `update`d in the copy constructor; `IntVarArgs` has no `update`, so build it locally; matrix: flat `xs[i*m+j]`; `BoolVar` is not an `IntVar`: collect them in `BoolVarArgs`, which `linear` also accepts); `branch(*this, xs, INT_VAR_SIZE_MIN(), INT_VAL_MIN())` (every decision array needs a branching)
 - **Logic constraints:** `rel(*this, e)` with `&&`, `||`, `!`, `>>` (implication) over Boolean expressions, e.g. `rel(*this, (x == 1) >> (y != 2))`; `BoolVar b = expr(*this, x <= y)` (reification); `clause(*this, BOT_OR, pos, neg, 1)`
-- **Arithmetic constraints:** `rel(*this, e1 == e2)` with `==`, `!=`, `<`, `<=`, `>`, `>=` over `+ - * / %`, `abs()`, `min()`, `max()`, `sum()`; `linear(*this, IntArgs(c), xs, IRT_LQ, k)` (weighted sum; `IRT_EQ`, `IRT_NQ`, `IRT_LE`, `IRT_GQ`, `IRT_GR`)
+- **Arithmetic constraints:** `rel(*this, e1 == e2)` with `==`, `!=`, `<`, `<=`, `>`, `>=` over `+ - * / %`, `abs()`, `min()`, `max()`, `sum()`; `linear(*this, xs, IRT_EQ, k)` (unweighted sum); `linear(*this, IntArgs(c), xs, IRT_LQ, k)` (weighted sum; use `IntArgs(std::vector<int>(n, 1))` for filled vectors, not `IntArgs(n, 1)`; `IRT_EQ`, `IRT_NQ`, `IRT_LE`, `IRT_GQ`, `IRT_GR`)
 - **Other constraints:**
   - counting: `distinct(*this, xs)`; `count(*this, xs, v, IRT_EQ, c)`
   - indexing/extensional: `element(*this, IntArgs(arr), idx, res)` (res = arr[idx], 0-based); `TupleSet ts(arity); ts.add(IntArgs({...})); ts.finalize(); extensional(*this, xs, ts)`

@@ -28,7 +28,7 @@ procedure main() {
 - **Other constraints:**
   - counting: `#{ i in I: phi }`
   - indexing/extensional: `f(e)` with a variable index; tables as interpretations in `structure`: `r := {(0, 2), (1, 0)}.`, `f := {0 -> 6, 1 -> 10}.`
-- **Objectives and solving:** `maximize: () -> Int` (any name) with `maximize() = e.` in the theory; `print(maximize(T, S, term="maximize()"))` or `minimize(...)` in `procedure main()`; satisfaction: `model_check(T, S)` (sat/unsat), `model_expand(T, S, max=1)` (generator of models)
+- **Objectives and solving:** `maximize: () -> Int` (any name) with `maximize() = e.` in the theory; `print(maximize(T, S, term="maximize()"))` or `minimize(...)` in `procedure main()`; satisfaction: `model_check(T, S)` (sat/unsat), `pretty_print(model_expand(T, S, max=1))` (prints e.g. `x := {0, 1}.` or `f := {0 -> 4}.`)
 
 ## Modelling
 - **Domains:** bound every integer symbol as tightly as the data allows
