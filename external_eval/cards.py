@@ -1,9 +1,9 @@
 """PR #35 solver skill cards and deterministic section slicing for card-ablation arms.
 
 Each card under `skills/solver-skill-card/references/cards/<solver_id>.md` has a title
-(`# <Title>`) followed by `## Minimal working example (knapsack)`, `## API`, `## Modelling`,
+(`# <Title>`) followed by `## Minimal working example (knapsack)`, `## API`, `## Efficient modelling`,
 and a trailing `Docs:` line. Card-ablation arms include only the title and the requested
-section(s) — omitting `## Modelling` and `Docs:` — wrapped in minimal YAML frontmatter so
+section(s) — omitting `## Efficient modelling` and `Docs:` — wrapped in minimal YAML frontmatter so
 Claude Code loads the card identically to a full solver skill.
 """
 import hashlib
@@ -86,7 +86,7 @@ def slice_card(text, arm):
     if missing:
         raise ValueError(f"Solver card is missing required heading(s) for {arm}: {', '.join(missing)}")
     body = "\n\n".join([title, *(sections[heading] for heading in wanted)]) + "\n"
-    if "## Modelling" in body or "\nDocs:" in body or body.startswith("Docs:"):
+    if "## Efficient modelling" in body or "## Modelling" in body or "\nDocs:" in body or body.startswith("Docs:"):
         raise ValueError(f"Sliced card for {arm} unexpectedly retained Modelling or Docs content")
     return body
 

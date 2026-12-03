@@ -30,11 +30,15 @@ procedure main() {
   - indexing/extensional: `f(e)` with a variable index; tables as interpretations in `structure`: `r := {(0, 2), (1, 0)}.`, `f := {0 -> 6, 1 -> 10}.`
 - **Objectives and solving:** `maximize: () -> Int` (any name) with `maximize() = e.` in the theory; `print(maximize(T, S, term="maximize()"))` or `minimize(...)` in `procedure main()`; satisfaction: `model_check(T, S)` (sat/unsat), `pretty_print(model_expand(T, S, max=1))` (prints e.g. `x := {0, 1}.` or `f := {0 -> 4}.`)
 
-## Modelling
-- **Domains:** bound every integer symbol as tightly as the data allows
-- **Grounding:** every quantifier is grounded over its types: avoid quantifiers over 4 variables; say what must exist instead, e.g. `!i in I: x(i) < m() => ?j in I: x(j) = x(i) + 1 & adj(i, j).`; write fixed offsets as equalities (`r2 = r1 + 2 | r1 = r2 + 2`), not `abs`
-- **Products:** a product of two symbols where one has a small domain: split on its values, `!t in T, k in K: l(t) = k => c(t) = k * p(t).`
-- **Symmetry:** order interchangeable values, `!i, j in I: j = i + 1 => a(i) < a(j).`, instead of pairwise `~=`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
+## Efficient modelling
+First write a correct model. Then make it fast for IDP-Z3 (grounds FO(.) over finite types into Z3):
+- **Typed domains:** `type Val <: Int`, `x: Pos -> Val` with `Val := {0..9}.` gives each symbol a finite range, not an open `Int`.
+- **Counting:** `!t in T: #{ k in K: assign(t, k) } = 1.` is one sum per `t`; an inverse `!p in Pos: y(x(p)) = p.` replaces pairwise `~=`.
+- **Grounding size:** each quantified variable multiplies instances by its type size; avoid 3+ nested variables: `!i in I: ?j in I: x(j) = x(i) + 1 & adj(i, j).`
+- **Lookups:** `a(p) = x((p + 1) % n())` is one application; filtering `j = f(i)` over `i, j` grounds every pair.
+- **Products:** `!t in T, k in K: l(t) = k => c(t) = k * p(t).` leaves linear terms when `K` is small.
+- **Symmetry:** `!i, j in Pos: j = i + 1 => x(i) =< x(j).` for interchangeable items.
+- **Implied:** a redundant total `#{ p in Pos: x(p) > 1 } = 2.` adds a constraint implied by the rest.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://docs.idp-z3.be/

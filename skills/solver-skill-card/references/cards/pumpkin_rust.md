@@ -31,11 +31,15 @@ Every constraint is `solver.add_constraint(pumpkin_solver::name(args, tag)).post
   - scheduling: `cumulative(starts, durations, demands, capacity, tag)`
 - **Objectives and solving:** `solver.optimise(&mut brancher, &mut termination, &mut resolver, LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` → `OptimisationResult::Optimal(s)`; satisfaction: `let res = solver.satisfy(&mut brancher, &mut termination, &mut resolver);` → `SatisfactionResult::Satisfiable(r)`, `r.solution()` (bind to a local or end `if let`/`match` with `;` so temporaries drop before `resolver`); values: `s.get_integer_value(v)`, `s.get_literal_value(l)` (needs `ProblemSolution`)
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `solver.new_sparse_integer(vec![1, 4, 7])`
-- **Structure:** tour or path (no circuit): successor variables, each restricted to its allowed neighbours, with `all_different`, plus rank variables, `equals(vec![rank[j].scaled(1), rank[i].scaled(-1)], 1, tag)` `.implied_by(b)` where `b` reifies `succ[i] = j`; a path adds a dummy node that closes the cycle; never channel a position sequence to a grid through n⁴ literals
-- **Lookups:** a constant table indexed by a variable: `table(vec![succ[i], leg[i]], rows, tag)` with rows `vec![j, d[i][j]]` (`element` needs variables)
-- **Symmetry:** order interchangeable objects, `binary_less_than(a, b, tag)`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence); a redundant `all_different` on predecessors helps a tour
+## Efficient modelling
+First write a correct model. Then make it fast for Pumpkin:
+- **Scheduling:** `disjunctive_strict(tasks, tag)` with `ArgDisjunctiveTask { start_time, processing_time }` posts two edge-finding propagators (lower and upper bounds); `cumulative(..)` uses time-table reasoning.
+- **Linear:** `less_than_or_equals(terms, k, tag)` and `boolean_less_than_or_equals(w, lits, k, tag)` are one linear propagator; `equals` posts a binary propagator for 2 terms, two (<=, >=) for 3+.
+- **`all_different`:** posts pairwise `binary_not_equals`.
+- **`table`:** one literal per row plus implications to values.
+- **Domains:** tight `new_bounded_integer(lb, ub)`; `new_sparse_integer(vec![..])`.
+- **Reification:** `.implied_by(b)` posts b ⇒ c only; `.reify(b)` also posts ¬b ⇒ ¬c.
+- **Symmetry/implied:** `less_than_or_equals(vec![a.scaled(1), b.scaled(-1)], 0, tag)` orders interchangeable items; add redundant aggregate bounds as an extra `less_than_or_equals`.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://docs.rs/pumpkin-solver/0.5.0/pumpkin_solver/

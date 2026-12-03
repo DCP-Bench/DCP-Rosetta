@@ -20,11 +20,14 @@ print(solver.getBestSoFar(), solver.getLastSolutionFor(x))
 - **Arithmetic constraints:** `solver.addConstraint(terms, use_lb, lb, use_ub, ub)` with `terms = [(coef, name), ...]` (lb ≤ Σ ≤ ub; = when lb = ub); `solver.addMultiplication([a, b], True, z, True, z)` (z = a·b, z a variable name)
 - **Objectives and solving:** `solver.setObjective(terms, minimize=True, offset=0)` (linear); `solver.runFull()`; `solver.hasSolution()` (`runFull` returns "UNSAT" also after proving the optimum); `solver.getBestSoFar()`; `solver.getLastSolutionFor(names)`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows in `addVariable`; a choice among few values: one 0/1 variable per value with `Σ = 1`
-- **Structure:** tour or path: 0/1 arc variables only between allowed pairs, one arc out and one in per node, plus order variables `addRightReification(go_ij, True, [(1, o_j), (-1, o_i)], 1)` (arc ⇒ o_j ≥ o_i + 1; the start node has none); never a position-by-value grid over all pairs
-- **Costs:** weight the 0/1 choices directly in sums (`Σ d_ij · go_ij`) instead of lookups; a product with a small-domain factor: split on its values instead of `addMultiplication`
-- **Symmetry:** order interchangeable objects (`[(1, b), (-1, a)] ≥ 1`) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
+## Efficient modelling
+First write a correct model. Then make it fast for Exact (pseudo-Boolean solver):
+- **Linear constraints:** one `addConstraint(terms, ...)` over all its terms is added as one pseudo-Boolean constraint (per bound); bound all variables.
+- **Encoding:** `addVariable(n, lb, ub, "log")` (default) uses about log2(range) bit variables; `"order"` and `"onehot"` use one per value, for small domains.
+- **Products:** `addMultiplication([a, b], True, z, True, z)` creates one auxiliary per product of encoding bits, so keep domains small, or split on few values of `b` as one-hot `yb_v`.
+- **One-way reification:** `addRightReification` / `addLeftReification` add one direction (head implies constraint, or constraint implies head), `addReification` both.
+- **Symmetry:** order interchangeable objects: `addConstraint([(1, b), (-1, a)], True, 0, False, 0)`.
+- **Implied constraints:** add redundant totals: `addConstraint([(1, u_i) ...], True, demand, False, 0)`.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://gitlab.com/nonfiction-software/exact

@@ -19,11 +19,15 @@ print(round(model.getObjVal()), [round(model.getVal(xi)) for xi in x])
 - **Arithmetic constraints:** `model.addCons(e <= k)` with `<=`, `>=`, `==` only (`<`, `>`, `!=` raise `NotImplementedError`: use `<= k - 1` or a binary); `quicksum(...)`; `x * y` (nonlinear allowed); `abs(e)`
 - **Objectives and solving:** `model.setObjective(e, "minimize")` or `"maximize"` (linear); `model.optimize()`; `model.getStatus()` (`"optimal"`); `model.getVal(v)` and `model.getObjVal()` return floats: `round()` them
 
-## Modelling
-- **Domains:** the tightest `lb`/`ub` the data allows (bounds set the strength of every linearisation); a choice among few values: binaries `y[i, v]` with `Σ_v y[i, v] == 1` and `x[i] == Σ v·y[i, v]`
-- **Structure:** all-different: one-hot assignment, `Σ_i y[i, v] <= 1` per value; tour or path: binary arcs only between allowed pairs, one out and one in per node, plus order variables `addConsIndicator(o[i] - o[j] <= -1, go[i, j])` (the start node has none); never a position-by-value grid over all pairs
-- **Costs:** weight binaries directly in sums (`Σ d[i][j] · go[i, j]`); a product of two binaries: `addConsAnd([a, b], z)`; a binary times a bounded integer: `addConsIndicator`
-- **Symmetry:** order interchangeable objects (`o[i] <= o[i + 1] - 1`) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
+## Efficient modelling
+First write a correct model. Then make it fast for SCIP:
+- **Linear first:** `quicksum` constraints and a linear objective use SCIP's linear constraint handler; `x * y` or `abs(e)` of variables are nonlinear expression constraints.
+- **Tight bounds:** tightest `lb`/`ub` on every `addVar` (also start, order, objective): infinite bounds leave big-M constants loose.
+- **Native handlers:** `addConsCumulative(starts, durations, demands, capacity)`, `addConsAnd`, `addConsOr`, `addConsSOS1([b1, b2])` are each handled by their own SCIP constraint handler.
+- **Conditionals:** `addConsIndicator(e <= k, b)` instead of a hand-picked big-M; if writing big-M, use the smallest valid constant.
+- **Objective:** bounded `mk` with `addCons(mk >= s[i] + d[i])` per item, then `setObjective(mk, "minimize")`.
+- **Symmetry:** order interchangeable items `o[i] <= o[i + 1]`.
+- **Implied constraints:** totals the LP cannot infer, `quicksum(cap) >= total_demand`.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://pyscipopt.readthedocs.io/

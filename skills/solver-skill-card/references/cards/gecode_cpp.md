@@ -44,12 +44,15 @@ int main() {
   - scheduling: `cumulative(*this, cap, starts, IntArgs(dur), IntArgs(use))`; `unary(*this, starts, IntArgs(dur))`
 - **Objectives and solving:** derive from `IntMaximizeSpace` / `IntMinimizeSpace` with `IntVar cost() const override`; `BAB<M> e(new M)` (last `e.next()` is optimal); satisfaction: derive from `Space`, `DFS<M> e(new M); M* s = e.next();`; values: `s->x.val()`, `std::cout << s->xs`; link `-lgecodesearch -lgecodeminimodel -lgecodeint -lgecodekernel -lgecodesupport`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `IntVar(*this, IntSet(IntArgs({1, 4, 7})))` or `dom(*this, x, IntSet(...))`
-- **Structure:** tour or path: successor variables, each restricted to its allowed neighbours, with `circuit(*this, IntArgs(cost), succ, total)` (cost flat n×n; a path adds a dummy node that closes the cycle), not a position sequence with `abs`/`||` move tests; row patterns: `REG z(0), o(1); extensional(*this, xs, DFA(*z + o + +z + o + *z))`; resources: `cumulative`
-- **Lookups:** `element(*this, IntArgs(row_i), succ[i], leg[i])` per row, not a computed flat index; a product of two variables where one has a small domain: split on its values, `rel(*this, (l == k) >> (c == k * p))`
-- **Symmetry:** order interchangeable objects, `rel(*this, xs, IRT_LE)`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
-- **Search:** branch first on the variables that decide the rest (successors, production levels), `INT_VAR_SIZE_MIN()`; one `branch` per array, in that order
+## Efficient modelling
+First write a correct model. Then make it fast for Gecode:
+- **Native globals:** `distinct`, `circuit`, `element`, `extensional`, `cumulative`, `unary` are Gecode global constraints; prefer them over pairwise `expr`/`rel` with `||`.
+- **Propagation level:** `distinct(*this, xs, IPL_DOM)` prunes more than the default `IPL_VAL`; `IPL_BND` on `linear` requests bounds propagation only.
+- **Linear sums:** state one `linear(*this, w, xs, IRT_LQ, k)` over the array rather than chaining `+` pairs.
+- **Tight domains:** tightest `IntVar(*this, lb, ub)` or `IntSet` with holes.
+- **Symmetry:** `rel(*this, xs, IRT_LQ)` for equal items; `lex(*this, a, IRT_LQ, b)` for identical rows.
+- **Implied constraints:** totals Gecode cannot infer: `linear(*this, xs, IRT_EQ, k)` over a partition.
+- **Search:** one `branch` per array, decisions first, objective last; `INT_VAR_SIZE_MIN()` picks the smallest domain.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://www.gecode.org/doc-latest/reference/

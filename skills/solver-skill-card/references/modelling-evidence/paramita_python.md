@@ -1,0 +1,30 @@
+# Efficient modelling evidence: paramita_python
+
+Every construct in the card's Efficient modelling section was run in the solver's image; every claim about what a construct becomes inside the engine was checked against the installed library (source, headers, docstrings or exported models) and rewritten or dropped when it could not be confirmed.
+
+Effect claims are general SAT/CNF facts (each Bool = one variable; PB/cardinality constraints are translated to clauses by to_cnf); no engine-specific speed claims made.
+Bullets 1,3,4,6: verified earlier (evidence file: t1/t2/f1 runs). Bullet 2: t1.py. Bullet 5 (gcd scaling, dropping zero terms): new run scratch_paramita_python/e1.py via
+podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/paramita_python:v1 /w/e1.py
+-> MAXSAT_ANSWER.OPTIMAL, objective -7 (costs 10,20,40 /10), assignment valid with per-value <=1 and per-item ==1. Implied: old section.
+
+## Claims check
+Library logic is in a compiled extension (no readable .py for the encoder); checked by run claims_paramita_python/c.py.
+1. "every `sum(w*b) <= k` is encoded into clauses": confirmed. to_cnf(expression, new_aux_fn, encoder: PbToCnfEncoder) on sum of 6 Bools <= 2 returned a CNF-level BinaryOperation and called new_aux_fn 13 times (auxiliary Bools); signature in paramita.modelling.to_cnf.
+2. "every Bool is a SAT variable": confirmed (Bool is the atom of the CNF; aux Bools above are also variables).
+3. Other bullets (one-hot, bits, order encoding, Iff products, gcd, symmetry, implied) state modelling idioms only, no engine-internals claims; unchanged.
+Result: 2 confirmed, 0 rewritten, 0 dropped; section unchanged.
+
+## Earlier evidence (r20 Modelling section, replaced)
+
+# paramita_python sources
+- Domains: old card section (one-hot / bits). Verified t1.py (scratch_paramita_python): y one-hot, 3-bit z<=5, `x+z==7` solved (x=3,z=4) via SatSolver Cadical300 -> "solve True". "Overshoot" is general PB semantics (bits can hold up to 2^n-1).
+- Structure: accepted tsp model uses arc Bools + order bits `at_least` with `Or([~succ, at_least[j][1]])` base and chained implications; r19 w0: tsp timeout, so strongest form kept. Verified in t1.py: order bits with If chain, `If(go, r1 == r0 + 1)`, rank sums -> ranks (2,3). Exactly-one/at-most-one grid verified in t2.py (valid assignment returned). Failure assignment_costs (missing at-most-one per person) motivates the per-value `<= 1`.
+- Lookups: t2.py `Iff(p, And([a0,a1]))` with weighted objective -> OPTIMAL, p False cost 1 (correct min).
+- Symmetry: old section; `r0 < r1` on sums verified in t1.py (1,2).
+- Implied: old section (totals).
+- Encoding size: tsp accepted model drops zero costs (`if cost > 0`); `add_to_weighted_container(-cost, ...)` OPTIMAL cost 5 in t1.py (min correct). gcd scaling is arithmetic, unrun.
+Commands: podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/paramita_python:v1 /w/t1.py
+
+## Fix pass
+- Ran <r-dir>/r20/fix_paramita_python/f1.py (4-node tour combining arc Bools, order bits k=1..n-1 with If chain, r[start]==0, If(go,r[j]==r[i]+1), r[1]<=r[2], Iff(p,And), gcd-scaled weights, MaxSAT): `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/paramita_python:v1 /w/f1.py` -> OPTIMAL, tour (0,1),(1,2),(2,3),(3,0), ranks [0,1,2,3] (correct under r1<=r2).
+- Changes: order bits now state range k = 1..n-1, rank = sum(ge[i][1:]), and r[start]==0 (base case, previously implicit); symmetry uses `<=` (ties allowed) instead of strict `<`. No performance claims present.
