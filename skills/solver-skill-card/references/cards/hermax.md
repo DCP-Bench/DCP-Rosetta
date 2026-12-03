@@ -26,7 +26,7 @@ print(r[value], [r[xi] for xi in x])
 
 ## Efficient modelling
 First write a correct model. Then make it fast for hermax (SAT/MaxSAT):
-- **Tight domains:** `m.int(name, lb, ub)` is ladder-encoded, so clauses grow with the range; use the tightest `lb`/`ub`, also for `mk`.
+- **Tight domains:** `m.int(name, lb, ub)` is ladder-encoded, so clauses grow with the range; use the tightest `lb`/`ub`, including for objective/bound vars.
 - **Booleans for choices:** `m.bool_matrix` with `row.exactly_one()` and `m.obj += sum(w * xi ...)` give one literal per option and weighted soft clauses.
 - **Built-in globals:** `xs.all_different()`, `m.table([x, y], allowed=rows)`, `m.cumulative(starts, durs, dems, cap)` pick their encoding from the sizes; do not rebuild them from pairwise `|` clauses.
 - **Conditional constraints:** `(s[i] + p[i] <= s[j]).only_if(b)` enforces the constraint only when `b` holds, without big-M terms.

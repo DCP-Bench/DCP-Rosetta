@@ -27,7 +27,7 @@ print(model.objective_value(), x.value())
 
 ## Efficient modelling
 First write a correct model. Then make it fast for OR-Tools CP-SAT:
-- **Native globals:** `cp.AllDifferent`, `cp.Circuit(succ)`, `cp.NoOverlap(start, dur, end)`, `cp.Cumulative(start, dur, end, demand, cap)`, `cp.Inverse`, `cp.Table`, `cp.Regular` each post one native CP-SAT call; never replace them by pairwise reified `|` or `->`.
+- **Native globals:** `cp.AllDifferent`, `cp.Circuit(succ)`, `cp.NoOverlap(start, dur)`, `cp.Cumulative(start, dur, demand=d, capacity=c)`, `cp.Inverse`, `cp.Table`, `cp.Regular` each post one native CP-SAT call; never replace them by pairwise reified `|` or `->`.
 - **Linear 0/1:** an assignment as a boolean matrix with `cp.sum(row) == 1` and costs as `cp.sum(w * x)` are linear, used by CP-SAT's LP relaxation; `x * y`, `//`, `%`, `abs` of variables become separate constraints on auxiliary variables.
 - **Tight domains:** the tightest valid bounds in `cp.intvar(lb, ub)`, also for start, end and objective; restrict successors with `cp.InDomain(succ[i], nbrs)`.
 - **Symmetry:** interchangeable items `cp.Increasing(xs)`; identical rows `cp.LexLessEq(row_a, row_b)`.

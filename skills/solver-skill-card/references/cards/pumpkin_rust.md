@@ -33,10 +33,10 @@ Every constraint is `solver.add_constraint(pumpkin_solver::name(args, tag)).post
 
 ## Efficient modelling
 First write a correct model. Then make it fast for Pumpkin:
-- **Scheduling:** `disjunctive_strict(tasks, tag)` with `ArgDisjunctiveTask { start_time, processing_time }` posts two edge-finding propagators (lower and upper bounds); `cumulative(..)` uses time-table reasoning.
-- **Linear:** `less_than_or_equals(terms, k, tag)` and `boolean_less_than_or_equals(w, lits, k, tag)` are one linear propagator; `equals` posts a binary propagator for 2 terms, two (<=, >=) for 3+.
-- **`all_different`:** posts pairwise `binary_not_equals`.
-- **`table`:** one literal per row plus implications to values.
+- **Scheduling:** `disjunctive_strict(tasks, tag)` (`ArgDisjunctiveTask { start_time, processing_time }`) posts lb/ub edge-finding; `cumulative(..)` uses time-tabling.
+- **Linear:** `less_than_or_equals(terms, k, tag)` and `boolean_less_than_or_equals(w, lits, k, tag)` are one propagator; `equals` posts a binary propagator for 2 terms, two for 3+.
+- **`all_different`:** pairwise `binary_not_equals` only (no Hall pruning; add aggregate bounds).
+- **`table`:** one literal per row + value implications; keep tables small.
 - **Domains:** tight `new_bounded_integer(lb, ub)`; `new_sparse_integer(vec![..])`.
 - **Reification:** `.implied_by(b)` posts b ⇒ c only; `.reify(b)` also posts ¬b ⇒ ¬c.
 - **Symmetry/implied:** `less_than_or_equals(vec![a.scaled(1), b.scaled(-1)], 0, tag)` orders interchangeable items; add redundant aggregate bounds as an extra `less_than_or_equals`.

@@ -25,7 +25,7 @@ First write a correct model. Then make it fast for SCIP:
 - **Tight bounds:** tightest `lb`/`ub` on every `addVar` (also start, order, objective): infinite bounds leave big-M constants loose.
 - **Native handlers:** `addConsCumulative(starts, durations, demands, capacity)`, `addConsAnd`, `addConsOr`, `addConsSOS1([b1, b2])` are each handled by their own SCIP constraint handler.
 - **Conditionals:** `addConsIndicator(e <= k, b)` instead of a hand-picked big-M; if writing big-M, use the smallest valid constant.
-- **Objective:** bounded `mk` with `addCons(mk >= s[i] + d[i])` per item, then `setObjective(mk, "minimize")`.
+- **Minimax objective:** bounded `z` with `addCons(z >= expr_i)` per item, then `setObjective(z, "minimize")`.
 - **Symmetry:** order interchangeable items `o[i] <= o[i + 1]`.
 - **Implied constraints:** totals the LP cannot infer, `quicksum(cap) >= total_demand`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.

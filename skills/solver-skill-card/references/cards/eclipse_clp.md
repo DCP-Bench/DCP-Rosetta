@@ -27,11 +27,11 @@ main :-
 
 ## Efficient modelling
 First write a correct model. Then make it fast for ECLiPSe `ic` (bounds propagation, branch and bound):
-- **Stronger globals:** `:- lib(ic_global).` with `:- import alldifferent/1 from ic_global.` propagates more than plain `ic` `alldifferent`; `occurrences(V, Xs, N)`, `table([Xs], Tuples)`, `circuit(Succ)` state these directly.
+- **Stronger globals:** `:- lib(ic_global).` + `:- import alldifferent/1 from ic_global.` propagates more than `ic`'s; `occurrences(V, Xs, N)`, `circuit(Succ)` (`ic_global`), `table([Xs], Tuples)` (`ic_mdd`).
 - **Scheduling:** `:- lib(ic_edge_finder).` before `cumulative(Starts, Durs, Uses, Cap)` propagates more than `ic_cumulative`.
-- **Lookups:** one `element(I, Row, V)` per row, `I :: 1..N`; for a small-domain factor use `(L #= K) => (C #= K * P)` per value K instead of `P #= X*Y`.
+- **Lookups:** one `element(I, Row, V)` per row, `I :: 1..N`; for a small-domain factor use `(L #= K) => (C #= K * P)` per value K instead of `C #= L * P`.
 - **Domains:** tightest `X :: L..U`.
-- **Symmetry:** interchangeable items `ordered(=<, Xs)`; identical rows `lex_le(RowA, RowB)`.
+- **Symmetry:** (`ic_global`) interchangeable items `ordered(=<, Xs)`; identical rows `lex_le(RowA, RowB)`.
 - **Implied:** `sum(Bs) #= K` over a partition, Σ capacity ≥ Σ demand.
 - **Search:** `search(Vars, 0, first_fail, indomain_split, complete, [])` in `minimize(..., Cost)`, deciding variables first.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
