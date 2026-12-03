@@ -19,6 +19,8 @@ Documentation:
 - <https://pypi.org/project/hermax/> — package metadata (Apache-2.0)
 - <https://hermax.readthedocs.io/en/latest/acknowledgments.html> — backend solver credits
 
+Search statistics (hermax 1.3.0): none. `SolveResult` holds only `assignment`, `backend`, `cost`, `ok`, `proven`, `raw_model`, `status`, `tier_costs` and `tier_models`; the default CoreTrail backend (`hermax.core.coretrail_native.CoreTrail`) offers clause, soft-clause, solve, status, cost, model and stop methods, but no counters of conflicts, SAT calls or cores, and `set_callback` is only a termination callback.
+
 Verified on hermax 1.3.0 (inside the image):
 
 - `m.obj[w] += lit` raises `TypeError: obj[w] is no longer supported`; `m.obj += 5 * l`
