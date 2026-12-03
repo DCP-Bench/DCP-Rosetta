@@ -32,11 +32,14 @@ public class Knapsack {
   - scheduling: `makeIntervalVar(cp, false, d)`; `start(iv)`; `end(iv)`; `cp.post(endBeforeStart(a, b))`; `cp.post(noOverlap(ivs))`; `makespan(ivs)`; `cp.post(le(sum(pulse(iv, h), ...), cap))` (cumulative)
 - **Objectives and solving:** `DFSearch s = makeDfs(cp, Searches.firstFailBinary(xs))`; `s.onSolution(() -> ...)` (read `x.min()` there; the last call is the optimum); `s.optimize(cp.minimize(obj))` or `cp.maximize(obj)`; satisfaction: `s.solve(st -> st.numberOfSolutions() >= 1)`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `makeIntVar(cp, Set.of(1, 4, 7))`
-- **Structure:** tour or path: `circuit(succ)` with each successor restricted to its allowed neighbours (a path adds a dummy node that closes the cycle), not a position sequence with move tests; resources: `noOverlap` / `pulse` sums
-- **Lookups:** `element(row_i, succ[i])` per row, not a computed flat index; a product of two variables where one has a small domain: split on its values `cp.post(implies(isEq(l, k), isEq(c, mul(p, k))))`
-- **Symmetry:** order interchangeable objects, `cp.post(lt(x[i], x[i + 1]))`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence); a redundant `allDifferent` helps
+## Efficient modelling
+First write a correct model. Then make it fast for MaxiCP:
+- **Native globals:** `allDifferent(xs)`, `circuit(succ)`, `table(xs, rows)`, `noOverlap(ivs)`, `among(xs, Set.of(v), nVar)` (`CPIntVar`) are dedicated globals; pairwise `isEq`/`or` reified bools add a var + constraint per pair.
+- **Strength:** `allDifferentDC(xs)` prunes to domain consistency where `allDifferent(xs)` only forward-checks; costlier per call.
+- **Linear terms:** `mul(b, c)` (`CPBoolVar b`, `int c`) is a scaled view, no constraint; `sum(xs, k)` is one linear `Sum`; `mul(x, y)` of two variables posts a product constraint.
+- **Tight domains:** tightest bounds in `makeIntVar(cp, lb, ub)` or `makeIntVar(cp, Set.of(...))`; `element(row, idx)` narrows `idx` to valid indices.
+- **Symmetry:** interchangeable variables `le(x[i], x[i + 1])`; if values too, `eq(x[0], 0)`.
+- **Implied constraints:** totals the solver cannot infer: `sum(bools, k)` over a partition, Σ capacity ≥ Σ demand.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: http://www.maxicp.org

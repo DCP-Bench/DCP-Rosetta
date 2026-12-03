@@ -546,6 +546,7 @@ class CardAblationsAndAuditFixes(unittest.TestCase):
                 rendered = cards.render_skill_md(solver_id, arm, skill_name=skill_name, solver_name=solver_name)
                 self.assertTrue(rendered.startswith(f"---\nname: {skill_name}\ndescription:"))
                 self.assertNotIn("## Modelling", rendered)
+                self.assertNotIn("## Efficient modelling", rendered)
                 self.assertNotIn("Docs:", rendered)
                 if arm == "card-mwe":
                     self.assertIn("## Minimal working example (knapsack)", rendered)
@@ -689,6 +690,7 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "nu
                 self.assertTrue(by_arm[arm]["session"]["attempt_1_runnable"])
                 sk = (run / "trials" / by_arm[arm]["folder"] / "workspace" / ".claude" / "skills" / "dcp-cpmpy" / "SKILL.md").read_text(encoding="utf-8")
                 self.assertNotIn("## Modelling", sk)
+                self.assertNotIn("## Efficient modelling", sk)
                 self.assertNotIn("Docs:", sk)
 
     def test_himec_judge_two_phase_both_targets(self):

@@ -24,11 +24,14 @@ print(r[value], [r[xi] for xi in x])
   - scheduling: `m &= m.cumulative(starts, durations, demands, capacity)`
 - **Objectives and solving:** `m.obj += e` (minimised; maximise with `-e`); `r = m.solve(time_limit=None)`; `r.ok`; `r.status`; `r[x]`, `r[e]`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows (every integer is encoded in clauses: a wide range costs size); a choice among few values: `bool_vector` with `exactly_one()`
-- **Structure:** tour or path: Boolean arcs only between allowed pairs, one out and one in per node, plus order variables `(u[j] >= u[i] + 1).only_if(x[i][j])` (the start node fixed); never a position-by-value grid over all pairs
-- **Costs:** weight the Boolean choices directly in sums (`sum(d[i][j] * x[i][j] ...)`) instead of lookups or products
-- **Symmetry:** order interchangeable objects, `m &= xs.increasing()`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence); a redundant `all_different` or degree constraint helps
+## Efficient modelling
+First write a correct model. Then make it fast for hermax (SAT/MaxSAT):
+- **Tight domains:** `m.int(name, lb, ub)` is ladder-encoded, so clauses grow with the range; use the tightest `lb`/`ub`, including for objective/bound vars.
+- **Booleans for choices:** `m.bool_matrix` with `row.exactly_one()` and `m.obj += sum(w * xi ...)` give one literal per option and weighted soft clauses.
+- **Built-in globals:** `xs.all_different()`, `m.table([x, y], allowed=rows)`, `m.cumulative(starts, durs, dems, cap)` pick their encoding from the sizes; do not rebuild them from pairwise `|` clauses.
+- **Conditional constraints:** `(s[i] + p[i] <= s[j]).only_if(b)` enforces the constraint only when `b` holds, without big-M terms.
+- **Symmetry:** interchangeable items `xs.increasing()` (ties allowed).
+- **Implied constraints:** `m &= sum(cap) >= total_demand`; create Booleans only for pairs that can occur.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://hermax.readthedocs.io/en/latest/

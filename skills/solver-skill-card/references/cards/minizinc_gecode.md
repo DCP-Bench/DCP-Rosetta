@@ -24,11 +24,15 @@ output [show(total), " ", show(x), "\n"];
   - scheduling: `cumulative(s, d, r, b)`; `disjunctive(s, d)`
 - **Objectives and solving:** `solve minimize e;` / `solve maximize e;` / `solve satisfy;`; `output [show(x), "\n"];` (each value as its own list element); `show(x)`
 
-## Modelling
-- **Domains:** the tightest bounds the data allows; a set of allowed values: `var {1, 4, 7}: x;`
-- **Structure:** tour or path: `circuit(succ)` with each successor restricted to its allowed neighbours (a path adds a dummy node that closes the cycle), not a position sequence with move tests; row patterns: `regular`; resources: `cumulative`
-- **Lookups:** index a data array with the variable directly, `d[i, succ[i]]`, not a computed flat index
-- **Symmetry:** order interchangeable objects, `increasing(xs)` or `x[i] < x[i + 1]`, and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
+## Efficient modelling
+First write a correct model. Then make it fast for Gecode:
+- **Native globals:** `all_different`, `circuit`, `table`, `regular`, `global_cardinality`, `cumulative` map to native Gecode constraints; avoid pairwise `!=`.
+- **Disjunctive:** `disjunctive(s, d)` is native unary scheduling only when `d` is fixed data; with `var` durations it becomes pairwise `\/` constraints.
+- **Linear:** `sum(i in 1..n)(w[i] * x[i])` with data weights becomes one `int_lin_eq`; `var * var`, `div`, `mod`, `abs` become `int_times`/`int_div`/`int_mod`/`int_abs` with new variables.
+- **Tight domains:** data bounds in `var lo..hi`; `succ[i] in {j | j in 1..n where ok[i, j]}`.
+- **Symmetry:** interchangeable items `increasing(xs)`, `lex_lesseq(row_a, row_b)`, `value_precede_chain`.
+- **Implied:** redundant totals `sum(bs) = k`.
+- **Search:** `solve :: seq_search([int_search(xs, first_fail, indomain_min), int_search(ys, dom_w_deg, indomain_split)]) minimize cost;`.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://docs.minizinc.dev/

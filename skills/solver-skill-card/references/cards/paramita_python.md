@@ -26,11 +26,15 @@ print(evaluate(profit, truth), [evaluate(xi, truth) for xi in x])
 - **Arithmetic constraints:** `sum(w * b ...)` with `==`, `<=`, `<`, `>=`, `>` (constant `w` only)
 - **Objectives and solving:** `subject_to &= c` (conjoin constraints); `add_to_weighted_container(obj, subject_to, to_cnf, formula, pool)` (maximises `obj`; minimise with `-obj`); satisfaction: `CnfFormula()`, `add_to_container(subject_to, to_cnf, formula, pool)`, `SatSolver.from_name("Cadical300")`, `solver.add_clauses(formula.clauses())`; `solver.solve()`; `evaluate(e, truth)`
 
-## Modelling
-- **Integers:** a small range as one-hot `Bool`s with `sum(bs) == 1`; a wide range as bits `sum(2 ** q * b[q] ...)` with the tightest bit count
-- **Structure:** tour or path: arc `Bool`s only between allowed pairs, one out and one in per node, plus integer ranks with `If(go, r[j] == r[i] + 1)` (the start rank fixed); never a position-by-time grid over all pairs
-- **Costs:** weight the Boolean choices directly in sums (`sum(d[i][j] * go[i][j] ...)`)
-- **Symmetry:** order interchangeable objects (`r[a] < r[b]`) and fix the first
-- **Implied constraints:** add totals the solver cannot infer (Σ capacity ≥ Σ demand, count bounds on prefixes of a sequence)
+## Efficient modelling
+First write a correct model. Then make it fast for the SAT/MaxSAT solver behind Paramita's CNF:
+- **Fewest Bools:** every `Bool` is a SAT variable and every `sum(w * b) <= k` is encoded into clauses, so create `Bool`s only for combinations that can occur.
+- **Small domains:** few values: one-hot `y[k]` with `sum(y) == 1`; wide range: `sum(2 ** q * b[q] ...)` with the fewest bits and `<= hi`.
+- **Cardinality form:** all-different as `sum(g[i][k] for i in I) <= 1` per value, each item `sum(g[i]) == 1`; rank by order bits `ge[i][k]` with `If(ge[i][k + 1], ge[i][k])`, never a position-by-item grid.
+- **Products:** `Iff(p, And([a, b]))` once, then weight `p` in sums.
+- **Objective size:** `sum(c * b)` over choice `Bool`s, drop zero-weight terms, divide weights by their gcd.
+- **Symmetry:** order interchangeable objects (e.g. rank `r[a] <= r[b]`); fix the first one.
+- **Implied:** add totals such as `sum(cap_chosen) >= total_demand`.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
 Docs: https://codeberg.org/paramita/paramita-plugins
