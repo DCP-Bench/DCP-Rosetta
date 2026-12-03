@@ -24,8 +24,8 @@ from . import aspbench, cards, dcpbench, harnesses, judge, lpcp, workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCHMARKS = {aspbench.NAME: aspbench, dcpbench.NAME: dcpbench, lpcp.NAME: lpcp}
-ARMS = ("no-skill", "skill", "card-mwe", "card-api", "card-mwe-api")
-ARM_SHORT = {"no-skill": "ns", "skill": "sk", "card-mwe": "mwe", "card-api": "api", "card-mwe-api": "mweapi"}
+ARMS = ("no-skill", "skill", "card-mwe", "card-api", "card-mwe-api", "card-mwe-api-mod")
+ARM_SHORT = {"no-skill": "ns", "skill": "sk", "card-mwe": "mwe", "card-api": "api", "card-mwe-api": "mweapi", "card-mwe-api-mod": "mweapimod"}
 DEFAULT_MAX_ATTEMPTS = 20
 ATTEMPTS_DIR_ENV = "DCP_EXTERNAL_ATTEMPTS_DIR"
 MAX_ATTEMPTS_ENV = "DCP_EXTERNAL_MAX_ATTEMPTS"

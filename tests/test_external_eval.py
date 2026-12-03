@@ -557,6 +557,19 @@ class CardAblationsAndAuditFixes(unittest.TestCase):
                 else:
                     self.assertIn("## Minimal working example (knapsack)", rendered)
                     self.assertIn("## API", rendered)
+                    self.assertNotIn("## Efficient modelling", rendered)
+
+    def test_all_twelve_cards_render_efficient_modelling_arm_without_docs(self):
+        from external_eval import cards
+        for solver_id in self.TWELVE_SOLVERS:
+            skill_name = cli.skill_of(solver_id)[0].name
+            solver_name = judge.solver(solver_id)["name"]
+            rendered = cards.render_skill_md(solver_id, "card-mwe-api-mod", skill_name=skill_name, solver_name=solver_name)
+            self.assertTrue(rendered.startswith(f"---\nname: {skill_name}\ndescription:"))
+            self.assertIn("## Minimal working example (knapsack)", rendered)
+            self.assertIn("## API", rendered)
+            self.assertIn("## Efficient modelling", rendered)
+            self.assertNotIn("Docs:", rendered)
 
     def test_dcpbench_excludes_three_defective_problems_and_warns_dynamic_shapes(self):
         from external_eval import dcpbench

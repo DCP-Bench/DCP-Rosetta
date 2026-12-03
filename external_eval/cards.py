@@ -14,11 +14,13 @@ CARDS_DIR = ROOT / "skills" / "solver-skill-card" / "references" / "cards"
 
 MWE_HEADING = "## Minimal working example (knapsack)"
 API_HEADING = "## API"
+MODELLING_HEADING = "## Efficient modelling"
 
 CARD_ARMS = {
     "card-mwe": (MWE_HEADING,),
     "card-api": (API_HEADING,),
     "card-mwe-api": (MWE_HEADING, API_HEADING),
+    "card-mwe-api-mod": (MWE_HEADING, API_HEADING, MODELLING_HEADING),
 }
 
 
@@ -77,7 +79,7 @@ def parse_card(text):
 
 
 def slice_card(text, arm):
-    """Return ONLY `# <Title>` plus the exact section(s) required by `arm` (no Modelling, no Docs)."""
+    """Return ONLY `# <Title>` plus the exact section(s) required by `arm` (never Docs)."""
     if arm not in CARD_ARMS:
         raise ValueError(f"Unknown card arm {arm!r}; expected one of {', '.join(CARD_ARMS)}")
     title, sections = parse_card(text)
@@ -86,7 +88,7 @@ def slice_card(text, arm):
     if missing:
         raise ValueError(f"Solver card is missing required heading(s) for {arm}: {', '.join(missing)}")
     body = "\n\n".join([title, *(sections[heading] for heading in wanted)]) + "\n"
-    if "## Efficient modelling" in body or "## Modelling" in body or "\nDocs:" in body or body.startswith("Docs:"):
+    if "\nDocs:" in body or body.startswith("Docs:") or (MODELLING_HEADING not in wanted and ("## Efficient modelling" in body or "## Modelling" in body)):
         raise ValueError(f"Sliced card for {arm} unexpectedly retained Modelling or Docs content")
     return body
 
