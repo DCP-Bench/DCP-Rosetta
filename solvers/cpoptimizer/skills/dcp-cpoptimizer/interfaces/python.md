@@ -89,7 +89,8 @@ model.set_search_phases([search_phase(xs, select_smallest(domain_size()), select
 
 Statuses (`docplex.cp.solution`): `SOLVE_STATUS_OPTIMAL`, `SOLVE_STATUS_FEASIBLE`,
 `SOLVE_STATUS_INFEASIBLE`, `SOLVE_STATUS_UNKNOWN`. Check `solution.is_solution()` before
-reading values.
+reading values. A model without an objective that has a solution reports `Feasible`, not
+`Optimal`.
 
 ## All solutions
 
@@ -117,7 +118,7 @@ For all optimal solutions, first find the optimum and prove it, then pin the obj
   tie it to a fresh variable (`y = integer_var(...)`, `model.add(y == expr)`).
 - A model over the Community Edition limits fails to solve; the message names the limit. A
   smaller model or the full edition is the remedy.
-- `solution[var]` on an unsolved model raises; check the status first.
+- `solution[var]` returns `None` when the solve found no solution (`Infeasible`, `Unknown`); check the status first.
 - A variable that no constraint mentions is left out of the solution (`Variable or KPI 'x =
   intVar(0)' not in the solution`); post a trivial bound such as `model.add(x >= lo)` for a
   variable you want to read.
