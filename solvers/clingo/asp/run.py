@@ -143,51 +143,71 @@ def solve(request):
     control.ground([("base", [])])
     BUILD_SECONDS = time.monotonic() - building
     search_start = time.monotonic()
-    best = None  # the lowest one-level cost reported as an incumbent so far
-
     wanted = declared_names(request.get("outputs"))
-    seen, count, optimizing = set(), 0, False
     with control.solve(yield_=True, async_=True) as handle:
-        while count < request["solution_limit"]:
-            left = deadline - time.monotonic()
-            if left <= 0 or not handle.wait(left):
-                handle.cancel()
-                # An optimization program that never proved its optimum has not
-                # answered the question, so it must not look like success.
-                return finish("timeout")
-            model = handle.model()
-            if model is None:
-                # Exhausted. For an optimization program that is only a real
-                # answer once some model was proven optimal.
-                return finish("complete" if count else ("timeout" if optimizing else "unsat"))
-            optimizing = optimizing or bool(model.cost)
-            # The problem has one integer objective, which the runner reports on every solution: the program's
-            # own sum, read from a one-level cost with a known direction. Anything else has no such value.
-            if model.cost and (sign is None or len(model.cost) != 1):
-                handle.cancel()
-                return finish("error", "The objective must be one priority level stated with #minimize (or weak "
-                                       "constraints) only or #maximize only, so that its value is the problem's "
-                                       f"objective; clingo reports the cost {list(model.cost)}")
-            # Each strictly better model of the optimisation phase is an incumbent.
-            if model.cost and (best is None or model.cost[0] < best):
-                best = model.cost[0]
-                emit({"type": "incumbent", "objective": sign * best,
-                      "seconds": time.monotonic() - search_start})
-            if model.cost and not model.optimality_proven:
-                handle.resume()
-                continue
-            values = outputs_of(model, wanted)
-            key = json.dumps(values, sort_keys=True)
-            if key not in seen:
-                seen.add(key)
-                record = {"type": "solution", "values": values}
-                if model.cost:
-                    # clingo minimises: a #maximize's sum is the negated cost.
-                    record["objective"] = sign * model.cost[0]
-                emit(record)
-                count += 1
+        outcome = search(handle, request, deadline, sign, wanted, search_start)
+    # clingo's counters of the search, on the status record: final once the solve has ended, so read after the handle is closed
+    finish(*outcome, statistics=counters(control.statistics))
+
+
+def search(handle, request, deadline, sign, wanted, search_start):
+    """The models of the solve: finish's arguments, (status,) or (status, detail), for how it ended."""
+    best = None  # the lowest one-level cost reported as an incumbent so far
+    seen, count, optimizing = set(), 0, False
+    while count < request["solution_limit"]:
+        left = deadline - time.monotonic()
+        if left <= 0 or not handle.wait(left):
+            handle.cancel()
+            # An optimization program that never proved its optimum has not
+            # answered the question, so it must not look like success.
+            return ("timeout",)
+        model = handle.model()
+        if model is None:
+            # Exhausted. For an optimization program that is only a real
+            # answer once some model was proven optimal.
+            return ("complete" if count else ("timeout" if optimizing else "unsat"),)
+        optimizing = optimizing or bool(model.cost)
+        # The problem has one integer objective, which the runner reports on every solution: the program's
+        # own sum, read from a one-level cost with a known direction. Anything else has no such value.
+        if model.cost and (sign is None or len(model.cost) != 1):
+            handle.cancel()
+            return ("error", "The objective must be one priority level stated with #minimize (or weak "
+                                   "constraints) only or #maximize only, so that its value is the problem's "
+                                   f"objective; clingo reports the cost {list(model.cost)}")
+        # Each strictly better model of the optimisation phase is an incumbent.
+        if model.cost and (best is None or model.cost[0] < best):
+            best = model.cost[0]
+            incumbent = {"type": "incumbent", "objective": sign * best,
+                         "seconds": time.monotonic() - search_start}
+            if request.get("incumbent_values"):  # the declared outputs of this model, read as a solution's
+                incumbent["values"] = outputs_of(model, wanted)
+            emit(incumbent)
+        if model.cost and not model.optimality_proven:
             handle.resume()
-    finish("limit")
+            continue
+        values = outputs_of(model, wanted)
+        key = json.dumps(values, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            record = {"type": "solution", "values": values}
+            if model.cost:
+                # clingo minimises: a #maximize's sum is the negated cost.
+                record["objective"] = sign * model.cost[0]
+            emit(record)
+            count += 1
+        handle.resume()
+    return ("limit",)
+
+
+def counters(statistics):
+    """The search's work, as sortie's COUNTERS (choices are decisions), and clingo's other solver counters as clingo:<name>."""
+    try:
+        solvers = statistics["solving"]["solvers"]
+        found = {k: solvers[k] for k in solvers.keys()}
+    except (KeyError, TypeError, RuntimeError):
+        return {}
+    named = {"conflicts": "conflicts", "choices": "decisions", "restarts": "restarts"}
+    return {named.get(k, f"clingo:{k}"): int(v) for k, v in found.items() if isinstance(v, (int, float))}
 
 
 def main():

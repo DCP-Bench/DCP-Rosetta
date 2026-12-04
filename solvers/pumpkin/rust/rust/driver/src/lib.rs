@@ -436,8 +436,66 @@ fn status(kind: &str, detail: &str, seconds: f64) {
     let build = BUILD_NANOS.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1e9;
     let read = READ_NANOS.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1e9;
     let main = RUN_START.get().map_or(0.0, |start| start.elapsed().as_secs_f64());
-    emit(json!({"type": "status", "status": kind, "detail": detail, "solve_seconds": seconds, "build_seconds": build,
-               "read_seconds": read, "main_seconds": main}));
+    let mut record = json!({"type": "status", "status": kind, "detail": detail, "solve_seconds": seconds, "build_seconds": build,
+                            "read_seconds": read, "main_seconds": main});
+    if let Some(counters) = COUNTERS.lock().ok().and_then(|mut counters| counters.take()) {
+        record["statistics"] = counters;
+    }
+    emit(record);
+}
+
+/// Pumpkin logs its statistics as `PREFIX name=value` lines to a writer configured once per process: here, a buffer.
+const STATISTIC_PREFIX: &str = "%%dcp-statistic";
+static STATISTICS: std::sync::OnceLock<std::sync::Arc<std::sync::Mutex<Vec<u8>>>> = std::sync::OnceLock::new();
+/// The counters read last (by `statistics`), which the status record carries: the runner protocol allows nothing between the
+/// solutions and the one status.
+static COUNTERS: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
+
+struct StatisticsBuffer(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for StatisticsBuffer {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().map_err(|_| std::io::Error::other("statistics buffer poisoned"))?.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn capture_statistics() {
+    let buffer = STATISTICS.get_or_init(|| std::sync::Arc::new(std::sync::Mutex::new(Vec::new()))).clone();
+    pumpkin_solver::core::statistics::configure_statistic_logging(STATISTIC_PREFIX, None, None, Some(Box::new(StatisticsBuffer(buffer))));
+}
+
+/// The search's work so far, for the status record that follows: Pumpkin's MiniZinc-style names mapped onto sortie's counters (failures are
+/// conflicts, nodes are decisions), its other numbers as `pumpkin:<name>`.
+fn statistics(solver: &Solver, brancher: &DefaultBrancher, resolver: &ResolutionResolver) {
+    let Some(buffer) = STATISTICS.get() else { return };
+    if let Ok(mut lines) = buffer.lock() {
+        lines.clear();
+    }
+    solver.log_statistics(brancher, resolver, false);
+    let text = buffer.lock().map(|lines| String::from_utf8_lossy(&lines).into_owned()).unwrap_or_default();
+    let mut found = Map::new();
+    for line in text.lines() {
+        let Some((name, value)) = line.strip_prefix(STATISTIC_PREFIX).and_then(|rest| rest.trim().split_once('=')) else {
+            continue;
+        };
+        let Ok(number) = value.trim().parse::<f64>() else { continue };
+        let key = match name {
+            "failures" => "conflicts".to_string(),
+            "nodes" => "decisions".to_string(),
+            "propagations" | "restarts" => name.to_string(),
+            other => format!("pumpkin:{other}"),
+        };
+        let value = if number.fract() == 0.0 && number.abs() < 9e15 { json!(number as i64) } else { json!(number) };
+        found.entry(key).or_insert(value);
+    }
+    if let Ok(mut counters) = COUNTERS.lock() {
+        *counters = Some(Value::Object(found));
+    }
 }
 
 struct Budget {
@@ -476,6 +534,7 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
     };
 
     let instance = Instance::new(request["instance"].clone());
+    capture_statistics();
     let mut solver = Solver::default();
     let building = Instant::now();
     READ_NANOS.store(started.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
@@ -527,16 +586,19 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
         let optimum = match outcome {
             OptimisationResult::Optimal(solution) => solution,
             OptimisationResult::Unsatisfiable => {
+                statistics(&solver, &brancher, &resolver);
                 status("unsat", "", budget.spent());
                 return;
             }
             // A solution was found but never proven optimal. Reporting it would
             // claim an optimum the solver did not establish.
             OptimisationResult::Satisfiable(_) | OptimisationResult::Stopped(_, _) => {
+                statistics(&solver, &brancher, &resolver);
                 status("timeout", "the optimum was not proven", budget.spent());
                 return;
             }
             OptimisationResult::Unknown => {
+                statistics(&solver, &brancher, &resolver);
                 status("timeout", "", budget.spent());
                 return;
             }
@@ -547,6 +609,7 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
         emit(record(model.render(&reference), Some(best)));
         emitted = 1;
         if emitted >= limit {
+            statistics(&solver, &brancher, &resolver);
             status("limit", "", budget.spent());
             return;
         }
@@ -564,15 +627,19 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
 
     loop {
         if emitted >= limit {
+            statistics(&solver, &brancher, &resolver);
             status("limit", "", budget.spent());
             return;
         }
         if budget.remaining() <= 0.0 {
+            statistics(&solver, &brancher, &resolver);
             status("timeout", "", budget.spent());
             return;
         }
         let mut termination = budget.condition();
-        let blocking;
+        // The result borrows the solver: decide how the search ended here, report it once the result is gone.
+        let ended: Option<&str>;
+        let mut blocking = None;
         {
             match solver.satisfy(&mut brancher, &mut termination, &mut resolver)
             {
@@ -581,30 +648,31 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
                     let objective = objective_var.map(|var| solution.get_integer_value(var));
                     emit(record(model.render(&solution), objective));
                     emitted += 1;
-                    blocking = model.blocking_clause(&solution);
+                    blocking = Some(model.blocking_clause(&solution));
+                    ended = None;
                 }
                 SatisfactionResult::Unsatisfiable(_, _, _) => {
                     // Exhausted: every remaining assignment repeats a declared
                     // output tuple already emitted.
-                    if emitted > 0 {
-                        status("complete", "", budget.spent());
-                    } else {
-                        status("unsat", "", budget.spent());
-                    }
-                    return;
+                    ended = Some(if emitted > 0 { "complete" } else { "unsat" });
                 }
                 SatisfactionResult::Unknown(_, _, _) => {
-                    status("timeout", "", budget.spent());
-                    return;
+                    ended = Some("timeout");
                 }
             }
         }
+        if let Some(kind) = ended {
+            statistics(&solver, &brancher, &resolver);
+            status(kind, "", budget.spent());
+            return;
+        }
         if emitted >= limit {
+            statistics(&solver, &brancher, &resolver);
             status("limit", "", budget.spent());
             return;
         }
         let tag = solver.new_constraint_tag();
-        solver.add_clause(blocking, tag);
+        solver.add_clause(blocking.expect("a satisfiable search gave a blocking clause"), tag);
     }
 }
 
