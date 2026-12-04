@@ -71,7 +71,7 @@ A theory atom `&diff { u - v } <= c` says that the integer variable `u` exceeds 
 | `0` | the zero node: `&diff { x - 0 } <= 5` is `x <= 5`, `&diff { 0 - x } <= -2` is `x >= 2`. `&diff { x } <= 5` is the same as `x - 0` |
 | comparison | `<=`, `>=`, `<`, `>`, `=`, `!=` |
 | constant `c` | an integer term, arithmetic allowed (`H - D`, `-D*2+1`); ASP variables in it must be bound in the body |
-| anything else | `x + y <= 3`, a product, a third variable or a variable on both sides: an error ("only constraints of form &diff {u - v} <= b are accepted") |
+| anything else | `x + y <= 3`, a product, a coefficient (`2*x - y`) or a third variable: an error ("only constraints of form &diff {u - v} <= b are accepted"), raised when the first solve starts; `x - x <= c` is accepted (it is `0 <= c`), and `1.5` is a syntax error |
 
 ```prolog
 &diff { start(T) - 0 } <= H - D :- task(T,D), deadline(H).   % T ends by the deadline
