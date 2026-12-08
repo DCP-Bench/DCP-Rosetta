@@ -26,10 +26,9 @@ def create_model(instance):
     # Every square holds a different number.
     m &= m.vector([x[name] for name in circle]).all_different()
 
-    def square(v):
-        # hermax 1.3.0 does not support IntVar * IntVar, so v * v is written as a step function
-        # with one step per value (v = 1 gives 1, v = t gives t * t, from the step at t on).
-        return v.piecewise(base_value=1, steps={t: t * t for t in range(2, 100)})
+    # square[name] is the square of the number in that square (`x * x` is not allowed between two
+    # variables, `m.product` gives an integer equal to it).
+    square = {name: m.product(x[name], x[name]) for name in circle}
 
     # Circle constraint, one per pair of adjacent squares: the sum of the squares of the two adjacent
     # numbers equals the sum of the squares of the two numbers opposite them. The five equations are
@@ -37,7 +36,7 @@ def create_model(instance):
     for p in range(5):
         a, b = circle[p], circle[(p + 1) % 10]
         c, d = circle[(p + 5) % 10], circle[(p + 6) % 10]
-        m &= (square(x[a]) + square(x[b]) == square(x[c]) + square(x[d]))
+        m &= (square[a] + square[b] == square[c] + square[d])
 
     # Satisfaction problem: no objective.
     return m, {name: x[name] for name in circle}
