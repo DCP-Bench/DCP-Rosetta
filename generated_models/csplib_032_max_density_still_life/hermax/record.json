@@ -3,10 +3,10 @@
     "agent": "claude-code (claude-sonnet-5-5)",
     "attempt_id": "attempt-001",
     "contracts": {
-      "solvers/CONTRACT.md": "a60f2fbf130c99bd1457f4df5ad55d36e81140c6e9ae5bbb652bb008a71b3d78",
-      "solvers/hermax/python/CONTRACT.md": "fed09bb0ca444a240c8e24525e278d1af704835c7277eea69b64296c279a5c25"
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/hermax/python/CONTRACT.md": "c023cbe0b524d6dfbed2229af4b23c1aff6cba2f5db97a3768f441b86649e939"
     },
-    "created_at": 1793870417.4084866,
+    "created_at": 1796738841.364663,
     "problem_id": "csplib_032_max_density_still_life",
     "profile": {
       "compilation_timeout": 120,
@@ -18,32 +18,32 @@
       "solution_limit": 2,
       "tolerate_inconclusive": true
     },
-    "readiness_hash": "2fbd89d9f51391c876544651fa1c7629781b4aca64b19a523f482d8b8ff766d5",
-    "run_id": "objective-values-hermax",
+    "readiness_hash": "17a1725f9094211967b53ce8bf7b0b09197f6292ceeebd94329936b1527662c6",
+    "run_id": "hermax-136",
     "schema": 3,
-    "skill_bundle_hash": "81f938606fb80252786cd9474edee0da0c687c8e5fcf6a7b0378d4c705cb2586",
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
     "skill_source": "skills/model-generator",
     "skill_version": {
-      "commit": "b47b1adb1f3082d11714d2adadc532d694d8e244",
+      "commit": "02ae47c412a9c4b0096a018a64d5b2c3582c7f5c",
       "modified": false,
       "path": "skills/model-generator"
     },
     "skills": [
       {
-        "bundle_hash": "81f938606fb80252786cd9474edee0da0c687c8e5fcf6a7b0378d4c705cb2586",
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
         "source": "skills/model-generator",
         "version": {
-          "commit": "b47b1adb1f3082d11714d2adadc532d694d8e244",
+          "commit": "02ae47c412a9c4b0096a018a64d5b2c3582c7f5c",
           "modified": false,
           "path": "skills/model-generator"
         }
       },
       {
-        "bundle_hash": "d2c2a44cd2729e8d6e01d46add363f1f759c4f47543736a3632f2b4cb8340dc8",
+        "bundle_hash": "58f68d33fd93d11d616e9b2eb5c00e438504fdb96252556864818bea63753205",
         "source": "solvers/hermax/skills/dcp-hermax",
         "version": {
-          "commit": "b47b1adb1f3082d11714d2adadc532d694d8e244",
-          "modified": false,
+          "commit": "02ae47c412a9c4b0096a018a64d5b2c3582c7f5c",
+          "modified": true,
           "path": "solvers/hermax/skills/dcp-hermax"
         }
       }
@@ -55,33 +55,41 @@
     "engine": {
       "cpu_limit": "quota",
       "name": "docker",
-      "version": "Docker version 29.9.2, build a82e528901"
+      "version": "podman version 3.4.4"
     },
     "evaluator_version": 1,
     "image": {
-      "id": "sha256:7e23a6bcee04721a902a46de2372b6aaa2848497763f4b45b30a6fb7894bc1cd",
-      "recipe": "sha256:5f740f099b06ee1f08ae687e67343a80c954f68ba79256301e83aaea81972af2",
+      "id": "sha256:db2a3f82d635f2b32aae03eec3bbbf1587be675b49fb2f4ac9322e6fef60d616",
+      "recipe": "sha256:93d7540365bcba6dad141f531872e742558c030a38644b099b4a80d714835787",
       "tag": "dcp-eval/hermax:v1"
     },
     "instances": [
       {
         "accepted": true,
-        "checking_seconds": 0.01595958200050518,
-        "execution_wall_seconds": 0.46325696899930335,
+        "checking_seconds": 0.015377364004962146,
+        "execution_wall_seconds": 0.909501916001318,
         "first_solution": {
           "grid": [
             [
               true,
               true,
               false,
-              false,
               true,
-              true
+              true,
+              false
             ],
             [
               true,
               false,
               true,
+              true,
+              false,
+              true
+            ],
+            [
+              false,
+              false,
+              false,
               false,
               false,
               true
@@ -95,27 +103,19 @@
               false
             ],
             [
+              true,
               false,
-              false,
-              false,
+              true,
               false,
               true,
               true
             ],
             [
-              false,
               true,
               true,
               false,
               false,
-              true
-            ],
-            [
               false,
-              true,
-              false,
-              true,
-              true,
               false
             ]
           ]
@@ -129,13 +129,13 @@
           "grid"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 0.7269039599996177,
+        "reference_setup_seconds": 0.8313432039867621,
         "runner_status": {
-          "build_seconds": 0.019273746000180836,
+          "build_seconds": 0.02077872198424302,
           "detail": "",
-          "main_seconds": 0.08187768199968559,
-          "read_seconds": 6.619599935220322e-05,
-          "solve_seconds": 0.08180925400029082,
+          "main_seconds": 0.08914068201556802,
+          "read_seconds": 0.00011173301027156413,
+          "solve_seconds": 0.08902634898549877,
           "status": "limit",
           "type": "status"
         },
@@ -145,25 +145,43 @@
       },
       {
         "accepted": true,
-        "checking_seconds": 0.023752080000122078,
-        "execution_wall_seconds": 0.5626460789999328,
+        "checking_seconds": 0.024077163019683212,
+        "execution_wall_seconds": 1.0478793539805338,
         "first_solution": {
           "grid": [
             [
               true,
-              true,
               false,
               true,
               true,
+              false,
+              true,
+              true
+            ],
+            [
+              true,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false
+            ],
+            [
+              false,
+              false,
+              false,
+              true,
+              false,
               false,
               true
             ],
             [
-              false,
+              true,
+              true,
               true,
               false,
               true,
-              false,
               true,
               true
             ],
@@ -177,21 +195,12 @@
               false
             ],
             [
-              true,
-              true,
-              true,
-              false,
-              true,
-              true,
-              true
-            ],
-            [
-              false,
-              false,
               false,
               true,
               false,
+              true,
               false,
+              true,
               true
             ],
             [
@@ -199,17 +208,8 @@
               true,
               false,
               true,
-              false,
-              true,
-              false
-            ],
-            [
               true,
               false,
-              true,
-              true,
-              false,
-              true,
               true
             ]
           ]
@@ -223,13 +223,13 @@
           "grid"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 1.0409655390003536,
+        "reference_setup_seconds": 1.2070080310222693,
         "runner_status": {
-          "build_seconds": 0.02674104899961094,
+          "build_seconds": 0.031270323001081124,
           "detail": "",
-          "main_seconds": 0.10214950099998532,
-          "read_seconds": 6.088500049372669e-05,
-          "solve_seconds": 0.10208670100018935,
+          "main_seconds": 0.10859920099028386,
+          "read_seconds": 9.657899499870837e-05,
+          "solve_seconds": 0.10850026900880039,
           "status": "limit",
           "type": "status"
         },
@@ -239,8 +239,8 @@
       },
       {
         "accepted": true,
-        "checking_seconds": 0.01743716700002551,
-        "execution_wall_seconds": 0.6139759719999347,
+        "checking_seconds": 0.034359062992734835,
+        "execution_wall_seconds": 1.0280911049921997,
         "first_solution": {
           "grid": [
             [
@@ -334,13 +334,13 @@
           "grid"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 11.22583615900021,
+        "reference_setup_seconds": 12.271962080005324,
         "runner_status": {
-          "build_seconds": 0.03526470299948414,
+          "build_seconds": 0.03614526698947884,
           "detail": "",
-          "main_seconds": 0.20199530700028845,
-          "read_seconds": 6.304399994405685e-05,
-          "solve_seconds": 0.2019274949998362,
+          "main_seconds": 0.32114519100287,
+          "read_seconds": 9.880101424641907e-05,
+          "solve_seconds": 0.3210406969883479,
           "status": "complete",
           "type": "status"
         },
@@ -361,12 +361,12 @@
     "model_hash": "b8ecc8f90cf269015f3ec79afa192942da415339253565e2a39844c34b09c02d",
     "problem_id": "csplib_032_max_density_still_life",
     "reason": "accepted",
-    "reference_hash": "6d54a6899008b3471854afbd4297abdb2221a8109d978a7c05b9f45d92c2dbc7",
+    "reference_hash": "5ccfd8b10ede471a2075f2387170e679c6a12115cc5158f692f7b95b8c22999f",
     "reference_runtime": {
       "cpmpy": "1.0.0",
       "numpy": "2.5.4",
       "ortools": "9.15.6755",
-      "python": "3.14.8"
+      "python": "3.12.16"
     },
     "requested": {
       "instance_count": 99,
@@ -377,7 +377,7 @@
     "skipped_instances": [],
     "solutions_checked": 5,
     "solver_id": "hermax",
-    "total_wall_seconds": 14.7612966279994,
+    "total_wall_seconds": 17.766741940984502,
     "unperformed_instances": []
   },
   "generated_by": {
