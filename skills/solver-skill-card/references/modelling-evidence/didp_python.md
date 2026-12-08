@@ -18,3 +18,6 @@ The toy-test programs of two rounds (18/18 each, `generation/runs/didp-setup-202
 
 ## Verification
 `card_forms.py` (scratchpad, run with `docker run --rm --network none --entrypoint python dcp-eval/didp_python:v1`): one graph-colouring model with every API form of the card combined (element/set/resource vars, set and bool tables, `t[e, j]`, state function, local-variable `filter`/`sum`, `if_then_else`, `abs`/`dp.min`/`//`/`%`, ordered colours `opened >= c` and `last <= v`, a forced transition, state constraint, dual bound, `t.apply` replay): `colours 3 True` on a graph containing a triangle (chromatic number 3). The card's example prints `22 [False, True, True]`.
+
+## Update: spanning-tree bound
+Dual bound bullet now names `dp.minimum_spanning_tree(unvisited.add(loc).add(0), dist)` (returns an `IntExpr`). Evidence: in the didp-pilot-20261208 campaign a TSP model with only the cheapest-incoming-arc bound timed out (180 s) on a 30-city instance and solved in 0.5 s with this bound added; on 18 random cities 1.86 s → 0.03 s, and 30 cities in 7.6 s (scratchpad lessons.py, in `dcp-eval/didp_python:v1`).

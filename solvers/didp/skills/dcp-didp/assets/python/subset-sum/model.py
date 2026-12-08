@@ -24,6 +24,10 @@ model.add_transition(dp.Transition(
 model.add_transition(dp.Transition(name="leave", preconditions=[i < n], effects=[(i, i + 1)]))
 # Done once every number is decided and the sum is exact.
 model.add_base_case([i == n, total == target])
+# Prune dead ends: a state that cannot reach the target any more, even by taking every
+# number still undecided, is rejected (with no objective, nothing else prunes).
+rest = model.add_int_table([sum(numbers[k:]) for k in range(n + 1)])
+model.add_state_constr(total + rest[i] >= target)
 
 solution = dp.CABS(model, quiet=True).search()
 if solution.is_infeasible:

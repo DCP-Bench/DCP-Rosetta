@@ -29,7 +29,7 @@ print(solution.cost, [t.name == "pack" for t in solution.transitions])
 
 ## Efficient modelling
 First write a correct model. Then make it fast for DIDP (CABS, complete anytime beam search):
-- **Dual bound:** `add_dual_bound(t_min[unvisited])`, remaining value, remaining work; CABS prunes on g + bound, so `0` proves optimality slowly.
+- **Dual bound:** `add_dual_bound(dp.minimum_spanning_tree(unvisited.add(loc).add(0), dist))`, remaining value, remaining work; CABS prunes on g + bound, so `0` proves optimality slowly.
 - **Small state:** derive time or load from a set with `add_int_state_fun(p[done])` instead of extra variables; duplicate states merge.
 - **Dominance:** `add_int_resource_var(less_is_better=...)` for capacity left or a time where one side is never worse.
 - **Progress:** each transition shrinks a set or advances an element index, so every solution has the same depth (CABS layers by depth).

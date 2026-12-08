@@ -32,4 +32,11 @@ Verified by running:
 - `validate_solution` returns the recomputed cost and raises `didppy.ValidationError` ("The final state ... does not satisfy any base case");
 - `CABS`, `CBFS`, `DFBB`, `ACPS`, `APPS`, `DBDFS`, `CAASDy`, `BreadthFirstSearch`, `ForwardRecursion`, `DDLNS`, `Labeling` solve the same maximisation to the same optimum; `LNBS` requires `time_limit`;
 - `search_next()` returns improving solutions with `is_optimal` false until the last, `terminated` true;
-- a model without applicable transitions gives `cost None`, `is_infeasible True`.
+- a model without applicable transitions gives `cost None`, `is_infeasible True`;
+- a satisfaction model (default costs, no dual bound) reports its first solution with `cost 0`, `is_optimal True`;
+- `dp.minimum_spanning_tree(unvisited.add(loc).add(0), dist)` as a second TSP dual bound: 18 random cities proven in 0.03 s instead of 1.86 s, 30 cities in 7.6 s (the 30-city case does not finish in 25 s without it);
+- `dp.fractional_knapsack` returns a `FloatExpr`; `add_dual_bound` of it in an integer model raises `RuntimeError ... continuous cost expression`; `math.ceil`/`math.floor`/`round` of it give an `IntExpr` that is accepted;
+- `%` and `//` truncate towards zero (`-7 % 3` gives -1, `-7 // 2` gives -3); an integer state expression `2**31 - 1 + 1` evaluates to -2147483648;
+- set operations take element expressions (`s.contains(e + 1)`, `s.add(e * 2)`).
+
+Lessons from a modelling campaign on ten benchmark problems (accepted models): a remaining amount that must reach exactly 0 modelled as a resource variable gave no solution (fixed with a plain integer variable); a bin-packing satisfaction model only finished once state constraints pruned states whose remaining weight exceeded the remaining room.

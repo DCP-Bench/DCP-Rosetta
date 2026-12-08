@@ -40,6 +40,9 @@ model.add_base_case([unvisited.is_empty(), location == 0])
 # at least at its cheapest incoming distance.
 min_in = model.add_int_table([min(distance[a][b] for a in range(n) if a != b) for b in range(n)])
 model.add_dual_bound(min_in[unvisited] + (location != 0).if_then_else(min_in[0], 0))
+# A tighter lower bound: the rest of the tour connects the current city, the unvisited cities
+# and city 0, so it costs at least a minimum spanning tree over them. The tightest bound applies.
+model.add_dual_bound(dp.minimum_spanning_tree(unvisited.add(location).add(0), dist))
 
 solution = dp.CABS(model, quiet=True).search()
 if solution.is_optimal:

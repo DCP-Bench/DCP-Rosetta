@@ -49,10 +49,10 @@ API reference: [didppy API](https://didppy.readthedocs.io/en/stable/api-referenc
 | integer / float variable | `model.add_int_var(target=0)`, `model.add_float_var(target=0.0)` |
 | resource variable | `model.add_int_resource_var(target=c, less_is_better=False)`; also element, float, set |
 | table of constants | `model.add_int_table(list)` (1-3-D nested list, or `dict` with `default=`); `add_bool_table`, `add_float_table`, `add_element_table`, `add_set_table(lists, object_type=obj)` |
-| table lookup | `t[e]`, `t[e, j]` (a tuple, never `t[e][j]`); index with element variables/expressions and ints |
+| table lookup | `t[e]`, `t[e, j]` (a tuple, never `t[e][j]`); index with element variables/expressions and ints; an index can reach `n` as an end marker only if the table has `n + 1` entries |
 | sum / max / min of a table over a set | `t[s]`, `t[e, s]`; `t.max(s)`, `t.min(s)` |
 | set constant | `model.create_set_const(object_type=obj, value=[...])` |
-| set operations | `s.add(j)`, `s.remove(j)`, `s.contains(j)`, `s.is_empty()`, `s.len()`, `s.complement()`, `s \| t`, `s & t`, `s - t`, `s.issubset(t)` |
+| set operations (`j` an int or an element expression, e.g. `row + c`) | `s.add(j)`, `s.remove(j)`, `s.contains(j)`, `s.is_empty()`, `s.len()`, `s.complement()`, `s \| t`, `s & t`, `s - t`, `s.issubset(t)` |
 | reduce over a set with an expression | `x = model.add_local_var()`; `s.sum(x, f(x))`, `s.max(x, ..)`, `s.filter(x, cond)`, `s.any(x, cond)`, `s.all(x, cond)` |
 | conditions | `==`, `!=`, `<`, `<=`, ... between integer expressions and ints, or element expressions and ints; combine with `&`, `\|`, `~` |
 | if-then-else | `cond.if_then_else(a, b)` |
@@ -65,7 +65,7 @@ API reference: [didppy API](https://didppy.readthedocs.io/en/stable/api-referenc
 | state constraint | `model.add_state_constr(cond)` |
 | dual bound | `model.add_dual_bound(expr)` (repeatable; the tightest applies) |
 | transition dominance | `model.add_transition_dominance(id_a, id_b, conditions=[...])` |
-| bounds from relaxations | `dp.minimum_spanning_tree(set, cost_table)`, `dp.fractional_knapsack(set, capacity, values, weights)` (float) |
+| bounds from relaxations | `dp.minimum_spanning_tree(set, cost_table)` (an int expression: routing, `unvisited.add(loc).add(0)`); `dp.fractional_knapsack(set, capacity, values, weights)` is a float expression: in an integer model bound with `math.ceil(...)` when maximising, `math.floor(...)` when minimising |
 
 Element and integer expressions do not mix: `int_var + elem_var` raises `TypeError`, and
 `elem_var == int_var` is plain Python object equality (`False`), not a condition. Bridge
@@ -167,7 +167,9 @@ re-solve each part from a changed target state ([SKILL.md](../SKILL.md#all-solut
 | `PanicException: insert at index 7 exceeds fixbitset size 4` | set element outside the object type | check the index range; size the object type from the data |
 | Element value `18446744073709551614` | `e - k` below 0 wraps (unsigned) | guard with a precondition, or use an integer variable |
 | Wrong optimum with `dp.max` costs | `f_operator` left at `Plus` | `dp.CABS(model, f_operator=dp.FOperator.Max)` |
-| Negative or wrong cost on big data | 32-bit integer cost overflow | keep sums within ±2·10⁹ |
+| Negative or wrong cost on big data | 32-bit integer overflow, in costs and integer state variables (`2**31 - 1 + 1` is `-2147483648`) | keep values within ±2·10⁹ |
+| A divisibility or parity test fails on negative values | `%` and `//` truncate towards zero: `-7 % 3` is `-1` | test `x % k == 0` (true for negatives too), or keep values non-negative |
+| `RuntimeError: ... Could not add a dual bound with a continuous cost expression` | a float bound (e.g. `dp.fractional_knapsack`) in an integer model | `math.ceil(bound)` when maximising, `math.floor(bound)` when minimising |
 | `OverflowError: out of range integral type conversion attempted` | an integer variable target beyond 32 bits | same |
 | Variable unchanged after a transition | no effect listed for it (effects keep everything else) | add the effect |
 | Search slow | dual bound missing or `0` | add a bound: cheapest remaining costs, `table[set]`, `t.min(s)` |

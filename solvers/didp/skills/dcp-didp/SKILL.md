@@ -74,19 +74,29 @@ Rules that hold in every binding:
   different depths, CABS also needs `keep_all_layers=True`.
 - **The dual bound must be valid.** A bound that overestimates the remaining cost of a
   minimisation (or underestimates the remaining value of a maximisation) can prune the
-  optimum, and the solver still claims optimality. `0` is valid for any non-negative minimisation; give tighter ones
-  (cheapest remaining arcs, remaining value) for speed. Several dual bounds may be added;
+  optimum, and the solver still claims optimality. `0` is valid for any non-negative
+  minimisation, but the bound decides how fast optimality is proven: give the tightest valid
+  one you can (cheapest remaining arcs, remaining value, remaining work). Relaxations make
+  strong bounds: a minimum spanning tree over the cities still to connect (routing; often
+  orders of magnitude faster than cheapest arcs alone), a fractional knapsack (packing). Several dual bounds may be added;
   the tightest one is used. The bound is on the value of the *rest* of the path, combined
   with the path so far by the cost operator: with `max` costs it bounds the largest cost
   still to come (e.g. the remaining work on the busiest machine, for a makespan).
 - **Resource variables are a promise**: `less_is_better=True` means a state with a smaller
-  value and otherwise the same is never worse. A false promise loses solutions.
+  value and otherwise the same is never worse. A false promise loses solutions. An amount
+  that must end at an exact value (a remaining sum that must reach exactly 0) is not a
+  resource: there a smaller value can be worse.
 - **Indices are 0-based.** Element values are non-negative (unsigned): `e - 1` on `0` wraps
   around, it does not become `-1`. An element variable may hold any non-negative value
   (`i == n` as an end marker is fine); only *using* it as a table index or set element
   beyond the object count fails, so guard such lookups with a precondition.
+- **Integers are signed 32-bit**, in state variables as in costs, and wrap around silently.
+  `%` and `//` truncate towards zero (`-7 % 3` is `-1`, `-7 // 2` is `-3`), unlike Python.
 - **Satisfaction problems** keep the default transition cost (the path cost stays 0); then
-  every path to a base case is optimal and the first one found is returned.
+  every path to a base case is optimal, the first one found is returned and reported as
+  optimal. With no objective there is no bound to prune with, so prune with **state
+  constraints** that reject states which can no longer reach a base case (the weight left
+  exceeds the room left, the slack is used up), and order interchangeable choices.
 
 **Readable models.** Write for a student reading the model for the first time, in the
 words of the problem statement, not of the API:
@@ -143,6 +153,8 @@ solutions, solve once for the optimum `V`, then keep only parts whose optimum is
 | Optimum missed, still reported optimal | invalid dual bound or resource-variable preference | check the bound's direction; drop the bound or the resource flag to test |
 | Search never ends / runs out of memory | state graph with cycles or huge state; weak dual bound | make every transition progress; derive values with state functions instead of storing them; add a tighter dual bound |
 | Very large or negative cost | 32-bit integer overflow | rescale only if the problem allows it; otherwise use a float cost model |
+| No solution found, though one exists, with a resource variable | the variable must reach an exact value, so a smaller value is not always better | make it a plain integer variable |
+| Satisfaction model times out | nothing prunes dead-end states | state constraints on what can still be reached; a stage order that fixes choices early; symmetry breaking |
 | Model "infeasible" although a solution exists | base case never reachable: a precondition too strong, or a base case condition on a value the transitions never reach | evaluate the base case, preconditions and state constraints on a hand-built state ([interface file](interfaces/python.md#debugging)) |
 
 ## Further reading
