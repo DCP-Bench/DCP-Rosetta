@@ -1,0 +1,22 @@
+{"skill_name": "dcp-didp", "evals": [
+  {"id": 1, "prompt": "Solve this 0/1 knapsack (values, weights, capacity in a JSON file) with DIDP from Python using didppy.", "expected_skill": "dcp-didp",
+   "expected_output": "A didppy model that prints a proven-optimal selection", "assertions": ["Reads interfaces/python.md", "Uses dp.Model(maximize=True)", "Adds an upper dual bound", "Checks solution.is_optimal"]},
+  {"id": 2, "prompt": "Write a didppy model for the travelling salesperson problem and print the tour.", "expected_skill": "dcp-didp",
+   "expected_output": "A DP over (unvisited set, current city) with a lower dual bound, tour decoded from transitions", "assertions": ["Uses a set variable and an element variable", "Names transitions with the city", "Decodes the tour from solution.transitions"]},
+  {"id": 3, "prompt": "Use DIDP in Python to schedule jobs on one machine minimising total weighted tardiness; print start times.", "expected_skill": "dcp-didp",
+   "expected_output": "A DP over the set of scheduled jobs; start times rebuilt from the order", "assertions": ["Uses a state function or table sum for the current time", "Uses dp.max inside the cost", "Rebuilds start times from the transition order"]},
+  {"id": 4, "prompt": "Minimise the maximum number of open stacks with didppy.", "expected_skill": "dcp-didp",
+   "expected_output": "dp.max costs solved with FOperator.Max", "assertions": ["Uses dp.max(x, dp.IntExpr.state_cost())", "Passes f_operator=dp.FOperator.Max to the solver"]},
+  {"id": 5, "prompt": "With didppy, find any subset of these numbers that sums to 15, or report that none exists.", "expected_skill": "dcp-didp",
+   "expected_output": "A satisfaction DP with default transition costs; infeasibility read from is_infeasible", "assertions": ["Keeps the default cost", "Checks solution.is_infeasible"]},
+  {"id": 6, "prompt": "I want to model graph colouring as a dynamic program and solve it with DIDP.", "expected_skill": "dcp-didp",
+   "expected_output": "Routes to the Python interface and writes a DyPDL model", "assertions": ["Reads interfaces/python.md through the interface table"]},
+  {"id": 7, "prompt": "My didppy model raises 'Condition cannot be converted to bool'. Why?", "expected_skill": "dcp-didp",
+   "expected_output": "Explains Python and/or/if/max on conditions and gives &, |, ~, if_then_else, dp.max", "assertions": ["Points to the Common issues row"]},
+  {"id": 8, "prompt": "Write a MiniZinc model for n-queens.", "expected_skill": null,
+   "expected_output": "The skill is not used", "assertions": ["dcp-didp is not loaded"]},
+  {"id": 9, "prompt": "Solve this knapsack with OR-Tools CP-SAT in Python.", "expected_skill": null,
+   "expected_output": "The skill is not used", "assertions": ["dcp-didp is not loaded"]},
+  {"id": 10, "prompt": "Explain the textbook Bellman equation for shortest paths, no code.", "expected_skill": null,
+   "expected_output": "The skill is not used", "assertions": ["dcp-didp is not loaded"]}
+]}

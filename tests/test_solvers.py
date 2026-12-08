@@ -30,7 +30,8 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "eclipse_clp": "model_eclipse.ecl",
           "maxicp_java": "model_maxicp_java.java",
           "hexaly_python": "model_hexaly.py",
-          "jacop_java": "model_jacop_java.java"}
+          "jacop_java": "model_jacop_java.java",
+          "didp_python": "model_didp.py"}
 
 # Integrations whose metadata says they cannot optimize. The pilot cases that
 # need an objective are not run for these, and they carry no MAXIMIZATION_SWAPS
@@ -38,6 +39,13 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
 def satisfaction_only(solver):
     path = integration_folder(solver, ROOT) / "metadata.json"
     return json.loads(path.read_text(encoding="utf-8")).get("optimization", True) is False
+
+
+# An integration that finds one solution per run (DIDP) is evaluated with solution_limit 1:
+# the evaluator refuses a higher limit for it as unsupported_capability.
+def enumerates(solver):
+    path = integration_folder(solver, ROOT) / "metadata.json"
+    return json.loads(path.read_text(encoding="utf-8"))["enumeration"] is True
 
 
 # A licensed solver's pilot runs only where its licence is configured on this machine (CI has none).
@@ -82,7 +90,8 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "paramita_python": ("minimize", "maximize"),
                       "scip_python": ("minimize", "maximize"),
                       "idp_z3": ("minimize", "maximize"),
-                      "hexaly_python": ("minimize", "maximize")}
+                      "hexaly_python": ("minimize", "maximize"),
+                      "didp_python": ("dp.Model(maximize=False)", "dp.Model(maximize=True)")}
 
 # n-queens, with the board size left as a placeholder so the same model can be
 # written either instance-agnostically or with the embedded example baked in.
@@ -314,7 +323,8 @@ class ContainerTests(unittest.TestCase):
                 model = Path(temp) / ("model" + original.suffix)
                 model.write_text(original.read_text().replace(*replacements[solver]))
                 source = SOURCE.replace("optimize = False", "optimize = True").replace("minimize", "maximize")
-                result = evaluate(model, "tiny", solver, reference_source=source, solution_limit=2)
+                result = evaluate(model, "tiny", solver, reference_source=source,
+                                  solution_limit=2 if enumerates(solver) else 1)
                 self.assertTrue(result["accepted"], result)
                 self.assertEqual(result["solutions_checked"], 1)
 
@@ -341,9 +351,9 @@ class ContainerTests(unittest.TestCase):
                     source = SOURCE.replace("optimize = False", f"optimize = {optimize}")
                     result = evaluate(ROOT / "tests/fixtures" / filename, "tiny", solver,
                                       reference_source=source, instances=[{"n": 3, "optimize": optimize}],
-                                      instance_count=2, solution_limit=5)
+                                      instance_count=2, solution_limit=5 if enumerates(solver) else 1)
                     self.assertTrue(result["accepted"], json.dumps(result, indent=2))
-                    self.assertEqual(result["solutions_checked"], 7)
+                    self.assertEqual(result["solutions_checked"], 7 if enumerates(solver) else 2)
 
     def test_compilation_error(self):
         with tempfile.TemporaryDirectory() as temp:
