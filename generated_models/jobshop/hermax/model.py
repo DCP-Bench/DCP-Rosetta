@@ -17,9 +17,27 @@ def create_model(instance):
     # jobs_data[j][t] = [machine, duration]: task t of job j runs on that machine for that long
     jobs_data = instance["jobs_data"]
 
-    # Horizon: running every task one after another is a feasible schedule, so no task
-    # needs to start after the total of all durations. It bounds every start time and the makespan.
-    horizon = sum(duration for job in jobs_data for _, duration in job)
+    # Bound the horizon by constructing a feasible schedule. At each step,
+    # schedule the ready operation with the earliest possible start.
+    job_free = [0] * len(jobs_data)
+    machine_free = {}
+    next_task = [0] * len(jobs_data)
+    for _ in range(sum(map(len, jobs_data))):
+        earliest, j, machine, duration = min(
+            (max(job_free[j], machine_free.get(machine, 0)), j, machine, duration)
+            for j, job in enumerate(jobs_data) if next_task[j] < len(job)
+            for machine, duration in [job[next_task[j]]]
+        )
+        job_free[j] = machine_free[machine] = earliest + duration
+        next_task[j] += 1
+    horizon = max(job_free, default=0)
+
+    # Every job's chain and every machine's workload must fit within the makespan.
+    load = {}
+    for job in jobs_data:
+        for machine, duration in job:
+            load[machine] = load.get(machine, 0) + duration
+    lower = max([sum(d for _, d in job) for job in jobs_data] + list(load.values()), default=0)
 
     m = Model()
 
@@ -31,8 +49,8 @@ def create_model(instance):
              for j, job in enumerate(jobs_data)]
 
     # makespan is the time at which the last task finishes (the declared output); it is at
-    # least the total duration of the longest job
-    makespan = m.int("makespan", max(sum(d for _, d in job) for job in jobs_data), horizon)
+    # least the job and machine workload bound
+    makespan = m.int("makespan", lower, horizon)
 
     # A task starts only after the previous task of its job has finished.
     for j, job in enumerate(jobs_data):

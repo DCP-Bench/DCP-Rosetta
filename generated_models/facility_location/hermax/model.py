@@ -75,6 +75,18 @@ def create_model(instance):
                     # a dearer warehouse k serves region j only when the cheaper open warehouse i is full
                     m &= ((ships[k][j] == 0) | ~open_warehouse[i] | full[i])
 
+    # If swapping one unit between two routes strictly lowers the cost,
+    # those routes cannot both carry shipments in an optimal plan.
+    # The swap preserves each warehouse's total and each region's delivery.
+    for i in range(n_warehouses):
+        for k in range(i):
+            for j in range(n_regions):
+                for l in range(n_regions):
+                    current = shipping_costs[i][j] + shipping_costs[k][l]
+                    swapped = shipping_costs[i][l] + shipping_costs[k][j]
+                    if current > swapped:
+                        m &= ((ships[i][j] == 0) | (ships[k][l] == 0))
+
     # total_cost is the declared total: the fixed costs of the opened warehouses plus the
     # shipping costs of all units. It is the linear expression itself, not an extra variable.
     total_cost = (sum_expr(fixed_costs[i] * open_warehouse[i] for i in range(n_warehouses))
@@ -82,7 +94,16 @@ def create_model(instance):
                              for i in range(n_warehouses) for j in range(n_regions)))
 
     # Minimise the total cost.
-    m.obj += total_cost
+    # Exact deliveries make the cheapest shipping rate per region a constant offset.
+    cheapest = [min(shipping_costs[i][j] for i in range(n_warehouses))
+                for j in range(n_regions)]
+    offset = sum(rate * demand for rate, demand in zip(cheapest, demands))
+    m.obj += (
+        offset
+        + sum_expr(fixed_costs[i] * open_warehouse[i] for i in range(n_warehouses))
+        + sum_expr((shipping_costs[i][j] - cheapest[j]) * ships[i][j]
+                   for i in range(n_warehouses) for j in range(n_regions))
+    )
 
     # The objective in the problem's terms: the total cost, the cost minimised above.
     return m, {"open_warehouse": open_warehouse, "ships": ships, "total_cost": total_cost}, total_cost

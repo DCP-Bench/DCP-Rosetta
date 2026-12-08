@@ -23,8 +23,8 @@ def create_model(instance):
     m = Model()
 
     # shipped[i][j][p] is the number of units of product p sent from origin i to destination j.
-    # Its upper bound is the smaller of the origin's supply of p and the lane limit.
-    shipped = [[[m.int(f"shipped_{i}_{j}_{p}", 0, min(supply[i][p], limit[i][j]))
+    # Its upper bound is the minimum of the supply, lane limit, and destination demand.
+    shipped = [[[m.int(f"shipped_{i}_{j}_{p}", 0, min(supply[i][p], limit[i][j], demand[j][p]))
                  for p in range(n_products)]
                 for j in range(n_destinations)]
                for i in range(n_origins)]
