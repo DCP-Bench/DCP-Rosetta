@@ -1,7 +1,8 @@
 # Sources for `didp`
 
-Existing skills: none found (GitHub code search for `SKILL.md` mentioning didppy, and the
-solver's repository: no `skills/`, `.agents/skills/` or `.claude/skills/` folder).
+Existing skills: none found (GitHub code search for `SKILL.md` mentioning didppy; the skills.sh
+registry, `npx skills find didp` / `didppy` / `dynamic programming`; the solver's repository: no
+`skills/`, `.agents/skills/` or `.claude/skills/` folder).
 
 ## Shared
 
@@ -37,6 +38,11 @@ Verified by running:
 - `dp.minimum_spanning_tree(unvisited.add(loc).add(0), dist)` as a second TSP dual bound: 18 random cities proven in 0.03 s instead of 1.86 s, 30 cities in 7.6 s (the 30-city case does not finish in 25 s without it);
 - `dp.fractional_knapsack` returns a `FloatExpr`; `add_dual_bound` of it in an integer model raises `RuntimeError ... continuous cost expression`; `math.ceil`/`math.floor`/`round` of it give an `IntExpr` that is accepted;
 - `%` and `//` truncate towards zero (`-7 % 3` gives -1, `-7 // 2` gives -3); an integer state expression `2**31 - 1 + 1` evaluates to -2147483648;
-- set operations take element expressions (`s.contains(e + 1)`, `s.add(e * 2)`).
+- set operations take element expressions (`s.contains(e + 1)`, `s.add(e * 2)`);
+- preconditions are evaluated in list order with short-circuit: `[i < 2, t[i] > 0]` is safe at `i == 2`, `[t[i] > 0, i < 2]` panics; a lookup in the cost or an effect guarded by a precondition is safe, unguarded it panics;
+- `dp.fractional_knapsack` accepts int lists, int tables and an int resource variable as capacity (24.0 on the docstring data);
+- a target state violating a state constraint makes CABS report `is_infeasible`;
+- a maximisation with base-case costs 10 and 0: a dual bound including the base cost (11) gives the optimum 11; one leaving it out (3) gives 3, reported optimal;
+- `assets/python/all-solutions` and `assets/python/flow-shop` checked against brute force (3 subsets, 2 with fewest numbers; makespan 22).
 
 Lessons from a modelling campaign on ten benchmark problems (accepted models): a remaining amount that must reach exactly 0 modelled as a resource variable gave no solution (fixed with a plain integer variable); a bin-packing satisfaction model only finished once state constraints pruned states whose remaining weight exceeded the remaining room.

@@ -81,7 +81,9 @@ Rules that hold in every binding:
   orders of magnitude faster than cheapest arcs alone), a fractional knapsack (packing). Several dual bounds may be added;
   the tightest one is used. The bound is on the value of the *rest* of the path, combined
   with the path so far by the cost operator: with `max` costs it bounds the largest cost
-  still to come (e.g. the remaining work on the busiest machine, for a makespan).
+  still to come (e.g. the remaining work on the busiest machine, for a makespan). It bounds
+  everything still to come *including the base-case cost*: a maximisation bound that leaves
+  out a positive base-case cost is too low, and the solver then claims a wrong optimum.
 - **Resource variables are a promise**: `less_is_better=True` means a state with a smaller
   value and otherwise the same is never worse. A false promise loses solutions. An amount
   that must end at an exact value (a remaining sum that must reach exactly 0) is not a
@@ -90,6 +92,10 @@ Rules that hold in every binding:
   around, it does not become `-1`. An element variable may hold any non-negative value
   (`i == n` as an end marker is fine); only *using* it as a table index or set element
   beyond the object count fails, so guard such lookups with a precondition.
+- **Scheduling: start each operation as early as possible.** For a regular objective
+  (makespan, total or weighted completion time, tardiness) some schedule in which every
+  operation starts as early as its predecessors and its machine allow is optimal, so the DP
+  only chooses the *order*; keep one time variable per machine and per job.
 - **Integers are signed 32-bit**, in state variables as in costs, and wrap around silently.
   `%` and `//` truncate towards zero (`-7 % 3` is `-1`, `-7 // 2` is `-3`), unlike Python.
 - **Satisfaction problems** keep the default transition cost (the path cost stays 0); then
@@ -137,13 +143,18 @@ DIDP returns **one** solution per search; it has no built-in enumeration of all 
 or all optimal solutions, and no way to forbid a found transition sequence. Anytime solvers
 (`search_next`) return a sequence of *improving* solutions, which are not all solutions.
 
-To enumerate, partition the search yourself (Lawler-style): solve; for the solution
-`t1 ... tk` found, the remaining solutions are those that agree with it on `t1 ... t(d-1)`
-and differ at step `d`, for each `d`. Solve each part by starting the model in the state the
-prefix leads to (change the target state) and forbidding `td` there (a precondition on that
-state), and recurse on every solution found. Each solution is found exactly once as long as
-two different transition sequences never encode the same answer. For all *optimal*
-solutions, solve once for the optimum `V`, then keep only parts whose optimum is still `V`.
+To enumerate, partition the search yourself (Lawler-style). A part is described by a fixed
+prefix of decisions and a set of decisions to avoid at the step after it. Solve a part; if it
+has a solution `d1 ... dk`, record it, and split the rest of that part into one part per later
+step `j`: agree with `d1 ... d(j-1)`, avoid `dj` at step `j` (when `j` is the step right after
+the part's own prefix, also keep avoiding what the part already avoided there). Start from the
+part with an empty prefix and nothing avoided, and repeat until no part is left. Each solution
+is found exactly once, provided two different decision sequences never encode the same answer.
+
+The easiest way to fix a part is to rebuild the model with only the transitions it allows,
+which needs the step a transition belongs to (a stage counter or an index in the state). The
+prefix stays part of the path, so a part's cost is a full solution's cost. For all *optimal*
+solutions, solve once for the optimum `V`, then keep only the parts whose optimum is `V`.
 
 ## Common issues
 

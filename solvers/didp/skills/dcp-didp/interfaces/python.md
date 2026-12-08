@@ -49,7 +49,7 @@ API reference: [didppy API](https://didppy.readthedocs.io/en/stable/api-referenc
 | integer / float variable | `model.add_int_var(target=0)`, `model.add_float_var(target=0.0)` |
 | resource variable | `model.add_int_resource_var(target=c, less_is_better=False)`; also element, float, set |
 | table of constants | `model.add_int_table(list)` (1-3-D nested list, or `dict` with `default=`); `add_bool_table`, `add_float_table`, `add_element_table`, `add_set_table(lists, object_type=obj)` |
-| table lookup | `t[e]`, `t[e, j]` (a tuple, never `t[e][j]`); index with element variables/expressions and ints; an index can reach `n` as an end marker only if the table has `n + 1` entries |
+| table lookup | `t[e]`, `t[e, j]` (a tuple, never `t[e][j]`); index with element variables/expressions and ints; an index can reach `n` as an end marker only if the table (int, bool, set, ...) has `n + 1` entries, or every lookup is guarded |
 | sum / max / min of a table over a set | `t[s]`, `t[e, s]`; `t.max(s)`, `t.min(s)` |
 | set constant | `model.create_set_const(object_type=obj, value=[...])` |
 | set operations (`j` an int or an element expression, e.g. `row + c`) | `s.add(j)`, `s.remove(j)`, `s.contains(j)`, `s.is_empty()`, `s.len()`, `s.complement()`, `s \| t`, `s & t`, `s - t`, `s.issubset(t)` |
@@ -62,10 +62,10 @@ API reference: [didppy API](https://didppy.readthedocs.io/en/stable/api-referenc
 | cost forms | `x + dp.IntExpr.state_cost()`, `dp.max(x, dp.IntExpr.state_cost())`, ...; omitted cost = `state_cost()` (adds 0) |
 | forced transition | `model.add_transition(t, forced=True)`: taken first whenever applicable |
 | base case | `model.add_base_case([cond, ...], cost=expr)` (cost optional, 0 by default) |
-| state constraint | `model.add_state_constr(cond)` |
+| state constraint | `model.add_state_constr(cond)` (also checked on the target state: violated there, the model is infeasible) |
 | dual bound | `model.add_dual_bound(expr)` (repeatable; the tightest applies) |
 | transition dominance | `model.add_transition_dominance(id_a, id_b, conditions=[...])` |
-| bounds from relaxations | `dp.minimum_spanning_tree(set, cost_table)` (an int expression: routing, `unvisited.add(loc).add(0)`); `dp.fractional_knapsack(set, capacity, values, weights)` is a float expression: in an integer model bound with `math.ceil(...)` when maximising, `math.floor(...)` when minimising |
+| bounds from relaxations | `dp.minimum_spanning_tree(set, cost_table)` (an int expression: routing, `unvisited.add(loc).add(0)`); `dp.fractional_knapsack(set, capacity, values, weights)` (values and weights as int or float lists or 1-D tables, capacity an int, variable or expression) is a float expression: in an integer model bound with `math.ceil(...)` when maximising, `math.floor(...)` when minimising |
 
 Element and integer expressions do not mix: `int_var + elem_var` raises `TypeError`, and
 `elem_var == int_var` is plain Python object equality (`False`), not a condition. Bridge
@@ -80,6 +80,14 @@ for j in range(n):
     model.add_transition(dp.Transition(name=f"visit {j}", cost=dist[loc, j] + dp.IntExpr.state_cost(),
         preconditions=[unvisited.contains(j)], effects=[(unvisited, unvisited.remove(j)), (loc, j)]))
 ```
+
+**Preconditions are checked in list order** and stop at the first one that fails; the cost
+and the effects are evaluated only when every precondition holds. So a lookup is safe after a
+guard: `preconditions=[i < n, weight[i] <= room]`, never `[weight[i] <= room, i < n]` (a
+`PanicException` when `i == n`).
+
+State variables can be kept in Python lists (one per machine, colour or job) and used in a
+loop like any other variable.
 
 A single transition over an element variable (`value[i]`) is enough when the choice does
 not depend on a parameter (knapsack: pack or skip item `i`). A state variable cannot be
@@ -126,8 +134,8 @@ model.validate_solution(solution.transitions)  # recomputes and returns the cost
 
 **Re-solving from another start.** The target state can be changed:
 `state = model.target_state; state[var] = value; model.target_state = state`, then create a
-new solver. This is how a partitioned enumeration ([SKILL.md](../SKILL.md#all-solutions))
-starts each part from the state its prefix leads to.
+new solver. A transition cannot be changed once added: to restrict transitions, build a new
+model.
 
 ### Debugging
 
@@ -152,9 +160,10 @@ An index out of range (a table, an element beyond the object count, a set elemen
 
 ## All solutions
 
-No built-in enumeration: one solution per search. To enumerate, partition the search and
-re-solve each part from a changed target state ([SKILL.md](../SKILL.md#all-solutions),
-[re-solving](#solving)).
+No built-in enumeration: one solution per search. Partition the search as in
+[SKILL.md](../SKILL.md#all-solutions), building one model per part with only the transitions
+it allows; [all-solutions](../assets/python/all-solutions/README.md) is a complete program
+for all solutions and all optimal solutions.
 
 ## Common issues
 
@@ -183,3 +192,5 @@ re-solve each part from a changed target state ([SKILL.md](../SKILL.md#all-solut
 - [bottleneck-sequencing](../assets/python/bottleneck-sequencing/README.md): minimise a maximum with `FOperator.Max`
 - [subset-sum](../assets/python/subset-sum/README.md): satisfaction (no cost)
 - [infeasible](../assets/python/infeasible/README.md): a proven infeasible model
+- [all-solutions](../assets/python/all-solutions/README.md): all solutions and all optimal solutions by partitioned search
+- [flow-shop](../assets/python/flow-shop/README.md): several machines, one resource variable per machine, earliest-start dispatching, a remaining-work bound
