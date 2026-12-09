@@ -27,7 +27,7 @@ The pattern is checked by the n-queens enumeration in [All solutions](README.md#
 No-overlap on a machine is the `cumulative` call in the README table, and
 [assets/scheduling](../../assets/python/scheduling/README.md) shows `cumulative` with demands other than 1.
 For a machine that runs one task at a time, one ordering Boolean per pair of its tasks,
-`(s[a] + d[a] <= s[b]).only_if(o)` and `(s[b] + d[b] <= s[a]).only_if(~o)`, can solve much
+`m &= (s[a] + d[a] <= s[b]).only_if(o)` and `m &= (s[b] + d[b] <= s[a]).only_if(~o)`, can solve much
 faster than `cumulative(..., [1] * k, 1)` (10 s against 84 s on a 10-job, 5-machine job
 shop, whichever `cumulative` backend): try both on the data you will solve.
 
@@ -59,10 +59,12 @@ m &= (c != d).iff(r2)                # IntVar != IntVar
 m &= (r1 | r2)                       # (a + b <= 1) or (c != d)
 ```
 
-- Half reification: `(consequent).only_if(condition)`: the condition implies the
-  consequent, so `(s[a] + d[a] <= s[b]).only_if(a_first)` says that when `a_first` is true,
-  task `a` ends before `b` starts. `lit.implies(pb)` has the same direction. For a
-  disjunctive choice, post both sides: `(...).only_if(a_first)` and `(...).only_if(~a_first)`.
+- Half reification: `m &= (consequent).only_if(condition)`: the condition implies the
+  consequent, so `m &= (s[a] + d[a] <= s[b]).only_if(a_first)` says that when `a_first` is
+  true, task `a` ends before `b` starts. `lit.implies(pb)` has the same direction. Like every
+  constraint it must be posted with `m &=`: a bare `(...).only_if(b)` builds the constraint
+  and drops it, silently. For a disjunctive choice, post both sides:
+  `m &= (...).only_if(a_first)` and `m &= (...).only_if(~a_first)`.
 - An IntVar compared with a constant is already a `Literal`: `(x <= 3) | (y >= 2)` and
   `(x == 3) & (y == 4)` work directly.
 - A soft constraint (pay `w` when it is violated): reify it, `m &= (pb).iff(r)`, and
