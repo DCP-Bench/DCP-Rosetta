@@ -48,8 +48,7 @@ Stated twice, for two readers:
 
 - **What RC2 optimises: the soft clauses of a `WCNF`**, `formula.append(clause, weight=w)`.
   The runner hands a `WCNF` with soft clauses to stratified RC2 (`RC2Stratified`), which
-  minimises the total weight of the soft clauses an assignment **falsifies**; maximising
-  pays the shortfall. Hard clauses are the constraints. A `CNF`, or a `WCNF` without soft
+  minimises the total weight of the soft clauses an assignment **falsifies**. Hard clauses are the constraints. A `CNF`, or a `WCNF` without soft
   clauses (only its hard clauses are kept), is a satisfaction problem solved with Glucose 4.2.
 - **What the runner reports: the third value, `objective`**, the problem's own objective
   as an expression over the model's variables, in the problem's terms and direction (the
@@ -115,57 +114,35 @@ network in the container. For an ad hoc run, `--entrypoint sh` bypasses
   declare the positive pool id.
 - A literal is reported as a Boolean. For an output the brief declares as a 0/1 integer,
   use `Integer(name, 0, 1, vpool=pool)`.
-- `cnf.weighted()` turns every clause into a weight-1 soft clause, which the runner then
-  reads as objective, not constraint. Add hard clauses with `formula.extend(cnf.clauses)`.
 - Because enumeration blocks the combination of Integers a `LinearExpr` output sums,
   every other combination with the same total costs a re-solve.
-- `IntegerEngine.add_linear(..., reified=True)` returns `None` when the constraint is a
-  bound on one `Integer` already entailed by its domain (`x <= 10` over 0..3). Putting
-  that `None` in a clause raises `TypeError` while building (`execution_error`); treat it
-  as "always holds" (a clause containing it is already satisfied).
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of an optimisation submission, header and run block included; the model goes
+where the comment says. A satisfaction model returns `formula, outputs` with a `CNF`, and
+its run block is the one under [Standalone run](#standalone-run). A complete submission is
+the pilot fixture [tests/fixtures/model_pysat.py](../../../tests/fixtures/model_pysat.py).
 
 ```python
-# knapsack: a PySAT (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a PySAT (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install "python-sat[pblib]" numpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 from pysat.formula import IDPool, WCNF
-from pysat.pb import PBEnc
+from pysat.integer import Integer
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    pool = IDPool()
-
-    # x[i] is true when the hiker packs item i
-    x = [pool.id(("x", i)) for i in range(len(values))]
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    pool = IDPool()  # gives each variable a number
+    x = [Integer(f"x_{i}", 0, n - 1, vpool=pool) for i in range(n)]  # <the declared output>
     formula = WCNF()
-
-    # The packed items weigh no more than the backpack can carry.
-    formula.extend(PBEnc.leq(lits=x, weights=weights, bound=capacity, vpool=pool).clauses)
-
-    # Pack the most valuable selection. RC2 minimises the weight of the soft clauses it
-    # falsifies, so leaving item i behind costs its value.
-    for xi, v in zip(x, values):
-        if v > 0:
-            formula.append([xi], weight=v)
-
-    # The objective in the problem's terms: the total value of the packed items
-    # (RC2's cost is the value left behind).
-    objective = [(v, xi) for xi, v in zip(x, values)]
-
+    # ... the model: hard clauses with `formula.extend(...)`, soft clauses with
+    # `formula.append(clause, weight=w)`, and `objective`, the problem's own objective
     return formula, {"x": x}, objective
 
 
@@ -184,8 +161,7 @@ if __name__ == "__main__":
     model = RC2Stratified(formula).compute()
 
     if model:
-        # a literal is true when it is in the model
-        value = np.vectorize(lambda lit: lit in model)  # make it work on nested variables
+        value = np.vectorize(lambda var: var.decode(model))  # make it work on nested variables
         for name, output in outputs.items():
             print(name, "=", value(output))
     else:
@@ -194,7 +170,7 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries a header and a run block like the example's, with `knapsack` replaced
+Every model carries a header and a run block like the skeleton's, with `<problem>` replaced
 by the problem id, so a reader can copy it from the catalogue and run it with PySAT and
 numpy. Nothing else goes in either: the header is the first lines of the file, the run block
 the last, and the model sits between them. The runner loads the file as module `candidate`,
@@ -203,10 +179,9 @@ so the block never runs during evaluation.
 The run block fits the model, so it imports only what that model needs:
 
 - Unpacking: `formula, outputs, objective = create_model(...)` for an optimisation, as in
-  the example, `formula, outputs = create_model(...)` for a satisfaction problem.
+  the skeleton, `formula, outputs = create_model(...)` for a satisfaction problem.
 - Solving: a model that returns a `WCNF` with soft clauses calls `RC2Stratified`, as in the
-  example (plain `RC2` took minutes on some models the stratified form solves in seconds).
-  A model that returns a `CNF` solves it once with `Solver`:
+  skeleton. A model that returns a `CNF` solves it once with `Solver`:
 
   ```python
       from pysat.solvers import Solver
@@ -230,7 +205,7 @@ The run block fits the model, so it imports only what that model needs:
   of the model.
 
 A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`)
-has all its data fixed by the statement. Its header and run block are:
+has all its data fixed by the statement. Its header is:
 
 ```python
 # abbots_puzzle: a PySAT (Python) model from DCP Rosetta.
@@ -239,21 +214,6 @@ has all its data fixed by the statement. Its header and run block are:
 #   python abbots_puzzle.py
 ```
 
-```python
-if __name__ == "__main__":
-    import numpy as np
-    from pysat.solvers import Solver
-
-    formula, outputs = create_model({})
-
-    solver = Solver(bootstrap_with=formula)
-    solver.solve()
-    model = solver.get_model()  # None when there is no solution
-
-    if model:
-        value = np.vectorize(lambda var: var.decode(model))  # make it work on nested variables
-        for name, output in outputs.items():
-            print(name, "=", value(output))
-    else:
-        print("No solution")
-```
+and its run block is the skeleton's without the file handling: it imports only `numpy` (and
+`Solver` or `RC2Stratified`), calls `create_model({})`, then solves and prints as above
+(for a satisfaction problem, with the `Solver` lines of the solving bullet above).

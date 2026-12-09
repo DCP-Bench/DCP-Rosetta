@@ -50,9 +50,7 @@ so build every array from `instance` with that instance's size.
 ## Objective
 
 `model.minimize(IntVar)` or `model.maximize(IntVar)`, at most once, chained on the returned `Model`.
-The argument is a variable, so tie an expression to a fresh `IntVar` with a constraint
-(`XplusYeqZ`, `SumInt`, `LinearInt`) and give it finite bounds wide enough for every value. Absent:
-satisfaction. Do not bound the objective with a value known from elsewhere.
+The argument is an `IntVar`, not an expression. Absent: satisfaction. Do not bound the objective with a value known from elsewhere.
 
 State the problem's own objective, in the brief's direction: the runner reports the value of this
 variable on each solution as its `objective`. JaCoP only minimises, so the runner minimises a
@@ -110,54 +108,40 @@ read-only filesystem except `/tmp`, unprivileged. No licence key or size limits.
 - **JaCoP loses a constraint that is first found satisfied inside a search level.** The runner
   propagates the root before searching, so this does not affect submissions, but do not call `search`
   or `labeling` yourself.
-- **`IntVar` is 32-bit.** A bound or product beyond `int` silently overflows or throws; keep domains
-  and sums within `int`, and use `putDigits` for a larger declared output.
 - **An empty domain** (`new IntVar(store, "x", 3, 1)`) throws `FailException` during `build`:
   `execution_error`, not `unsat`.
-- **Unbounded variables.** `new IntVar(store)` spans about +-10^9 and propagates poorly; give every
-  variable tight bounds.
-- **`Alldistinct` is unsafe under enumeration; `Count` with its counter inside the list is unsound.** Use `Alldifferent` and `GCC`. `Sequence` and other decomposed constraints go through `store.imposeDecomposition(c)`.
-- **Constraints must be imposed.** `Element.choose(...)` and every other constraint object does
-  nothing until `store.impose(c)`; a dropped constraint shows up as `invalid_solution`.
 - **Default search order.** The runner labels every integer variable, smallest domain first, so
-  auxiliary 0/1 helpers are labelled before your decision variables. Pass the variables that matter to
-  `model.search(order, null, null)` (it chains after `put`/`minimize`); several models timed out
-  until they did. For a 0/1 matrix, column-major order with `new IndomainMax<>()` helped.
-- **`Cumulative` rejects zero durations and zero needs** (`... must be greater than 0`): filter those
-  tasks out.
+  auxiliary variables are labelled alongside your decision variables unless `model.search(order,
+  null, null)` (it chains after `put`/`minimize`) puts yours first.
 - **The JDK standard library** (for example `java.time`) is on the class path.
 - **Printing** is harmless: the driver points `System.out` at stderr.
 - **A declared output not given** by the model only logs a warning; the evaluator then rejects the
   result as missing that output.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_jacop_java.java](../../../tests/fixtures/model_jacop_java.java)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is the
+pilot fixture [tests/fixtures/model_jacop_java.java](../../../tests/fixtures/model_jacop_java.java).
 
 ```java
-import org.jacop.constraints.XplusYeqC;
-import org.jacop.constraints.XplusYeqZ;
-import org.jacop.constraints.XgteqC;
+// <What the problem is.>
+import org.jacop.constraints.*;
 import org.jacop.core.IntVar;
 import org.jacop.core.Store;
 import org.json.JSONObject;
 import dcp.jacop.Model;
 
 public class Submission {
-    public static Model build(JSONObject inst, Store store) {
-        int n = inst.getInt("n");
-        IntVar x = new IntVar(store, "x", 0, n);
-        IntVar y = new IntVar(store, "y", 0, n);
-        Model m = new Model().put("x", x).put("y", y);
-        if (inst.getBoolean("optimize")) {
-            IntVar total = new IntVar(store, "total", 0, 2 * n);
-            store.impose(new XplusYeqZ(x, y, total));
-            store.impose(new XgteqC(total, n));
-            return m.minimize(total);
-        }
-        store.impose(new XplusYeqC(x, y, n));
-        return m;
+    public static Model build(JSONObject instance, Store store) {
+        int n = instance.getInt("n");  // <what the field holds>
+        IntVar[] x = new IntVar[n];    // <the declared output>
+        for (int i = 0; i < n; i++) x[i] = new IntVar(store, "x" + i, 0, n - 1);
+
+        // ... the model: constraints with store.impose(...), and for an optimisation
+        // an IntVar total holding the problem's objective
+
+        Model model = new Model().put("x", x);
+        return model;  // an optimisation: return model.minimize(total) or model.maximize(total)
     }
 }
 ```

@@ -62,10 +62,6 @@ every solution ACE printed and reports it as a plain integer: a Boolean output (
 - any other leaf type: `TypeError: declared output of type T is not an integer variable`;
 - outputs with different numbers of recorded solutions.
 
-ACE values are 32-bit: a domain or constant beyond that range is refused when ACE parses
-the model (`Fatal Error: Too big integer value ...`, an `execution_error`), and a domain
-spanning billions of values runs out of memory. No output can carry a wider value.
-
 ## Objective
 
 At most one `minimize(term)` or `maximize(term)` with an integer term, in the direction
@@ -169,27 +165,22 @@ dcp-eval/pycsp3_ace:v1 -c 'cd /tmp && python ...'`.
 
 - **Every output element must be in a constraint**, or the run is `execution_error`
   (ACE does not report unconstrained variables).
-- **Reserved identifiers**: `E` and the XCSP keywords (`min`, `max`, `dist`, `in`, `set`,
-  `sin`, `card`, ...) as variable ids stop ACE with `The id E is a keyword`
-  (`execution_error`).
-- **`Product` of four or more variables**: ACE 2.6 accepts invalid tuples; the checker
-  rejects them, so the model stays correct but enumeration slows down. Split into binary
-  products with an auxiliary `VarArray`.
 - **The model runs once per round**: nondeterministic model code (random, iteration order
   of a `set` of objects, the clock) can build a different model in a later round.
 - **A request without declared outputs** is `error` ("The request declares no outputs").
 - **`sys.argv` and files**: the runner sets `sys.argv` to pycsp3's own arguments
   (`-data=<round dir>/placeholder.json`, `-output=<round dir>/`) and stages no data file. A
-  submission takes its instance from `data` only; reading a file or `sys.argv[1]` does not
+  submission takes its instance from `instance` only (`data` in a legacy model); reading a file or `sys.argv[1]` does not
   find the instance.
 - No problem is withheld for its instance shape: ragged and mixed fields arrive as
   Python lists, and handling them is the model's job.
 
-## Standalone run
+## Skeleton
 
-The header comment names what to install, and the run block at the end of the file runs only
-when the file is run directly. PyCSP3 solves the model it holds, so the block calls
-`create_model`, `solve()` and `values(...)`:
+The frame of an optimisation submission, header and run block included; the model goes
+where the comment says. A satisfaction model posts no objective and tests `solve() is SAT`.
+A complete submission is the pilot fixture
+[tests/fixtures/model_pycsp3.py](../../../tests/fixtures/model_pycsp3.py).
 
 ```python
 # <problem>: a PyCSP3 model from DCP Rosetta.
@@ -197,9 +188,19 @@ when the file is run directly. PyCSP3 solves the model it holds, so the block ca
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install pycsp3`, which also needs Java for its ACE solver):
 #   python <problem>.py <problem>.json
-```
 
-```python
+from pycsp3 import *
+
+
+def create_model(instance):
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    x = VarArray(size=n, dom=range(n))  # <the declared output>
+    # ... the model: constraints with `satisfy(...)`, and for an optimisation
+    # one `minimize(...)` or `maximize(...)`
+    return {"x": x}
+
+
 if __name__ == "__main__":
     import json
     import sys
@@ -214,6 +215,14 @@ if __name__ == "__main__":
     else:
         print("No solution:", status())
 ```
+
+## Standalone run
+
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id: the header as the first lines, the run block as the last, the model between
+them. The runner runs the file as module `candidate`, so the block never runs during
+evaluation. PyCSP3 solves the model it holds, so the block calls `create_model`, `solve()`
+and `values(...)`.
 
 `solve()` runs ACE and returns `OPTIMUM` (an optimisation, optimum proven), `SAT` (a
 satisfaction problem solved; for an optimisation, a solution not proven optimal), `UNSAT` or
@@ -263,34 +272,6 @@ if __name__ == "__main__":
         print("No solution:", status())
 ```
 
-The docstring of `create_model` is the problem statement, in the description's own words or a
-faithful short paraphrase of them (never a narrowing: "any two landings", not "consecutive
-landings"), no longer than needed: no instruction about printing, and no remark about the
-instance.
-
 The run block may print each output by name (`print("x", "=", values(outputs["x"]))`) instead of
 looping, for any model; the loop is the form for a model whose outputs are all arrays or all
-single `Var`s, and the form the examples show.
-
-## Example
-
-The pilot fixture [tests/fixtures/model_pycsp3.py](../../../tests/fixtures/model_pycsp3.py)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
-
-```python
-# PyCSP3 star-imports its vocabulary, as every PyCSP3 model does.
-# ruff: noqa: F403, F405
-from pycsp3 import *
-
-
-def create_model(instance):
-    n = instance["n"]
-    x = Var(range(n + 1))
-    y = Var(range(n + 1))
-    if instance["optimize"]:
-        satisfy(x + y >= n)
-        minimize(x + y)
-    else:
-        satisfy(x + y == n)
-    return {"x": x, "y": y}
-```
+single `Var`s, and the form the skeleton shows.
