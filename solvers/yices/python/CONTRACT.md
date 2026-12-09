@@ -1,97 +1,83 @@
 # yices_python: how this integration realises the submission contract
 
-Read [the submission contract](../../CONTRACT.md) first; this file only says how Yices
-(Python bindings) expresses it. Runner: [run.py](run.py), which imports `flatten` and
-`mapped` from [runner/runtime.py](../../../runner/runtime.py) and has its own protocol
-output, solve and enumeration loop.
+Read [the submission contract](../../CONTRACT.md) first; this file only says how Yices (Python)
+expresses it. Yices has no optimiser in its API, so this integration is satisfaction-only: it
+is given no problem with an objective (`optimization` is false in [metadata.json](metadata.json),
+and those problems are listed in `generation/blockers.json`). Runner: [run.py](run.py), which
+imports `emit`, `finish`, `flatten` and `mapped` from
+[runner/runtime.py](../../../runner/runtime.py) and has its own loader, solve and enumeration
+loop.
 
 ## Submission file
 
-One Python file, `model.py`. It may import `yices` (the `Terms`, `Types`, `Config`, ...
-classes of the Python bindings) and the standard library. No other file of yours is
-staged. The module must not create a `Context`, check or solve anything: it only builds
-terms.
+One Python file, `model.py`. It may import `yices` (the official Python bindings) and the
+standard library; nothing else is installed (no NumPy), and no other file of yours is staged.
+The standalone run block imports `numpy`, which is fine: the runner never executes it.
 
 ## Entrypoint
 
 ```python
-def build(instance) -> tuple[list[int], dict] | tuple[list[int], dict, tuple[str, int]]
-LOGIC = "QF_NIA"   # optional module-level string
+def create_model(instance) -> tuple[yices.Context, dict]:
 ```
 
-The runner imports the file and calls `build(instance)` once. It must return a 2-tuple
-`(formulas, outputs)` for a satisfaction problem, or a 3-tuple
-`(formulas, outputs, (direction, objective))` for an optimisation problem, where
-direction is `"minimize"` or `"maximize"`. `formulas` is a list or tuple of Boolean Yices
-terms (a single Boolean term is also accepted). Yices terms are plain Python `int`
-handles. The optional module-level `LOGIC` selects the logic of the contexts the runner
-creates (see [Solving](#solving)). Anything the module prints goes to stderr.
+It must return a pair `(context, outputs)`: `context` a `yices.Context` with the constraints
+asserted (`assert_formula` / `assert_formulas`), not yet checked. The runner imports the file
+as module `candidate` and calls `create_model(instance)` once; anything the module prints goes
+to stderr. A third element, such as an objective, is an `error`
+(`... yices_python is satisfaction-only and takes no objective`).
+
+Models retained before 2026-12-09 name it `build(instance)` and return `(formulas, outputs)`,
+with `formulas` a list or tuple of Boolean Yices terms (or a single one), and select a logic
+with an optional module-level string `LOGIC` (`"QF_NIA"`). The runner still accepts that form:
+it asserts the formulas in `Context()`, or, with `LOGIC`, in a context built from
+`Config().default_config_for_logic(LOGIC)`; a Python `bool` among the formulas is an `error`
+(`... is a Python bool, not a Boolean Yices term`). Write `create_model` and the form above.
 
 ## Instance
 
 `instance` is the JSON object as a plain Python `dict`: integers, Booleans, strings, and
-nested `list`s, 0-based. Build every constant from it with `Terms.integer(value)`.
+nested `list`s, 0-based.
 
 ## Outputs
 
 `outputs` is a non-empty `dict` mapping each declared output name to an integer or Boolean
-Yices term, a Python `bool`, or a nested list/tuple of these with the declared shape.
-After a model is found, each term is read with `Model.get_value` (a model taken with
-`keep_subst=1`): a Boolean term comes back as `True`/`False`, an integer term as a Python
-`int`. A Python `bool` leaf passes through as a constant. A Python `int` leaf is a term
-handle, never a constant: build a constant with `Terms.integer(v)`.
-
-Leaf checks, before solving, give `execution_error` naming the problem: a leaf that is not
-an int handle, or a term that is neither Boolean nor integer (a real, a bit-vector). Values
-must fit in 64 bits (`2**40` is fine); a larger value reads back as a float and is an
-`execution_error`. `Terms.integer` itself silently wraps beyond 64 bits (use
-`Terms.parse_rational` for such constants; the runner cannot report them). An output
-term that no formula mentions is read as 0 or `False` and enumerated like any other, over
-its whole unbounded domain.
+Yices term, or a nested list/tuple of these with the declared shape. After a satisfiable check
+each leaf is read with `Model.from_context(context, 1).get_value(term)`: a Boolean comes back
+as `True`/`False`, an integer as a Python `int`. Give a fixed value as a term
+(`Terms.integer(v)`, `Terms.true()`); the runner also passes a Python `bool` leaf through
+unchanged, but the standalone run block cannot read one, and a Python `int` leaf is always
+read as a term handle. Before solving, a leaf that is not an int handle, or a term that is
+neither Boolean nor integer (a real, a bit-vector), is an `error` naming the problem. Values
+must fit in 64 bits (`2**40` is fine); a larger one reads back as a float and is an `error`.
 
 ## Objective
 
-The third element of the return value: `("minimize", term)` or `("maximize", term)`, with
-`term` an integer Yices term. A Python `bool` or `float`, or a term that is not integer, is an
-`execution_error`; a Python `int` is read as a term handle, never as a constant, and is rejected only when that
-handle is not an integer term, so always pass a term built from the model's variables. Only the third element declares the objective. Solutions are only
-reported at the proven optimum.
+None. Yices has no optimiser, so this integration declares no objective: a satisfaction
+problem declares none, and an optimisation problem is out of scope.
+
+No incumbents either: there is no optimisation search whose improving solutions could be
+reported (`optimization` is false), and the runner adds none of its own.
 
 ## Solving
 
-- Contexts: the runner owns every context; terms are global, so it rebuilds contexts from
-  the returned `formulas` whenever it needs one. With no `LOGIC` it uses `Context()` (the
-  default configuration, which accepts assertions after a satisfiable check). With
-  `LOGIC = "QF_NIA"` (or another logic name) it builds
-  `Config().default_config_for_logic(LOGIC)`; `QF_NIA` selects MCSAT, which is the only way
-  to solve products of unknowns. An unknown logic is `execution_error`
-  (`unknown logic`). Nothing else is configured (no parameters, no random seed).
-- Time: `execution_timeout` is measured from the start of `solve`, including `build`. Each
-  `check_context` gets **all the time left** (`check_context(timeout=left)`, a timer that
-  calls `stop_search`); the budget is not split between tightening steps. `INTERRUPTED`
-  gives `timeout`. `UNKNOWN` gives `timeout` when the deadline has passed, otherwise
-  `error` (`yices returned unknown`). A `SIGALRM` at `execution_timeout + 5` s becomes
-  `timeout` as a backstop that only fires between Python bytecodes.
-- Optimisation (Yices has no optimiser): one context holds the formulas. Each `SAT` result
-  records the objective value `best` and permanently asserts `objective < best` (minimise)
-  or `objective > best` (maximise). `UNSAT` after at least one `SAT` proves `best`
-  optimal. `UNSAT` at the first check is `unsat`. `INTERRUPTED` or running out
-  of time before the proof is `timeout`; `UNKNOWN` follows the Time rule (`timeout` past the deadline, otherwise
-  `error` `yices returned unknown`). In every case no solution is emitted.
-- Enumeration after the proof: a **fresh** context over the formulas plus
-  `objective == best`. Each model is emitted, then a no-good (the disjunction of
-  `leaf != value` over every distinct non-constant output leaf, with a Boolean leaf
-  negated or not) is asserted and the context is checked again. `UNSAT` gives `complete`
-  after at least one solution (`unsat` if there was none); `limit` once `solution_limit`
-  is reached. A repeated assignment of the leaves is skipped, not counted.
-- Satisfaction: the same enumeration loop, without the objective.
-- Exceptions raised while building or solving map to `error` (reported as
-  `execution_error`) with the message as the detail: bare for `ValueError` and `YicesException`, `Type: message`
-  otherwise. The exception is `TimeoutError`, reported as `timeout` whatever raised it, including the
-  submission's own code. A `YicesException` carries Yices's
-  own text, for example `The function yices_assert_formulas failed because: the context
-  does not support non-linear arithmetic` for a product of two unknowns in the default
-  context.
+- Context: the runner checks the returned context itself, so its configuration (the logic
+  chosen through a `Config`, such as `QF_NIA`) is the model's. It sets nothing on it (no
+  parameters, no random seed).
+- Time: `execution_timeout` is measured from the start of `solve`, including `create_model`.
+  Each `check_context` gets **all the time left** (`check_context(timeout=left)`).
+  `INTERRUPTED` gives `timeout`; `UNKNOWN` gives `timeout` when the deadline has passed,
+  otherwise `error` (`yices returned unknown`).
+- Enumeration: on the same context, each model is emitted, then a no-good (the disjunction
+  of `leaf != value` over every distinct non-constant output leaf, a Boolean leaf negated or
+  not) is asserted with `assert_formula` and the context is checked again. `UNSAT` gives
+  `complete` after at least one solution (`unsat` if there was none); `limit` once
+  `solution_limit` is reached. A repeated assignment of the leaves is skipped, not counted.
+- Exceptions raised while building or solving map to `error` with the message as the
+  detail: bare for `ValueError` and `YicesException` (which carries Yices's own text, such as
+  `The function yices_assert_formulas failed because: the context does not support
+  non-linear arithmetic`), `Type: message` otherwise. `TimeoutError` is `timeout`, whatever
+  raised it.
+- Backstop: a `SIGALRM` at `execution_timeout + 5` s becomes `timeout`.
 
 ## Compilation
 
@@ -102,56 +88,79 @@ None.
 Image `dcp-eval/yices_python:v1`, built `FROM python:3.12.11-slim-bookworm` (pinned by
 digest). Yices 2.7.0 built from source with MCSAT (libpoly 0.2.1, CUDD 3.0.0) under
 `/opt/yices`, registered with `ldconfig`; Python 3.12.11 at `/usr/local/bin/python`; the
-`yices` bindings 1.1.6 from PyPI. Nothing else besides pip: the shared
-`runner/requirements.txt` stack is not installed, so NumPy is not available. The JSON
-library is the standard library's `json`. No edition or size limits (Yices is GPL-3.0).
+`yices` bindings 1.1.6 from PyPI, installed from the hashed lock
+[requirements.txt](requirements.txt). Nothing else besides pip: the shared
+`runner/requirements.txt` stack is not installed, so NumPy is not available. No edition or
+size limits (Yices is GPL-3.0).
 
 Inside the container: no network, a read-only filesystem except `/tmp`, user 65534, the
 submission and `request.json` under `/input`. The image's entrypoint is the runner
-(`python /opt/runner/run.py`). The runner points file descriptor 1 at stderr, so a
-`print` or a C-level print from libyices cannot corrupt the protocol.
+(`python /opt/runner/run.py`). The runner points file descriptor 1 at stderr, so a `print`
+or a C-level print from libyices cannot corrupt the protocol.
 
 ## Traps
 
-- No operator overloading: `x > 3` is a Python `bool` and `x + 1` is a Python `int`
-  (some other handle), not a term. A Python `bool` among the formulas is an
-  `execution_error` (`... is a Python bool, not a Boolean Yices term`). Use
-  `Terms.arith_gt_atom`, `Terms.add`, and so on.
-- Decision variables are `Terms.new_uninterpreted_term(Types.int_type(), name)`. A
-  `Terms.new_variable` term is a bound variable and fails at assertion
-  (`assertion contains a free variable`).
-- Integers are unbounded: add the bounds the problem implies for every output and
-  auxiliary term, or enumeration does not stop usefully at `solution_limit`.
-- Nonlinear products need `LOGIC = "QF_NIA"`; without it the run is an `execution_error`
-  with the message above. Other logics restrict what can be asserted (`QF_BV` rejects
-  arithmetic, for instance).
-- Do not use `Context.assert_blocking_clause` to enumerate: it blocks the Boolean atom
-  assignment, not the integer values, and stops early. The runner's own no-goods cover the
-  declared outputs only.
-- Bit-vector, real and other sorts are not accepted as output or objective terms.
-- Optimisation is linear solution-improving search: a wide objective range can make the
-  proof slow, and the result is then `timeout`.
-- Quantifiers are untested, and push/pop in the submission has no effect: the runner never sees the
-  submission's context.
+- Return the context unchecked and usable: one configured with `mode` `one-shot` fails at the
+  first no-good (`operation not supported by the context`), and one left `INTERRUPTED` by a
+  check of the model's own fails too (`the context state does not allow operation`); both
+  are an `error` with Yices's message.
+- An output no constraint bounds is enumerated over its whole (unbounded) integer domain, so
+  enumeration does not stop at `solution_limit` in a useful way.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_yices.py](../../../tests/fixtures/model_yices.py)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission, header and run block included; the model goes where the comment
+says. The pilot fixture [tests/fixtures/model_yices.py](../../../tests/fixtures/model_yices.py)
+is a complete one.
 
 ```python
-from yices import Terms, Types
+# <problem>: a Yices (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after installing the Yices 2 library, see
+# https://yices.csl.sri.com, and `pip install yices numpy`):
+#   python <problem>.py <problem>.json
+
+from yices import Context, Terms, Types
 
 
-def build(instance):
-    n = instance["n"]
-    x = Terms.new_uninterpreted_term(Types.int_type(), "x")
-    y = Terms.new_uninterpreted_term(Types.int_type(), "y")
-    total = Terms.add(x, y)
-    # Yices integers are unbounded, so the bounds the reference declares must be added.
-    bounds = [Terms.arith_geq_atom(v, Terms.integer(0)) for v in (x, y)]
-    bounds += [Terms.arith_leq_atom(v, Terms.integer(n)) for v in (x, y)]
-    if instance["optimize"]:
-        return bounds + [Terms.arith_geq_atom(total, Terms.integer(n))], {"x": x, "y": y}, ("minimize", total)
-    return bounds + [Terms.arith_eq_atom(total, Terms.integer(n))], {"x": x, "y": y}
+def create_model(instance):
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    x = [Terms.new_uninterpreted_term(Types.int_type(), f"x_{i}") for i in range(n)]  # <the declared output>
+    context = Context()
+    # ... the model: constraints with `context.assert_formulas([...])`
+    return context, {"x": x}
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    import numpy as np
+    from yices import Model, Status
+
+    instances = json.load(open(sys.argv[1]))
+    index = 0 if len(sys.argv) <= 2 else int(sys.argv[2])
+
+    context, outputs = create_model(instances[index])
+    status = context.check_context()
+
+    if status == Status.SAT:
+        model_value = np.vectorize(Model.from_context(context, 1).get_value)  # make it work on nested terms
+        for name, output in outputs.items():
+            print(name, "=", model_value(output))
+    else:
+        print("No solution:", Status.name(status))
 ```
+
+## Standalone run
+
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with Yices and numpy: the header as the first lines, the
+run block as the last, the model between them. The runner loads the file as module
+`candidate`, so the block never runs during evaluation.
+
+A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`)
+has all its data fixed by the statement. Its header names no instance file
+(`# Run it (after ...) with:` / `#   python <problem>.py`), and its run block replaces the
+three lines that read the instance with `context, outputs = create_model({})`.

@@ -68,7 +68,7 @@ Binding on [GitHub](https://github.com/SRI-CSL/yices2_python_bindings); the C AP
 
 Details: [context operations](https://yices.csl.sri.com/doc/context-operations.html), [model operations](https://yices.csl.sri.com/doc/model-operations.html) (the C functions behind each method).
 
-`ctx.check_context(params=None, timeout=None)` returns an int; compare with `Status`:
+`ctx.check_context(params=None, timeout=None)` returns an int; compare with `Status` (`Status.name(status)` gives its name, such as `SAT`):
 
 | Status | Meaning |
 |---|---|
@@ -78,7 +78,7 @@ Details: [context operations](https://yices.csl.sri.com/doc/context-operations.h
 | `Status.INTERRUPTED` (5) | time limit hit (or `stop_search`), no proof |
 | `Status.ERROR` (6) | the context was misused, for example checked again after an interrupt |
 
-- Read values only after `SAT`: `Model.from_context(ctx, 1)` after `UNSAT` or `INTERRUPTED` does **not** raise and returns a model whose values are meaningless (zeros). `model.get_value(t)` gives a Python `int` for integer terms, `bool` for Boolean terms and `Fraction` for reals; `get_bool_value`, `get_integer_value` (int64 only) exist. Integers beyond int64 come back from `get_value` as a lossy `float`; bound the model's integers to the int64 range. Call `model.dispose()`, `ctx.dispose()` when done.
+- Read values only after `SAT`: `Model.from_context(ctx, 1)` after `UNSAT` or `INTERRUPTED` does **not** raise and returns a model whose values are meaningless (zeros). `model.get_value(t)` gives a Python `int` for integer terms, `bool` for Boolean terms and `Fraction` for reals; `get_bool_value`, `get_integer_value` (int64 only) exist. Integers beyond int64 come back from `get_value` as a lossy `float`; bound the model's integers to the int64 range. `get_value` reads one term; the binding has no call for a list of terms, so read a nested output term by term (`numpy.vectorize(model.get_value)` does it for a rectangular one). Call `model.dispose()`, `ctx.dispose()` when done.
 - A term that occurs in no assertion gets the value 0 (or false) with `keep_subst=1`; with `0` the read raises `term value not available in the model`.
 - **Time limit**: `ctx.check_context(timeout=seconds)`. It returns `INTERRUPTED` on expiry. The context cannot be used afterwards (asserting raises `the context state does not allow operation`); call `ctx.reset_context()` (it drops all assertions, so assert them again), or start a new `Context`.
 - **Nonlinear arithmetic**: the default context is linear and raises when the product is asserted (`the context does not support non-linear arithmetic`). Select a logic: `cfg = Config(); cfg.default_config_for_logic("QF_NIA"); ctx = Context(cfg)` (needs a library built with `--enable-mcsat`; `QF_BV` or `QF_AX` contexts reject arithmetic, an unknown name raises `unknown logic`).
@@ -100,7 +100,7 @@ while ctx.check_context() == Status.SAT:
     ctx.assert_formula(Terms.yor([Terms.arith_neq_atom(t, Terms.integer(v)) for t, v in zip(outputs, values)]))
 ```
 
-Boolean outputs: `Terms.neq(t, Terms.true() if v else Terms.false())`. Optimisation tightens the objective in the same loop; to list all optimal solutions, start a **new** `Context`, assert the same constraints (the terms are reused) plus `objective == best`, and run the loop above ([example](../assets/python/all-optimal-partition/README.md)). Assertions after a `SAT` check are allowed in the default context.
+Boolean outputs: `Terms.neq(t, Terms.true() if v else Terms.false())`. Optimisation tightens the objective in the same loop; to list all optimal solutions, start a **new** `Context`, assert the same constraints (the terms are reused) plus `objective == best`, and run the loop above ([example](../assets/python/all-optimal-partition/README.md)). Assertions after a `SAT` check are allowed in the default context and in a `QF_NIA` one; a context configured with `cfg.set_config("mode", "one-shot")` refuses them (`operation not supported by the context`).
 
 ## Common issues
 
@@ -120,6 +120,8 @@ Boolean outputs: `Terms.neq(t, Terms.true() if v else Terms.false())`. Optimisat
 | `'function' object cannot be interpreted as an integer` | `Types.int_type` passed without calling it | `Types.int_type()` |
 
 ## Runnable examples
+
+Yices has no optimiser: the minimise and maximise examples optimise with their own loop that tightens the objective until `UNSAT`, as an example of the API.
 
 - [satisfy-magic-square](../assets/python/satisfy-magic-square/README.md): bounds, `distinct`, sums, reading values.
 - [all-solutions-queens](../assets/python/all-solutions-queens/README.md): enumerate all with output no-goods.
