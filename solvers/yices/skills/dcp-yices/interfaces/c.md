@@ -90,6 +90,16 @@ int cap = (int)cJSON_GetNumberValue(cJSON_GetObjectItemCaseSensitive(root, "capa
 cJSON_Delete(root);
 ```
 
+cJSON keeps every number as a `double` (`valuedouble`, exact up to 2^53) and also as `valueint`, an `int`
+saturated at `INT_MAX`/`INT_MIN`: read wider values from `valuedouble` and pass them on with `yices_int64`.
+A JSON Boolean is not a number (`cJSON_IsTrue`). A `term_t` is an `int32_t`, so a term handle fits a cJSON number
+exactly, and an array of terms can go into `cJSON_CreateIntArray(terms, n)`.
+
+Yices keeps the last error until `yices_clear_error()`: after a run of builder and assertion calls whose results
+were not checked, a nonzero `yices_error_code()` tells that one of them failed, and `yices_error_string()` (free
+it with `yices_free_string`) gives the message of the last failure, which may be a follow-on `INVALID_TERM`
+rather than the first cause.
+
 **Context for nonlinear arithmetic.** Building `yices_mul(x, y)` of two variables succeeds, `yices_assert_formula`
 then fails with "the context does not support non-linear arithmetic". Create the context from a logic:
 
