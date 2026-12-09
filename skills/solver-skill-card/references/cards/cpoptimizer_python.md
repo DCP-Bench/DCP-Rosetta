@@ -25,14 +25,14 @@ print(sol.get_objective_value(), [sol[xi] for xi in x])
 - **Objectives and solving:** `model.add(minimize(e))` / `model.add(maximize(e))` (none: satisfaction); `sol = model.solve(TimeLimit=60, Workers=4, LogVerbosity="Quiet")` (the search log goes to stdout unless Quiet); `sol.get_solve_status()` (`"Optimal"`, `"Feasible"`, `"Infeasible"`, `"Unknown"`; a satisfaction solve says `"Feasible"`); `sol.is_solution()`; `sol.get_objective_value()`; `sol[v]` (None without a solution; an interval gives `IntervalVarValue(start, end, size)`, `()` if absent; a variable no constraint mentions raises `KeyError`)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for CP Optimizer (propagation and search):
-- **Globals:** `all_diff(xs)`, `sub_circuit(succ)`, `element(a, i)`, `allowed_assignments(xs, rows)`, `distribute(cnt, xs, vals)`, one constraint each.
-- **Intervals:** `interval_var(size=d)`, `end_before_start(a, b)`, one `no_overlap(ivs)` per resource, `sum(pulse(a, h) ...) <= cap`: no start-time integers with a disjunction per pair.
+Once the model is correct, these often help CP Optimizer (propagation and search):
+- **Globals:** `all_diff(xs)`, `sub_circuit(succ)`, `element(a, i)`, `allowed_assignments(xs, rows)`, one constraint each.
+- **Intervals:** `interval_var(size=d)`, `end_before_start(a, b)`, one `no_overlap(ivs)` per resource, `sum(pulse(a, h) ...) <= cap`: usually stronger than pairwise disjunctions on start times.
 - **Alternatives:** `interval_var(optional=True)` per machine with `alternative(job, opts)`.
 - **Tight domains:** `integer_var(lb, ub)`, `interval_var(start=(lo, hi), end=(lo, hi), size=d)`.
-- **Implied:** `pack(loads, where, sizes)`; with per-bin `sum(s * (w[i] == b))` loads add `sum(loads) == sum(sizes)`.
-- **Symmetry:** `x[i] <= x[i + 1]`, `lexicographic(row_a, row_b)`.
+- **Implied:** `pack(loads, where, sizes)`; with per-bin `sum(s * (w[i] == b))` loads, `sum(loads) == sum(sizes)`.
+- **Symmetry:** for interchangeable items `x[i] <= x[i + 1]`; for identical rows `lexicographic(row_a, row_b)`.
 - **Search:** `model.set_search_phases([search_phase(xs, select_smallest(domain_size()), select_smallest(value()))])`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://ibmdecisionoptimization.github.io/docplex-doc/cp/index.html

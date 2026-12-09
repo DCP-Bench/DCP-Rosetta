@@ -39,12 +39,12 @@ print(*result)
 - **Reading values:** `ctl.solve(yield_=True, on_model=thy.on_model)`, then `thy.assignment(model.thread_id)` gives pairs `(Symbol, int)` for the variables in constraints; `i = thy.lookup_symbol(Function("makespan"))` (`None` if unknown), `thy.get_value(model.thread_id, i)`, `thy.has_value(model.thread_id, i)`; the same atoms with other numbers are one model; `thy.configure("propagate", "full")` goes before `register`; `ctl.add` of text with `&diff` fails with `no definition found for theory atom`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for clingo-dl (grounding plus a difference-logic propagator):
-- **Bound every variable:** `&diff { 0 - s(T) } <= 0` and `&diff { s(T) - 0 } <= H` from the instance; an unbounded variable goes negative, so a minimisation reports a wrong optimum or never ends.
+Once the model is correct, these often help clingo-dl (grounding plus a difference-logic propagator):
+- **Bounds:** `&diff { 0 - s(T) } <= 0` and `&diff { s(T) - 0 } <= H` from the instance; a variable without them can go negative, and a minimisation then reports a wrong optimum or never ends.
 - **One atom per pair:** `{ before(I,J) } :- use(I,R), use(J,R), I < J.` with `not before(I,J)` for the other order grounds half the atoms of `1 { before(I,J); before(J,I) } 1`.
-- **One edge per row:** `<=`, `>=`, `<`, `>` add one graph edge, `=` and `!=` two, and a `&diff` atom in a body two; use `<=` in heads unless equality is needed.
+- **Edges:** `<=`, `>=`, `<`, `>` add one graph edge, `=` and `!=` two, and a `&diff` atom in a body two.
 - **Objective variable:** `&diff { s(T) - makespan } <= -D :- dur(T,D).` plus the `upper` loop; `#minimize` for counts and weights of atoms, e.g. reified `late(J)`.
-- **Sums stay in ASP:** `&diff` has no sums; weigh atoms with `#sum` / `#minimize`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+- **Sums:** `&diff` has no sums; `#sum` / `#minimize` weigh atoms.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/potassco/clingo-dl

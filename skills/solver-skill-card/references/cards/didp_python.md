@@ -28,13 +28,13 @@ print(solution.cost, [t.name == "pack" for t in solution.transitions])
 - **Objectives and solving:** `dp.Model(maximize=True)`; `solver = dp.CABS(model, f_operator=dp.FOperator.Max, time_limit=60, quiet=True)` (`f_operator` matches every cost form: `Plus` default, `Max`, `Min`, `Product`); `solution = solver.search()`; `solution.cost`, `.is_optimal`, `.is_infeasible`, `.transitions` (read `t.name`); `t.apply(state, model)` replays from `model.target_state`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for DIDP (CABS, complete anytime beam search):
+Once the model is correct, these often help DIDP (CABS, complete anytime beam search):
 - **Dual bound:** `add_dual_bound(dp.minimum_spanning_tree(unvisited.add(loc).add(0), dist))`, remaining value, remaining work; CABS prunes on g + bound, so `0` proves optimality slowly.
-- **Small state:** derive time or load from a set with `add_int_state_fun(p[done])` instead of extra variables; duplicate states merge.
+- **Small state:** time or load derived from a set with `add_int_state_fun(p[done])` needs no extra variable; equal states merge.
 - **Dominance:** `add_int_resource_var(less_is_better=...)` for capacity left or a time where one side is never worse.
-- **Progress:** each transition shrinks a set or advances an element index, so every solution has the same depth (CABS layers by depth).
-- **Order symmetry:** fix an order on interchangeable choices with a precondition (`e >= last`), e.g. open colours in order.
+- **Depth:** when each transition shrinks a set or advances an element index, every solution has the same depth, and CABS layers by depth.
+- **Order symmetry:** for interchangeable choices, a precondition such as `e >= last` fixes their order, e.g. open colours in order.
 - **Forced moves:** `add_transition(t, forced=True)` for a move that is always right when applicable.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://didppy.readthedocs.io/en/stable/
