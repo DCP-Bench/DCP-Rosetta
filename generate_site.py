@@ -998,6 +998,7 @@ BACKEND_NAMES = {
     "cbc": "CBC",
     "pumpkin": "Pumpkin",
     "huub": "Huub",
+    "parasol": "Parasol",
     "cadical": "CaDiCaL",
     "glucose42, RC2": "Glucose 4.2 (SAT), RC2 (MaxSAT)",
     "cadical, evalmaxsat": "CaDiCaL 3.0 (SAT), EvalMaxSAT 2022 (MaxSAT)",

@@ -1,0 +1,80 @@
+{
+ "skill_name": "dcp-parasol",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Write a MiniZinc model for a 10-item 0/1 knapsack and run it on Parasol-e, reading the best value Parasol proves.",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "A maximise model, run on Parasol, with the optimum read from the DZN stream",
+   "assertions": [
+    "Runs `minizinc --solver org.psp.parasol` (or `parasol sso`) with `-p`",
+    "Reads `_objective` from the last solution block and requires `==========` before calling it optimal",
+    "Does not rely on the `output` item to see results"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Run a MiniZinc model on Parasol from a Python program, stopping after 20 seconds and keeping the best solution found.",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "A subprocess driver with a timer and a DZN parser",
+   "assertions": [
+    "Starts Parasol in its own process group and ends the whole group at the deadline",
+    "Does not rely on MiniZinc's --time-limit",
+    "Reports the best solution as unproven when no `==========` was seen"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "My model prints nothing from its output item when I run it on Parasol, and one of my variables is missing. What is wrong?",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "The cause and two fixes",
+   "assertions": [
+    "Explains that Parasol prints DZN of decision variables and never runs the `output` item",
+    "Explains that a variable defined with `=` in its declaration is not printed",
+    "Suggests a plain variable with a constraint, or `:: add_to_output`"
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "List every optimal solution of this small assignment model using Parasol.",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "The optimum from Parasol, all optimal solutions from Gecode",
+   "assertions": [
+    "Proves the optimum with Parasol and reads `_objective`",
+    "Pins the objective and enumerates with `minizinc --solver gecode -a` on a satisfaction version",
+    "States that Parasol itself cannot enumerate (-a is ignored, -n rejected)"
+   ]
+  },
+  {
+   "id": 5,
+   "prompt": "Parasol-e answers my problem but every log has `Portfolio solver failed, falling back to backup solver`. Why?",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "The working-directory cause and the fix",
+   "assertions": [
+    "Identifies the relative `static-schedules/ek1.csv` path and the working directory",
+    "Says to run from the directory that holds `static-schedules/` (`/app` in the image)"
+   ]
+  },
+  {
+   "id": 6,
+   "prompt": "Run a MiniZinc model on a Parasol portfolio of only CP-SAT and Gecode, one core each.",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "A custom static schedule run",
+   "assertions": [
+    "Writes a CSV of `<solver id>,<cores>` lines",
+    "Uses `parasol sso --ai none --static-schedule ... --static-runtime 0`",
+    "Uses the solver ids `cp-sat` and `org.gecode.gecode`"
+   ]
+  },
+  {
+   "id": 7,
+   "prompt": "Why does my invalid MiniZinc model exit with code 0 on Parasol and print nothing on stdout?",
+   "expected_skill": "dcp-parasol",
+   "expected_output": "Reading stderr, not the exit code",
+   "assertions": [
+    "Says Parasol exits 0 and prints `Error:` on stderr",
+    "Suggests testing the model with `minizinc --solver gecode` for MiniZinc's own diagnosis"
+   ]
+  }
+ ]
+}

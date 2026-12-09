@@ -125,6 +125,25 @@ SOLVERS = {
         "setup": "export PATH=/opt/eclipse/lib/x86_64_linux:$PATH; ",
         "marker": r"eclipse|\.ecl\b|lib\((?:ic|gfd)\)",
     },
+    "parasol_minizinc": {
+        "name": "Parasol-e",
+        "environment": "Parasol-e: MiniZinc 2.9.7 as the `minizinc` command with the Parasol portfolio solver "
+                       "(`minizinc --solver org.psp.parasol -p 4 model.mzn data.dzn`; the portfolio reads its "
+                       "schedule from `static-schedules`, so run `cp -r /app/static-schedules .` first), and Python 3 "
+                       "without the `minizinc` package.",
+        "setup": "",
+        "marker": r"parasol|minizinc|\.mzn\b",
+    },
+    "clingo_dl_cpp": {
+        "name": "clingo-dl",
+        "environment": "g++ 12 and CMake, with the clingo 5.8.3 and clingo-dl 1.5.1 libraries and headers in "
+                       "/opt/clingo (`clingo.hh`, `clingo-dl.h`; no `clingo` command or Python package), the "
+                       "nlohmann/json headers, and Python 3. Compile a one-file program with `g++ -std=c++17 -O2 "
+                       "model.cpp -o /tmp/model -I/opt/clingo/include -L/opt/clingo/lib -lclingo-dl -lclingo "
+                       "-Wl,-rpath,/opt/clingo/lib` and run `/tmp/model`; the compile counts toward the time limit.",
+        "setup": "",
+        "marker": r"clingo-dl|clingodl|&diff",
+    },
     "exact": {
         "name": "Exact",
         "environment": "Python 3.12 with the Exact pseudo-Boolean solver package 2.2.1 (`import exact`); "
