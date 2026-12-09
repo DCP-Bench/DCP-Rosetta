@@ -32,7 +32,8 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "hexaly_python": "model_hexaly.py",
           "jacop_java": "model_jacop_java.java",
           "aries_rust": "model_aries.rs",
-          "optalcp_python": "model_optalcp.py"}
+          "optalcp_python": "model_optalcp.py",
+          "didp_python": "model_didp.py"}
 
 # Integrations whose metadata says they cannot optimize. The pilot cases that
 # need an objective are not run for these, and they carry no MAXIMIZATION_SWAPS
@@ -42,8 +43,9 @@ def satisfaction_only(solver):
     return json.loads(path.read_text(encoding="utf-8")).get("optimization", True) is False
 
 
-# An integration that cannot enumerate (Parasol) answers one solution per instance; the pilot cases ask for
-# more only of the others.
+# An integration that cannot enumerate (Parasol, DIDP) answers one solution per instance; the pilot
+# cases ask for more only of the others, since the evaluator refuses a higher limit for it as
+# unsupported_capability.
 def enumerates(solver):
     path = integration_folder(solver, ROOT) / "metadata.json"
     return json.loads(path.read_text(encoding="utf-8")).get("enumeration") is True
@@ -96,7 +98,8 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "scip_python": ("minimize", "maximize"),
                       "idp_z3": ("minimize", "maximize"),
                       "hexaly_python": ("minimize", "maximize"),
-                      "optalcp_python": ("minimize", "maximize")}
+                      "optalcp_python": ("minimize", "maximize"),
+                      "didp_python": ("dp.Model(maximize=False)", "dp.Model(maximize=True)")}
 
 # n-queens, with the board size left as a placeholder so the same model can be
 # written either instance-agnostically or with the embedded example baked in.

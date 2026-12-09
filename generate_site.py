@@ -1008,6 +1008,7 @@ BACKEND_NAMES = {
     "ace": "ACE",
     "minion": "Minion",
     "idp-z3": "IDP-Z3",
+    "cabs": "CABS",
 }
 
 # Where one paradigm row sees only part of an integration's backends. PySAT's
