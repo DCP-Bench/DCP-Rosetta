@@ -96,6 +96,7 @@ skill works outside this repository; a skill in `skills/` works only inside it.
 | `skills/` | Instructions an agent follows here: `model-generator` runs a "campaign", `solver-setup` adds a framework and writes its standalone solver skill, `instance-curator` adds instances to the problems in `bench/`. |
 | `solvers/<solver>/skills/dcp-<name>/` | The public, Rosetta-independent solver skills, mirrored to [DCP-Bench/DCP-skills](https://github.com/DCP-Bench/DCP-skills). |
 | `generation/` | The campaign harness — work queue, run ledger, readiness gate — and `runs/`, each campaign's local ledger. See [generation/README.md](generation/README.md); its agent-facing contract is [generation/AGENTS.md](generation/AGENTS.md). |
+| `external_eval/` | Runs coding agents on benchmarks from outside this repository, with and without a solver skill, and has the benchmark's own validator judge them. See [external_eval/README.md](external_eval/README.md). |
 
 
 ## Evaluation framework
