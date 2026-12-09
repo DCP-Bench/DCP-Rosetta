@@ -128,21 +128,21 @@ submission and `request.json` under `/input`. The image's entrypoint is the runn
 - An objective set only inside a helper function is still recorded: the wrapper sees every
   `minimize`/`maximize` call on any `Model`.
 
-## Example
+## Skeleton
 
-A complete submission:
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_optalcp.py](../../../tests/fixtures/model_optalcp.py).
 
 ```python
+"""<problem>: <what the problem is>."""
 import optalcp as cp
 
 
 def create_model(instance):
-    """Two integers that sum to n; minimise x."""
-    n = instance["n"]
+    n = instance["n"]  # <what the field holds>
     model = cp.Model()
-    x = model.int_var(0, n, name="x")
-    y = model.int_var(0, n, name="y")
-    model.enforce(x + y == n)
-    model.minimize(x)
-    return model, {"x": x, "y": y}
+    x = [model.int_var(0, n - 1, name=f"x_{i}") for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `model.enforce(...)`, and for an optimisation
+    # `model.minimize(expr)` or `model.maximize(expr)`; no `model.solve()`
+    return model, {"x": x}
 ```

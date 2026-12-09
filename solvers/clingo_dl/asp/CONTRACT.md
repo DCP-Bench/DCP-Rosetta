@@ -144,17 +144,10 @@ system, user 65534, `HOME=/tmp`, a 512 MiB writable `/tmp` and `/input` read-onl
   warning. The runner refuses an instance integer or a program literal of ten or more digits
   that does not fit (`error`, "does not fit in 32 bits"); a computed value that overflows is
   not caught. Differences are `int` too; keep horizons well inside the range.
-- **Only differences.** `&diff { x - y } <= c` has two variables, a constant, and `<=`, `>=`,
-  `<`, `>`, `=`, `!=`. A sum (`x + y <= 3`), a product, a third variable or a variable
-  bound to a non-constant is `error` ("only constraints of form &diff {u - v} <= b are
-  accepted"). Compare with a constant using the zero node: `&diff { x - 0 } <= 5`.
+- **Only differences.** A `&diff` that is not `u - v` against a constant (a sum, a product,
+  a third variable) is `error` ("only constraints of form &diff {u - v} <= b are accepted").
 - **A variable has a value only if constrained.** The assignment holds the variables of
-  constraints that took part; an unconstrained output variable is an `error`. Give each output
-  a lower and an upper bound (`&diff { 0 - x } <= 0`, `&diff { x - 0 } <= H`): nothing keeps
-  an otherwise free variable at zero, and values may be negative.
-- **Variables are not atoms.** `&diff` variables are invisible to the ASP rules: no rule can
-  compute with a start time, only with a reified constraint
-  (`late(J) :- &diff { 0 - start(J) } <= -D, due(J,D).`), which is a theory atom in a body.
+  constraints that took part; an output variable no constraint mentions is an `error`.
 - **The output name must be unique to one carrier.** `x(1)` shown and the variable `x`
   both exist is an `error`; name the shown atoms and the variables differently if only one is
   declared.
@@ -167,37 +160,17 @@ system, user 65534, `HOME=/tmp`, a 512 MiB writable `/tmp` and `/input` read-onl
 - **Enumerating a free variable is slow**: each solution is one more solve call, so ask for
   few solutions when the outputs have slack.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_clingo_dl.lp](../../../tests/fixtures/model_clingo_dl.lp)
-(instance fields `n`, `optimize`, arriving as `n/1` and `optimize/1`; outputs `x`, `y`, carried by the
-difference-logic variables `x` and `y`; with `optimize` the objective is a clingo `#minimize`):
-
-```prolog
-val(0..N) :- n(N).
-1 { xv(X) : val(X) } 1.
-1 { yv(Y) : val(Y) } 1.
-
-% The tiny reference is an equality when not optimizing and a lower bound when it is.
-:- xv(X), yv(Y), n(N), optimize(false), X + Y != N.
-:- xv(X), yv(Y), n(N), optimize(true), X + Y < N.
-
-% The outputs are difference-logic variables, fixed to the chosen values.
-&diff { x - 0 } = X :- xv(X).
-&diff { y - 0 } = Y :- yv(Y).
-
-#minimize { X + Y : xv(X), yv(Y), optimize(true) }.
-```
-
-An objective that is a difference-logic variable (a makespan, three jobs on one machine, `dur/2`
-and `n/1` from the instance):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_clingo_dl.lp](../../../tests/fixtures/model_clingo_dl.lp).
 
 ```prolog
-job(0..N-1) :- n(N).
-{ before(I,J) } :- job(I), job(J), I < J.
-before(J,I) :- job(I), job(J), I < J, not before(I,J).
-&diff { start(I) - start(J) } <= -D :- before(I,J), duration(I,D).
-&diff { 0 - start(J) } <= 0 :- job(J).
-&diff { start(J) - makespan } <= -D :- duration(J,D).
-minimize_variable(makespan).
+% <problem>: <what the problem is>.
+% Input: n(N): <what the field holds>.
+
+% ... the model: rules, constraints and &diff atoms over the variables x(I), I in 0..N-1,
+% which carry the declared output x (or shown atoms x(I,V) with #show x/2.).
+% An optimisation adds one #minimize/#maximize statement, or one of:
+minimize_variable(<variable>).  % an optimisation only (or maximize_variable/1)
 ```

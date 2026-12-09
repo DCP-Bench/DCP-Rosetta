@@ -94,26 +94,22 @@ The licence is never built into the image.
 - Enumeration rebuilds the model every round: `build` must be deterministic (no randomness
   without a fixed seed, no dependence on time), or the no-goods refer to other variables.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_cpoptimizer.py](../../../tests/fixtures/model_cpoptimizer.py)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_cpoptimizer.py](../../../tests/fixtures/model_cpoptimizer.py).
 
 ```python
+"""<problem>: <what the problem is>."""
 from docplex.cp.model import CpoModel
 from docplex.cp.expression import integer_var
-from docplex.cp.modeler import minimize
 
 
 def build(instance):
-    n = instance["n"]
+    n = instance["n"]  # <what the field holds>
     model = CpoModel()
-    x = integer_var(0, n, name="x")
-    y = integer_var(0, n, name="y")
-    if instance["optimize"]:
-        model.add(x + y >= n)
-        model.add(minimize(x + y))
-    else:
-        model.add(x + y == n)
-    return model, {"x": x, "y": y}
+    x = [integer_var(0, n - 1, name=f"x_{i}") for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `model.add(...)`, and for an optimisation
+    # `model.add(minimize(expr))` or `model.add(maximize(expr))`; no `model.solve()`
+    return model, {"x": x}
 ```

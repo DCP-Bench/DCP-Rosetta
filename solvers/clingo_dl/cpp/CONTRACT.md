@@ -9,7 +9,7 @@ together with the driver [cpp/driver.cpp](cpp/driver.cpp) and the header
 control and clingo-dl theory, grounding, solving, optimising, enumeration and printing. The solver
 skill ([../skills/dcp-clingo-dl/SKILL.md](../skills/dcp-clingo-dl/SKILL.md), its `cpp` interface)
 covers the clingo-dl C API and clingo's C++ API with standalone programs (own `main`);
-[Example](#example) below shows how one becomes a submission. The submission is the ASP program
+[Skeleton](#skeleton) below shows how one becomes a submission. The submission is the ASP program
 (`&diff` constraints included) as text inside C++, so what the Python integration
 [clingo_dl_asp](../asp/CONTRACT.md) says about the language still holds.
 
@@ -181,15 +181,8 @@ then one `status` record on its stdout (the process's own `std::cout` and `print
 - **Printing does not reach the protocol.** The driver writes its records to a private copy of
   stdout and points `std::cout` and `printf` at stderr, so a model's own printing ends up in the
   log only. Values are reported through `output(...)` alone.
-- **Differences only.** `&diff { x - y } <= c` has two variables, a constant, and `<=`, `>=`, `<`,
-  `>`, `=`, `!=`. A sum, a product, a third variable or a variable bound to a non-constant is an
-  `error`. Compare with a constant using the zero node: `&diff { x - 0 } <= 5`.
-- **A variable has a value only if constrained**, and nothing keeps an otherwise free variable
-  at zero: give every output variable a lower and an upper bound (`&diff { 0 - x } <= 0`,
-  `&diff { x - 0 } <= H`); values may be negative.
-- **Variables are not atoms.** `&diff` variables are invisible to the ASP rules: no rule can
-  compute with a start time, only with a reified constraint
-  (`late(J) :- &diff { 0 - start(J) } <= -D, due(J,D).`).
+- **A variable has a value only if constrained**: an output variable no constraint mentions
+  is an `error`.
 - **Integers are 32-bit and wrap silently** (see [Instance](#instance)); differences are `int` too.
 - **No `#script`**: this build has no Python or Lua scripting.
 - **The output name must be unique to one carrier**: `x(1)` shown and the variable `x` both
@@ -197,75 +190,31 @@ then one `status` record on its stdout (the process's own `std::cout` and `print
 - **A reader that reads less than it returns** makes solutions look the same to the driver:
   two answers differing only in what the reader got elsewhere are not told apart, so the
   enumeration stops early. Read through `Solution`.
-- **Enumerating a free variable is slow**: each solution is one more solve call.
 - A forgotten `DCP_MODEL(M)` is a link error (`dcp_make` undefined): `compilation_error`.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_clingo_dl.cpp](../../../tests/fixtures/model_clingo_dl.cpp)
-(instance fields `n`, `optimize`; outputs `x`, `y`, carried by the difference-logic variables `x`
-and `y`; with `optimize` the objective is a clingo `#minimize`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_clingo_dl.cpp](../../../tests/fixtures/model_clingo_dl.cpp).
 
 ```cpp
 #include "dcp.h"
 
+// <What the problem is.>
 class Model : public dcp::Model {
  public:
   explicit Model(const json& instance) {
-    int n = instance.at("n");
-    bool optimize = instance.at("optimize");
+    int n = instance.at("n");  // <what the field holds>
     program("n(" + std::to_string(n) + ").");
     program(R"(
-val(0..N) :- n(N).
-1 { xv(X) : val(X) } 1.
-1 { yv(Y) : val(Y) } 1.
-
-% The outputs are difference-logic variables, fixed to the chosen values.
-&diff { x - 0 } = X :- xv(X).
-&diff { y - 0 } = Y :- yv(Y).
+% ... the model: rules, constraints and &diff atoms over the variables x(I), I in 0..N-1
 )");
-    if (optimize) {
-      // The sum is at least n, and minimised.
-      program(":- xv(X), yv(Y), n(N), X + Y < N.");
-      program("#minimize { X + Y : xv(X), yv(Y) }.");
-      minimize_cost();
-    } else {
-      program(":- xv(X), yv(Y), n(N), X + Y != N.");
-    }
-    output("x");
-    output("y");
+    // an optimisation: minimize_variable("v") or maximize_variable("v"), or a
+    // #minimize/#maximize statement in the program with minimize_cost()/maximize_cost()
+    output("x");  // one call per declared output
   }
 };
 DCP_MODEL(Model)
-```
-
-An objective that is a difference-logic variable (a makespan; three jobs on one machine, the
-durations from the instance field `duration`):
-
-```cpp
-#include "dcp.h"
-
-class Schedule : public dcp::Model {
- public:
-  explicit Schedule(const json& instance) {
-    std::vector<int> d = instance.at("duration");
-    std::string facts;
-    for (size_t j = 0; j < d.size(); ++j) facts += "dur(" + std::to_string(j) + "," + std::to_string(d[j]) + "). ";
-    program(facts);
-    program(R"(
-job(J) :- dur(J,_).
-{ before(I,J) } :- job(I), job(J), I < J.
-before(J,I) :- job(I), job(J), I < J, not before(I,J).
-&diff { start(I) - start(J) } <= -D :- before(I,J), dur(I,D).
-&diff { 0 - start(J) } <= 0 :- job(J).
-&diff { start(J) - makespan } <= -D :- dur(J,D).
-)");
-    minimize_variable("makespan");
-    output("start");      // the variables start(0), start(1), ...
-    output("makespan");
-  }
-};
-DCP_MODEL(Schedule)
 ```
 
 ### From a standalone program to a submission

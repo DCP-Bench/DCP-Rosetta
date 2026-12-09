@@ -158,39 +158,32 @@ dcp_aries=/opt/rust/libdcp_aries.rlib -L dependency=/opt/rust/deps'`.
   names need no `use`; reach other Aries items through `aries_solver::...`.
 - **Do not print to stdout** (`println!`): the binary's stdout is the runner protocol. Use
   `eprintln!` for logs.
-- **`Var + Var` is not defined.** Build a linear sum from `LinSum::zero() + x + y` (or
-  `iter.sum::<LinSum>()`), then compare with `eq`, `leq`, `geq` (free functions taking
-  `impl Into<LinSum>`) or the `.eq/.leq/.geq` methods of `LinSum`.
 - **The objective must be a `LinTerm`** (a `Var`, or `x * k + c`), not a `Lit` or a sum of
   variables; tie a sum to a fresh `Var`.
 - **`build` must be deterministic**: it runs twice for an optimisation (no randomness,
   no clock, no hash-map iteration order).
 - **Outputs must be present variables**: an optional variable (one with a presence
   literal) that can be absent makes the driver panic when it is output.
-- **Variable bounds stop at 715827882** (`INT_CST_MAX`): `new_variable` panics beyond it,
-  so size every domain and big-M from the data and keep it inside that range.
+- **Variable bounds stop at 715827882** (`INT_CST_MAX`): `new_variable` panics beyond it
+  (see [Outputs](#outputs)).
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_aries.rs](../../../tests/fixtures/model_aries.rs)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_aries.rs](../../../tests/fixtures/model_aries.rs).
 
 ```rust
+// <What the problem is.>
 fn build(inst: &Instance, model: &mut Model) -> Outputs {
-    let n = inst.int("n");
-    let x = model.new_variable(0, n);
-    let y = model.new_variable(0, n);
+    let n = inst.int("n"); // <what the field holds>
+    // <the declared output>
+    let x: Vec<Var> = (0..n).map(|_| model.new_variable(0, n - 1)).collect();
+
+    // ... the model: constraints posted with `model.enforce(...)`
+
     let mut out = Outputs::new();
     out.put("x", x);
-    out.put("y", y);
-    if inst.flag("optimize") {
-        model.enforce(geq(LinSum::zero() + x + y, n));
-        let total = model.new_variable(0, 2 * n);
-        model.enforce(eq(total, LinSum::zero() + x + y));
-        out.minimize(total);
-    } else {
-        model.enforce(eq(LinSum::zero() + x + y, n));
-    }
+    // an optimisation: out.minimize(objective) or out.maximize(objective), a Var
     out
 }
 ```

@@ -134,25 +134,24 @@ results then come from the portfolio minus Gurobi, and carry `licence: size-limi
 
 - **The `output` item is not what Parasol prints.** Any model written for `minizinc_gecode` works; the
   output item is evaluated by MiniZinc on the final solution, not by the solvers that found it.
-- **Search annotations may be ignored.** The solver that answers is whichever of seven finishes first.
-- **Float objectives and variables** abort CP-SAT's reader and are supported by few members; stay with
-  integers (the contract wants an integer objective anyway).
 - **Several members and little CPU**: the schedule starts seven solvers, so on one core each runs slowly and a
   hard instance may time out where eight cores would solve it.
 - **Unproven optima are never reported** (`timeout`), however good the incumbents.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn) (instance
-fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission, the same as for [minizinc_gecode](../../minizinc/minizinc/CONTRACT.md#skeleton);
+the model goes where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn).
 
 ```minizinc
-int: n;
-bool: optimize;
-var 0..n: x;
-var 0..n: y;
-constraint if optimize then x+y >= n else x+y = n endif;
-var int: objective = if optimize then x+y else 0 endif;
-solve minimize objective;
-output ["{\"x\":", show(x), ",\"y\":", show(y), "}"];
+% <problem>: <what the problem is>.
+int: n;                              % <what the field holds>
+array[1..n] of var 1..n: x;          % <the declared output>
+
+% ... the model: constraints, and for an optimisation the objective's expression
+
+var int: objective = <the problem's objective>;  % an optimisation only
+solve minimize objective;            % or maximize; a satisfaction problem: solve satisfy;
+output ["{\"x\": ", showJSON(x), "}"];  % one JSON object, every declared output
 ```

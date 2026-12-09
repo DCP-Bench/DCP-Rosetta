@@ -26,8 +26,7 @@ It must return a 2-tuple `(model, decode)`: a `didppy.Model` and a function
 
 `instance` is the JSON object as a plain Python `dict`: integers, Booleans, strings, and
 nested `list`s, 0-based, ragged lists and mixed rows as they are. Read only the keys you
-use; `name` and `note` may be present. Turn the data into didppy tables
-(`model.add_int_table(...)`) or use it in Python while building transitions.
+use; `name` and `note` may be present.
 
 ## Outputs
 
@@ -66,10 +65,7 @@ its objective (0) is ignored by the evaluator.
 
 - Solver: `dp.CABS(model, f_operator=<from the model>, time_limit=<seconds left>,
   quiet=True, threads=1)`, with CABS's defaults otherwise (`keep_all_layers=False`,
-  initial beam 1); the submission cannot change these. So design the state graph to be
-  acyclic and layered (every transition progresses towards a base case) and add a valid,
-  tight dual bound: CABS proves optimality only when its beam closes, which a dual bound
-  of `0` makes slow.
+  initial beam 1); the submission cannot change these.
 - The runner calls `solver.search_next()` until it terminates and reports every improving
   solution as an `incumbent` (its path cost; with `incumbent_values`, also `decode` of its
   transitions). A first solution that the search proves optimal at once is no incumbent.
@@ -105,62 +101,39 @@ e.g. `docker run --rm --network none --entrypoint python dcp-eval/didp_python:v1
 - A Rust panic inside didppy (a table index or set element out of range, an element
   expression below 0) is `pyo3_runtime.PanicException`, which the runner reports as
   `execution_error` with didppy's message (e.g. `insert at index 7 exceeds fixbitset
-  size 4`). Size object types and tables from the data.
-- An invalid dual bound (above the remaining cost of a minimisation, below the remaining
-  value of a maximisation) or a false `less_is_better` on a resource variable lets CABS
-  prune the optimum and still claim it: the evaluator then reports
-  `suboptimal_solution`. When in doubt, drop the bound or the resource flag and compare.
+  size 4`).
+- An optimum CABS claims but missed (an invalid dual bound or resource-variable flag) is
+  reported by the evaluator as `suboptimal_solution`.
 - Output conventions are decoded, not constrained: `decode` must produce every declared
   output from the transitions alone (a value the DP never chose, such as the position of
   an item that was not placed, must still follow the description's convention).
-- A problem whose answer is not a sequence of choices with an additive, max or min
-  objective (a pure feasibility puzzle over many interacting constraints) may need a
-  state too large to search; the runner cannot help, so expect `execution_timeout` or
-  `memory_limit` there.
 
-## Example
+## Skeleton
 
-The pilot fixture, [tests/fixtures/model_didp.py](../../../tests/fixtures/model_didp.py),
-a complete submission:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_didp.py](../../../tests/fixtures/model_didp.py).
 
 ```python
-# tiny: a DIDP model from DCP Rosetta, the pilot fixture of didp_python.
-# Run it (after `pip install didppy`) on an instance file with:
-#   python model_didp.py tiny.json
+# <problem>: a DIDP model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install didppy`):
+#   python <problem>.py <problem>.json
 
 import didppy as dp
 
 
 def create_model(instance):
-    """Choose x and y in 0..n with x + y = n; when optimize is set, x + y >= n
-    with x + y as small as possible. DP: choose x, then y; the state is the
-    stage and the sum so far."""
-    n = instance["n"]                # the largest value of x and y
-    optimize = instance["optimize"]  # true: minimise x + y
-
-    model = dp.Model(maximize=False)
-    stage = model.add_object_type(number=3)
-    # i: 0 while choosing x, 1 while choosing y, 2 when done
-    i = model.add_element_var(object_type=stage, target=0)
-    # total: x + y of the values chosen so far
-    total = model.add_int_var(target=0)
-
-    # Give the variable of this stage the value k; an optimisation pays k.
-    for k in range(n + 1):
-        model.add_transition(dp.Transition(
-            name=f"{k}",
-            cost=(k if optimize else 0) + dp.IntExpr.state_cost(),
-            preconditions=[i < 2],
-            effects=[(i, i + 1), (total, total + k)],
-        ))
-    # Both chosen, and the sum meets the requirement.
-    model.add_base_case([i == 2, total >= n if optimize else total == n])
-    # The cost still to come is at least 0 (minimising), at most 2n (maximising).
-    model.add_dual_bound(2 * n if model.maximize else 0)
+    """<What the problem is, and the DP: the state and the transitions.>"""
+    n = instance["n"]  # <what the field holds>
+    model = dp.Model(maximize=False)  # maximize=True for a maximisation
+    # ... the model: state variables, tables, named transitions with their costs,
+    # base cases and dual bounds
 
     def decode(transitions):
-        x, y = (int(t.name) for t in transitions)
-        return {"x": x, "y": y}
+        x = [...]  # <the declared output, read off the transitions' names>
+        return {"x": x}
 
     return model, decode
 
@@ -186,9 +159,9 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model starts with a header and ends with a run block like the example's, with
-`tiny` replaced by the problem id. The runner loads the file as module `candidate`, so the
-block never runs during evaluation. The header:
+Every model starts with the skeleton's header and ends with its run block, with
+`<problem>` replaced by the problem id. The runner loads the file as module `candidate`, so
+the block never runs during evaluation. For example, the header:
 
 ```python
 # knapsack: a DIDP model from DCP Rosetta.
@@ -198,7 +171,7 @@ block never runs during evaluation. The header:
 #   python knapsack.py knapsack.json
 ```
 
-The run block is the example's. In a model whose costs use `dp.max` (or `dp.min`, `*`),
+In a model whose costs use `dp.max` (or `dp.min`, `*`),
 the block passes the same operator the runner infers:
 `dp.CABS(model, f_operator=dp.FOperator.Max, quiet=True)`. A satisfaction model leaves out
 the `objective =` line. For a problem whose instance file is `[]`, the header names no
