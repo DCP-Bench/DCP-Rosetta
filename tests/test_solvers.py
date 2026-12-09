@@ -33,7 +33,9 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "jacop_java": "model_jacop_java.java",
           "aries_rust": "model_aries.rs",
           "optalcp_python": "model_optalcp.py",
-          "didp_python": "model_didp.py"}
+          "didp_python": "model_didp.py",
+          "yices_python": "model_yices.py",
+          "yices_c": "model_yices_c.c"}
 
 # Integrations whose metadata says they cannot optimize. The pilot cases that
 # need an objective are not run for these, and they carry no MAXIMIZATION_SWAPS
