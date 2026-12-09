@@ -56,3 +56,18 @@ H = 1,000 gives 10,000 and 18,963, H = 10,000 gives 100,000 and 189,963, so one 
 value. Levels-v2 hermax models over a day in seconds were killed for memory in both arms. The
 Tight domains bullet now states the size and asks for a window per variable from the data. It
 warns against a coarser time unit: Paramita t-f4e430e1 cut the grid and became wrong.
+
+### hermax 1.3.6 (2026-12-09)
+
+The image moved to hermax 1.3.6 (python-sat 1.9.dev26). `Model.int` now uses "the automatic
+model policy": `IntVar.encoding` is `order` below 64 values and `binary` from 64 on
+(`Model._binary_min_domain = 64`, `m.set_integer_binary_threshold(min_domain=64)`). The same
+ten chained starts, `to_cnf()`: H = 50 (order) 500 variables and 913 clauses, H = 100 277 and
+409, H = 1,000 442 and 625, H = 10,000 662 and 963, H = 86,400 827 and 1,209, so a day in
+seconds is no longer large. The Domains bullet now states both encodings and the switch, and
+no longer warns about size per value. New API rows, run in the image together with every other
+listed form: `m.product(x, y)` and `m.product(b, x)` return an exact IntVar, `m.abs(e)` an
+IntVar and built-in `abs(e)` a lazy `AbsExpr`; `m.no_overlap(starts, durations)` returns a
+constraint that a bare call does not post (two overlapping starts stayed `sat`);
+`m.cumulative` takes IntVar durations (three tasks, capacity 1, durations ≥ 3: makespan 9).
+A product-and-abs model gave the brute-force optimum (12).
