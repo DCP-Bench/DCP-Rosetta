@@ -27,6 +27,17 @@ The driver calls it once, by reflection, with a fresh `Model`. Anything thrown f
 with the message and the top of the stack, except an `InconsistencyException`, which means a constraint is
 refuted at the root: the instance is then `unsat`.
 
+`Model` is the driver's own class ([java/dcp/Model.java](java/dcp/Model.java)), not a MaxiCP one. It holds the
+solver and registers the variables the search branches on:
+
+- `m.cp()`: the `CPSolver`, for `CPFactory` constructors and `m.cp().post(...)`;
+- `m.intVar(lo, hi)`, `m.intVarArray(n, lo, hi)`, `m.boolVar()`, `m.boolVarArray(n)`: decision variables,
+  registered for branching (see [Solving](#solving));
+- `m.minimize(x)` / `m.maximize(x)`: the objective (see [Objective](#objective)).
+
+A variable made with `CPFactory` directly (`makeIntVar(m.cp(), lo, hi)`) is not registered: the search branches on
+it only when it is an output. Make every decision variable through `m`.
+
 ## Instance
 
 `inst` wraps the instance JSON; values reach the model unchanged, arrays 0-based as in the JSON:
