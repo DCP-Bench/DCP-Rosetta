@@ -27,6 +27,6 @@ First write a correct model. Then make it fast for CBC (LP-based branch and cut)
 - **Symmetry:** interchangeable objects `x[i] <= x[i + 1]` cut equivalent branches.
 - **Implied constraints:** redundant totals `xsum(cap) >= sum(demand)` tighten the LP.
 - **Build with `xsum`:** one `LinExpr`; builtin `sum` copies the expression per term (~20x slower on 20000 terms).
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://python-mip.readthedocs.io/

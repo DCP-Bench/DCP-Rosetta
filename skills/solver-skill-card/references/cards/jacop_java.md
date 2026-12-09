@@ -46,6 +46,6 @@ First write a correct model. Then make it fast for JaCoP:
 - **All-different:** `Alldistinct(vars)` is domain-consistent.
 - **Symmetry:** `XlteqY(a[i], a[i + 1])` for interchangeable variables; `LexOrder(rowA, rowB)` for identical rows.
 - **Search:** `SimpleSelect<>(decisionVars, new SmallestDomain<>(), new IndomainMin<>())` over the deciding variables only.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/radsz/jacop

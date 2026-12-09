@@ -26,12 +26,12 @@ print(r[value], [r[xi] for xi in x])
 
 ## Efficient modelling
 First write a correct model. Then make it fast for hermax (SAT/MaxSAT):
-- **Tight domains:** `m.int(name, lb, ub)` is ladder-encoded, so clauses grow with the range; use the tightest `lb`/`ub`, including for objective/bound vars.
+- **Tight domains:** `m.int(name, lb, ub)` is ladder-encoded, one literal per value (50 times over a day in seconds: 4M); give each its window from the data, tight objective bounds; never coarsen time.
 - **Booleans for choices:** `m.bool_matrix` with `row.exactly_one()` and `m.obj += sum(w * xi ...)` give one literal per option and weighted soft clauses.
 - **Built-in globals:** `xs.all_different()`, `m.table([x, y], allowed=rows)`, `m.cumulative(starts, durs, dems, cap)` pick their encoding from the sizes; do not rebuild them from pairwise `|` clauses.
 - **Conditional constraints:** `m &= (s[i] + p[i] <= s[j]).only_if(b)` holds only when `b` does, without big-M terms.
 - **Symmetry:** only items identical in data and role: `m &= xs.increasing()`.
-- **Implied constraints:** `m &= sum(cap) >= total_demand`; create Booleans only for pairs that can occur.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+- **Implied constraints:** `m &= sum(cap) >= total_demand`; Booleans only for pairs that can occur.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://hermax.readthedocs.io/en/latest/

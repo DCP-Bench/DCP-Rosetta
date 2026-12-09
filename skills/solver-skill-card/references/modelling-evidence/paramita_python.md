@@ -43,3 +43,15 @@ their no-skill counterparts did not:
 The card now says a one-hot for an optional choice sums to its use literal, that only
 combinations no feasible solution uses may be omitted, with enough bits for the range,
 and that symmetry breaking applies only to objects identical in data and role.
+
+### Integers and long horizons (2026-12-09)
+
+paramita_python:v1 has no integer type (`paramita.modelling` exports `Bool` and expression
+classes; `paramita.encoders` only `PbToCnfEncoder`), so every integer is hand-built. Levels-v2
+with-skill models slipped in hand-encoded integers: t-8a9d15c6 had a sign error in a charge
+function, and t-113cdbb2 put `sum(y) == 1` on an optional choice. The API row now says how to
+build an integer once as an expression (one-hot or offset bits) and reuse it. Checked:
+`x = 3 + sum(2**q * b[q])`, `y = sum(2**q * c[q])` with `x + 5 <= y`, `y - x >= 9`, `x >= 6`,
+CaDiCaL 3.0.0, gives SAT with x = 6, y = 16. The Domains bullet sends long ranges to bits with
+a window per variable. "Weights over their gcd" was dropped from the objective bullet: it
+changes the reported cost unless the result is rescaled.

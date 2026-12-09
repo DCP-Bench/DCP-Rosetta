@@ -32,6 +32,6 @@ First write a correct model. Then make it fast for Z3 (SMT: SAT core plus arithm
 - **Objective:** `tot == z3.Sum(terms)`, `0 <= tot <= ub`, then `opt.minimize(tot)`.
 - **Lookups:** small constant table as `z3.Or([z3.And(...) ...])`, no arrays needed; large as `z3.Array`, bounded index.
 - **Symmetry, implied:** `x[i] <= x[i + 1]` over interchangeable objects; `z3.Sum(caps) >= z3.Sum(demands)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://z3prover.github.io/api/html/namespacez3py.html

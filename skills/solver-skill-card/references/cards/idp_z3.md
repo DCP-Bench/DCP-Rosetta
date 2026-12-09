@@ -39,6 +39,6 @@ First write a correct model. Then make it fast for IDP-Z3 (grounds FO(.) over fi
 - **Products:** `!t in T, k in K: l(t) = k => c(t) = k * p(t).` leaves linear terms when `K` is small.
 - **Symmetry:** `!i, j in Pos: j = i + 1 => x(i) =< x(j).` for interchangeable items.
 - **Implied:** a redundant total `#{ p in Pos: x(p) > 1 } = 2.` adds a constraint implied by the rest.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.idp-z3.be/

@@ -39,6 +39,6 @@ First write a correct model. Then make it fast for HiGHS (LP-based branch and cu
 - **Linear objective:** costs by `changeColCost` (table cost `Σ c[i][v]·y[i][v]`) form the LP objective, so the relaxation bound reflects them.
 - **Symmetry:** for interchangeable objects, `x[i] - x[i+1] <= 0` rows forbid permuted copies of a solution.
 - **Implied rows:** `Σ capacity >= Σ demand`; create only columns that can occur, to keep the LP small.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://ergo-code.github.io/HiGHS/stable/interfaces/cpp/

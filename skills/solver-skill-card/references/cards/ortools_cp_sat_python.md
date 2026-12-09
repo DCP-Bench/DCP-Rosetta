@@ -32,6 +32,6 @@ First write a correct model. Then make it fast for OR-Tools CP-SAT:
 - **Symmetry:** interchangeable items `model.add(x[i] <= x[i + 1])`.
 - **Implied constraints:** redundant totals (Σ capacity ≥ Σ demand); `add_inverse(f, g)` as second view.
 - **Search:** `add_decision_strategy(xs, cp_model.CHOOSE_MIN_DOMAIN_SIZE, cp_model.SELECT_MIN_VALUE)` only for an order you know is good.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://developers.google.com/optimization/cp

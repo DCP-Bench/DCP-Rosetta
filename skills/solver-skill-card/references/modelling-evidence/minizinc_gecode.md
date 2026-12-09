@@ -24,3 +24,14 @@ Every construct in the card's Efficient modelling section was run in the solver'
 ## Fix pass
 - Changes: added `include "globals.mzn";` (Domains); dropped the unverified "a path adds a dummy node"; Lookups now say the index variable is declared inside the index set; Symmetry notes `increasing` allows ties vs `strictly_increasing`. No performance claims were present.
 - Verified: fix_minizinc_gecode/c.mzn combines circuit with set-restricted domains, d[i,succ[i]], set-domain var, increasing, lex_lesseq, value_precede_chain, global_cardinality, sum of bools, cumulative, disjunctive, seq_search(first_fail/dom_w_deg/indomain_split) + minimize, run via `podman run --rm --network=none --entrypoint minizinc -v $PWD:/w:Z localhost/dcp-eval/minizinc_gecode:v1 --solver gecode /w/c.mzn` -> `[5, 1, 4, 2, 3] 12 4 [1, 1, 1, 1] [1, 1, 2, 3] [true, true, false] [0, 2, 0]` (optimal). e.mzn: strictly_increasing -> [1,2,3]; increasing with q[1]=q[2] -> [1,1,1] (ties allowed).
+
+### Levels-v2 study (2026-12-09)
+
+Run in minizinc_gecode:v1. A model that uses `all_different` without `include "globals.mzn"`
+fails with "type error: no function or predicate with name `all_different' found"
+(5 with-skill models). `show` on a 2-D array prints it flat (`[0, 1, 2, 1, 2, 3]`), while
+`showJSON` keeps the rows (`[[0, 1, 2], [1, 2, 3]]`). The example now includes globals.mzn,
+names its objective `objective` and prints one JSON object (`{"objective": 22, "x": [false,
+true, true]}`). The Search bullet (`solve :: seq_search(...)`) was dropped. An annotated solve
+item cannot be rewritten to enumerate optima, and models copied it against their
+integration's rules. Gecode's default search is used instead.

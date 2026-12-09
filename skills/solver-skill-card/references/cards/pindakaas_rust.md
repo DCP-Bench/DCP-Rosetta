@@ -40,6 +40,6 @@ First write a correct model. Then make it fast for Pindakaas (clauses for CaDiCa
 - **Lookups:** `r = row[idx]` for data `row`: per `j`, `let a = idx.equals(&mut s, j)?; let b = r.equals(&mut s, row[j])?;` `s.add_clause([!a, b])?`; table: selector `t` per tuple, `Equal 1` over them, `[BoolVal::Lit(!t), x_c = value]` per column.
 - **Symmetry:** interchangeable items: that `Linear` on `x_a - x_b`, `LessEq`, `0`.
 - **Implied constraints:** extra `Linear` totals (Σ rows = Σ columns).
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.rs/pindakaas/0.6.0/pindakaas/

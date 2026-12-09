@@ -202,6 +202,8 @@ Each folder under `assets/` is a standalone program with a README:
 | `ValueError: __bool__ should not be called on a CPMPy expression` | Python `max`, `min`, `any`, `all` or an `if` on an expression | use `cp.max`, `cp.min`, `cp.any`, `cp.all`; the built-in `sum` works but prefer `cp.sum` |
 | `TypeError: list indices must be integers or slices, not _IntVarImpl` | Python list indexed by a variable | `cp.cpm_array(list)[var]` |
 | `IndexError: only integers, slices ...` | NumPy array indexed by a variable | `cp.cpm_array(np_array)[var]` |
+| `TypeError: '_IntVarImpl' object is not subscriptable` | `cp.intvar(lb, ub, shape=n)` with `n == 1` (or no `shape`) gives one variable, not an array | `shape=(n,)` |
+| `AttributeError: 'CPM_ortools' object has no attribute 'csemap'` when solving | `cp.NoOverlap(start, duration)` or `cp.Cumulative(...)` without `end`, with variable durations (CPMpy 1.0.0) | pass `end` variables: `cp.NoOverlap(start, duration, end)` |
 | `ValueError: operands could not be broadcast together` | mismatched shapes in `*` | match the shapes; NumPy broadcasting rules apply |
 | `NotSupportedError: Specify the solver when using kwargs` | `solve(time_limit=...)` without `solver=` | `solve(solver="ortools", time_limit=...)` |
 | `AttributeError` from `DirectConstraint` | name is not a native method of the solver | use the native name, e.g. `"AddAllDifferent"` for OR-Tools |

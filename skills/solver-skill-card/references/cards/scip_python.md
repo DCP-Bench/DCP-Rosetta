@@ -28,6 +28,6 @@ First write a correct model. Then make it fast for SCIP:
 - **Minimax objective:** bounded `z` with `addCons(z >= expr_i)` per item, then `setObjective(z, "minimize")`.
 - **Symmetry:** only items identical in data and role: `addCons(o[i] <= o[i + 1])`.
 - **Implied constraints:** totals the LP cannot infer, `quicksum(cap) >= total_demand`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://pyscipopt.readthedocs.io/

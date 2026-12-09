@@ -204,7 +204,11 @@ A literal is blocked with `get_true_predicate()` or `get_false_predicate()`, whi
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `cannot find type 'DomainId'` (or `Literal`) | The variable types are not imported | `use pumpkin_solver::core::variables::{DomainId, Literal};` |
 | `no method named 'scaled' found for struct 'DomainId'` | `TransformableVariable` not imported | `use pumpkin_solver::core::variables::TransformableVariable;` |
+| `cannot find 'constraints' in 'pumpkin_solver'` | The constraint functions are at the crate root | `pumpkin_solver::less_than_or_equals(...)`, not `pumpkin_solver::constraints::...` |
+| `no method named 'expect'` (or `ok`, `post`) `found for unit type '()'` | `.post()`, `.reify(b)` and `.implied_by(b)` return `()` | End the statement there: `solver.add_constraint(c).post();` |
+| `type mismatch resolving <Vec<Literal> as IntoIterator>::Item == Predicate` | `solver.add_clause` takes predicates | Post `pumpkin_solver::clause(lits, tag)` with `add_constraint`, or map each literal with `get_true_predicate()` |
 | `no method named 'disequality_predicate'` | `PredicateConstructor` not imported | Import it from `pumpkin_solver::core::predicates` |
 | `resolver does not live long enough` or `cannot borrow solver as mutable more than once` | The result of `satisfy` borrows the solver and resolver, and a `match` at the end of `main` keeps the borrow | Bind the result first: `let result = solver.satisfy(..); match result { .. }`; add clauses after the match |
 | `Failed to execute git command` while building | git is not on PATH (slim container images often lack it) | Install git. Any git works, even outside a repository |

@@ -46,3 +46,13 @@ A with-skill model (trial t-6c88f94c, train-station scheduling) copied the card'
 makespan bound and every optional non-overlap were missing, so it reported objectives
 below the true optimum. Its no-skill counterpart wrote `m &= (...).only_if(...)`. The card
 now shows `m &=` on every constraint idiom and says a bare call posts nothing.
+
+### Long horizons (2026-12-09)
+
+hermax:v1 (`Model.int` docstring: "Create a ladder-encoded bounded integer variable"; no other
+integer encoding on `Model`). Ten `m.int_vector("s", 10, 0, H)` starts chained by
+`m &= s[i] + 5 <= s[i + 1]`, `to_cnf()`: H = 100 gives 1,000 variables and 1,863 clauses,
+H = 1,000 gives 10,000 and 18,963, H = 10,000 gives 100,000 and 189,963, so one literal per
+value. Levels-v2 hermax models over a day in seconds were killed for memory in both arms. The
+Tight domains bullet now states the size and asks for a window per variable from the data. It
+warns against a coarser time unit: Paramita t-f4e430e1 cut the grid and became wrong.

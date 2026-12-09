@@ -40,6 +40,6 @@ First write a correct model. Then make it fast for MaxiCP:
 - **Tight domains:** tightest bounds in `makeIntVar(cp, lb, ub)` or `makeIntVar(cp, Set.of(...))`; `element(row, idx)` narrows `idx` to valid indices.
 - **Symmetry:** only items identical in data and role: `cp.post(le(x[i], x[i + 1]))`.
 - **Implied constraints:** totals the solver cannot infer: `sum(bools, k)` over a partition, Σ capacity ≥ Σ demand.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: http://www.maxicp.org
