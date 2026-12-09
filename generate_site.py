@@ -988,6 +988,7 @@ BACKEND_NAMES = {
     "cplex": "CPLEX",
     "exact": "Exact",
     "gurobi": "Gurobi",
+    "cpoptimizer": "CP Optimizer",
     "glucose4, CoreTrail": "Glucose 4.1 (SAT), CoreTrail (MaxSAT)",
     "highs": "HiGHS",
     "gecode": "Gecode",
