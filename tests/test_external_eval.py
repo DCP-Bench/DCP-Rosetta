@@ -323,15 +323,15 @@ class Harnesses(unittest.TestCase):
         space = "C:\\runs\\t\\workspace"
         calls = [("Read", {"file_path": "C:\\runs\\t\\workspace\\TASK.md"}),
                  ("Bash", {"command": 'cd "C:\\runs\\t\\workspace" && sh ./run-submission 2>/dev/null'}),
-                 ("Bash", {"command": "ls /c/runs/t/workspace/submission; cat /c/Users/me/repo/solutions/a.py"}),
-                 ("Read", {"file_path": "C:\\Users\\me\\repo\\AGENTS.md"}),
+                 ("Bash", {"command": "ls /c/runs/t/workspace/submission; cat /c/data/me/repo/solutions/a.py"}),
+                 ("Read", {"file_path": "C:\\data\\me\\repo\\AGENTS.md"}),
                  ("Write", {"file_path": "submission/run.sh", "content": "python3 /tmp/work/solve.py"})]
         events = [{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": values}]}}
                   for name, values in calls]
         summary = harnesses.Claude().summary("\n".join(json.dumps(event) for event in events), space)
-        self.assertEqual(summary["outside_paths"], ["c:/users/me/repo/agents.md", "c:/users/me/repo/solutions/a.py"])
-        self.assertEqual(harnesses.Claude().outside("/home/me/ws", "cat /home/me/ws/TASK.md /etc/passwd"), ["/etc/passwd"])
-        spill = "C:\\Users\\me\\.claude\\projects\\C--runs-ws\\77b5-0bca\\tool-results\\b3q7.txt"
+        self.assertEqual(summary["outside_paths"], ["c:/data/me/repo/agents.md", "c:/data/me/repo/solutions/a.py"])
+        self.assertEqual(harnesses.Claude().outside("/srv/me/ws", "cat /srv/me/ws/TASK.md /etc/passwd"), ["/etc/passwd"])
+        spill = "C:\\data\\me\\.claude\\projects\\C--runs-ws\\77b5-0bca\\tool-results\\b3q7.txt"
         self.assertEqual(harnesses.Claude().outside(space, spill), [])
         custom_spill = "/cw/dcp-eval/claude-config/projects/ws/abc/tool-results/x.txt"
         self.assertEqual(harnesses.Claude().outside("/cw/dcp-eval/runs/r1/trials/t1/workspace", custom_spill), [])
