@@ -175,6 +175,10 @@ See also the shared table in [SKILL.md](../../SKILL.md#common-issues).
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
+| A sum or comparison is off by a Boolean, with no error | a Boolean mixed with an Int is silently taken as 0/1 (`x + b` is `x + If(b, 1, 0)`) | write `If(b, 1, 0)` explicitly |
+| `RuntimeError: invalid argument 'abc' for 's', expected an integer` | a string from the instance in an arithmetic position | turn strings into numbers first |
+| `unknown` at the time limit | nonlinear integer arithmetic: a product of two unknowns (`a * b == 7000021`, `c * c * d == 2 * 10**12 + 1`); products with a constant factor are linear and fast | avoid products of two variables where a constant factor or a table will do |
+| A model with `ForAll`/`Exists` behaves unexpectedly | quantifiers are untested in this integration | treat them as unsupported; expand over the finite range instead |
 | `RuntimeError: unrecognized option: timeout.` | `s.set("timeout", ...)` is not a cvc5 option | `s.set("tlimit-per", ms)` |
 | `RuntimeError: unrecognized option: <name>.` | misspelt option name | list them with `cvc5.Solver().getOptionNames()` |
 | `TypeError: unsupported operand type(s) for +: 'BoolRef' and 'BoolRef'` | `Sum` over Boolean terms | `Sum([If(b, 1, 0) for b in bs])` |

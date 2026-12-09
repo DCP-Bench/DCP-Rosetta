@@ -92,36 +92,29 @@ dcp-eval/cpmpy_python:v1 -c '...'`.
 - A float anywhere in an expression raises at build time (`TypeError: Multiplication does
   not support float constants`), which surfaces as `execution_error`. Scale to integers.
 
-## Example
+## Skeleton
 
-A complete submission:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_cpmpy.py](../../../tests/fixtures/model_cpmpy.py).
 
 ```python
-# knapsack: a CPMpy model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a CPMpy model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install cpmpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 import cpmpy as cp
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    # x[i] is true when the hiker packs item i
-    x = cp.boolvar(shape=len(values), name="x")
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    x = cp.intvar(0, n - 1, shape=n, name="x")  # <the declared output>
     model = cp.Model()
-    # The packed items weigh no more than the backpack can carry.
-    model.add(cp.sum(x * weights) <= capacity)
-    # Pack the most valuable selection.
-    model.maximize(cp.sum(x * values))
-
+    # ... the model: constraints with `model.add(...)`, and for an optimisation
+    # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
 
 
@@ -142,8 +135,8 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model starts with the header and ends with the run block of the example, with
-`knapsack` replaced by the problem id. The runner loads the file as module `candidate`, so
+Every model starts with the header and ends with the run block of the skeleton, with
+`<problem>` replaced by the problem id. The runner loads the file as module `candidate`, so
 the block never runs during evaluation.
 
 For a problem whose instance file is `[]`, the header and run block are:

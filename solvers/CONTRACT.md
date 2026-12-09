@@ -11,6 +11,15 @@ environment variables, network, preinstalled packages). The skill's examples are
 standalone programs, not submissions. Where the skill and a contract disagree about a
 submission, the contract wins, and the skill is corrected if it is wrong about the solver.
 
+**A contract is about plugging in, not about modelling.** It says how a model is handed
+to the runner and how the runner reads it back, so that the evaluator can run and
+validate it; with the contracts alone a modeller can write a submission the evaluator
+accepts as well-formed, but learns nothing about how to model in the solver. So an
+integration contract names the API only where the plumbing needs it (the entrypoint, the
+container the outputs go back in, the call that hands over the objective) and holds no
+worked model, no constraint, encoding or search advice, and no limitation of the solver
+that is not about how the runner reads a submission. All of that is the solver skill's.
+
 A submission is checked against a trusted reference
 (`bench/dataset/<problem>/<problem>.cpmpy.py`) by the evaluator ([evaluation/README.md](../evaluation/README.md)).
 `python -m generation.brief PROBLEM` prints the facts this contract refers to: the declared
@@ -150,9 +159,12 @@ this contract onto the integration, and solver-setup knows what a new runner mus
 | `## Entrypoint` | Which function, predicate or item does the runner call or read, with what signature? |
 | `## Instance` | In what form do the instance fields arrive (types, index base, strings, name changes)? |
 | `## Outputs` | How are the declared outputs handed back (container, keys, allowed value kinds)? |
-| `## Objective` | How is the objective declared, and what form must it take? |
-| `## Solving` | Which solver settings the runner forces; how it maps the solver's status to a result; how it rules out a reported solution to find the next and decides the search is exhausted; how the time budget becomes `timeout` |
+| `## Objective` | How is the objective handed to the runner (the one call or item that sets it), and how does the runner read its value back? Not how to encode one |
+| `## Solving` | Which solver settings the runner forces; how it maps the solver's status to a result; how it rules out a reported solution to find the next and decides the search is exhausted; how the time budget becomes `timeout`. What a modeller needs to predict the result, not the solver's internals |
 | `## Compilation` | Is the submission compiled, and under which budget? |
 | `## Environment` | Image, language and solver versions; edition or licence limits and the error they give; what is available to import (JSON library included); binary paths, environment variables and network inside the container |
-| `## Traps` | What this integration rejects or mishandles that the generic contract does not predict |
-| `## Example` | A minimal complete submission (the integration's pilot fixture) |
+| `## Traps` | What this runner rejects or misreads in a submission that the generic contract does not predict. The solver's own limits (unsupported constraints, integer width, slow encodings) belong in the solver skill |
+| `## Skeleton` | The frame of a submission with the model left out: the entrypoint reading one instance field, a placeholder where the variables and constraints go, the outputs and objective handed back, and the standalone header and run block where `## Standalone run` defines them. No constraint and no decision variable beyond the one output it hands back |
+
+`## Standalone run`, where an integration has one, gives the header and run block and the
+variant for a problem whose instance file is `[]`; it holds no model either.

@@ -259,8 +259,7 @@ entrypoint is the runner (`python /opt/runner/run.py`); for an ad hoc run overri
   elements (out-of-range ones are false, so nothing is excluded), and enumeration repeats
   or misses solutions.
 - **Free auxiliary `find`s** do not create false duplicates (solutions are projected and
-  deduplicated), but each repeat costs a Savile Row round. Pin each auxiliary `find` to a
-  function of the outputs, or leave it out.
+  deduplicated), but each repeat costs a Savile Row round.
 - **Sizes from givens, not from the example.** A matrix given or output whose index
   domain uses the example's numbers fails on another instance (`Index domains do not
   match for the matrix F`). Use `F_dimK` givens.
@@ -329,18 +328,27 @@ the parameter file (the data's index 0 is `F[1]`); a given the conversion create
 `<field>_1`, ...) says so, since the reader's JSON has no such field. The solution file lists the `find`
 variables, so an auxiliary variable the problem does not ask for is named as such in a comment.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_essence.eprime](../../../tests/fixtures/model_essence.eprime)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the header of [Standalone run](#standalone-run) goes between the
+first line and the givens, and the model where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_essence.eprime](../../../tests/fixtures/model_essence.eprime).
 
 ```
 language ESSENCE' 1.0
-given n : int(0..100)
-given optimize : bool
-find x : int(0..n)
-find y : int(0..n)
-minimising optimize * (x + y)
+$ <problem>: an Essence' model from DCP Rosetta. (the header, see Standalone run)
+
+$ F_dim1: <what the size holds> (derived from the data)
+given F_dim1 : int
+$ F[i]: <what the field holds>, indices 1-based
+given F : matrix indexed by [int(1..F_dim1)] of int
+
+$ x[i]: <the declared output>
+find x : matrix indexed by [int(1..F_dim1)] of int(<lo>..<hi>)
+
+$ an optimisation only, alone on its line (or maximising):
+minimising <the problem's objective>
+
 such that
-    (optimize -> x + y >= n) /\ (!optimize -> x + y = n)
+$ ... the model: constraints, separated by commas, no comma after the last one
 ```

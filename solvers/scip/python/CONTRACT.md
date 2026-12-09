@@ -58,11 +58,6 @@ only after SCIP proved its status `optimal` and holds a solution, never from the
 objective with no variable terms (never set, or a constant) is a satisfaction problem.
 
 The runner pins the objective to the proven optimum before enumerating (see Solving).
-When the search for a second optimal solution is slow, hold the objective in a bounded
-integer variable: `z = model.addVar(vtype="I", lb=.., ub=..)` with bounds from the data,
-`model.addCons(z == expr)`, `model.setObjective(z, ...)`. With a bare expression as
-objective, one model proved its optimum in 2 s and then timed out searching for the
-second optimal solution.
 
 The objective reported with each solution is SCIP's objective value of the optimisation's
 solution, `getSolObjVal`, in the original problem: it has the objective's constant (which
@@ -132,8 +127,6 @@ dcp-eval/scip_python:v1 -c '...'`.
 
 ## Traps
 
-- `addConsIndicator` without `binvar=` crashes SCIP with SIGSEGV at solve time: the run
-  ends as `error` (`terminated by signal SIGSEGV`), never as a wrong answer.
 - A parameter that adds a stop of its own (`limits/nodes`, `limits/solutions`, ...)
   makes SCIP stop with a status other than `optimal`, which the runner reports as
   `error`.
@@ -149,38 +142,29 @@ dcp-eval/scip_python:v1 -c '...'`.
   (`invalid_output`); a NumPy `bool_` leaf is not read (`execution_error`). Return lists
   of variables and Python `bool`s.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_scip.py](../../../tests/fixtures/model_scip.py).
 
 ```python
-# knapsack: a SCIP (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a SCIP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install pyscipopt numpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
-from pyscipopt import Model, quicksum
+from pyscipopt import Model
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    model = Model("knapsack")
-
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = [model.addVar(f"x_{i}", vtype="B") for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    model.addCons(quicksum(w * xi for w, xi in zip(weights, x)) <= capacity)
-
-    # Pack the most valuable selection.
-    model.setObjective(quicksum(v * xi for v, xi in zip(values, x)), "maximize")
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    model = Model("<problem>")
+    x = [model.addVar(f"x_{i}", vtype="I", lb=0, ub=n - 1) for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `model.addCons(...)`, and for an optimisation
+    # `model.setObjective(<linear expression>, "minimize")` or "maximize"
     return model, {"x": x}
 
 
@@ -206,7 +190,7 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced
+Every model carries the header and the run block of the skeleton, with `<problem>` replaced
 by the problem id, so a reader can copy it from the catalogue and run it with PySCIPOpt and
 numpy (the wheel bundles SCIP). Nothing else goes in either: the header is the first lines
 of the file, the run block the last, and the model sits between them. The runner loads the

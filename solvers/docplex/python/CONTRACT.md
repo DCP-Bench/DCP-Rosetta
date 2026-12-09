@@ -90,8 +90,8 @@ No environment variables of note; the container runs without network. For an ad 
 ## Traps
 
 - The Community Edition limit (see Environment) counts indicator constraints. It is
-  reported as `unsupported`, which the evaluator records as `unsupported_capability`;
-  size the model for the largest instance. Enumeration adds rows of its own: one range
+  reported as `unsupported`, which the evaluator records as `unsupported_capability`.
+  Enumeration adds rows of its own: one range
   pinning the objective, one no-good per extra solution, and per general-integer output
   variable up to two binaries and two indicators.
 - With `solution_limit > 1`, any continuous variable under an output is `unsupported`.
@@ -104,40 +104,30 @@ No environment variables of note; the container runs without network. For an ad 
   expression over many variables makes the runner re-solve through every assignment
   with the same value. Declare such an output as its own integer variable.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of an optimisation submission, header and run block included; the model goes
+where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model_docplex.py](../../../tests/fixtures/model_docplex.py).
 
 ```python
-# knapsack: a CPLEX (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a CPLEX (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install docplex cplex`; the CPLEX that comes
 # with pip allows models up to 1000 variables and 1000 constraints):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 from docplex.mp.model import Model
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-    n_items = len(values)
-
-    model = Model("knapsack")
-
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = model.binary_var_list(n_items, name="x")
-
-    # The packed items weigh no more than the backpack can carry.
-    model.add_constraint(model.sum(weights[i] * x[i] for i in range(n_items)) <= capacity)
-
-    # Pack the most valuable selection.
-    model.maximize(model.sum(values[i] * x[i] for i in range(n_items)))
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    model = Model("<problem>")
+    x = model.integer_var_list(n, 0, n - 1, name="x")  # <the declared output>
+    # ... the model: constraints with `model.add_constraint(...)`, and for an optimisation
+    # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
 
 
@@ -168,50 +158,23 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced by
-the problem id, so a reader can copy it from the catalogue and run it with `docplex` and
-`cplex`. Nothing else goes in either: the header is the first lines of the file, the run
-block the last, and the model sits between them. The runner loads the file as module
-`candidate`, so the block never runs during evaluation.
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with `docplex` and `cplex`: the header as the first
+lines, the run block as the last, the model between them. The runner loads the file as
+module `candidate`, so the block never runs during evaluation.
 
-The block sets the relative gap to 0 as the runner does (the default stops within 0.01% of the
-optimum and still reports a solution), solves once, and when `solve()` returns a solution prints
-the objective value and each output as integers, a list for a list. A model with no objective
-leaves out the `mipgap` line and the objective line, and its comment reads `# a solution`.
-Otherwise `solve()` returns `None` and `model.solve_details.status` says why (`infeasible`,
-`infeasible or unbounded`, ...). The `value` helper reads a variable or a linear expression
-through `solution_value`, and goes through lists of any depth. A model without instance data
-calls `create_model({})`, takes no instances file, and has no `Download` line, no `json` and
-`sys` imports and no `instances` lines:
+The block sets the relative gap to 0 as the runner does. A model with no objective leaves
+out the `mipgap` line and the objective line, and its comment reads `# a solution`.
+
+A model without instance data calls `create_model({})`, takes no instances file, and has no
+`Download` line, no `json` and `sys` imports and no `instances` lines. Its header is:
 
 ```python
-# abbots_puzzle: a CPLEX (Python) model from DCP Rosetta.
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/abbots_puzzle.html
+# <problem>: a CPLEX (Python) model from DCP Rosetta.
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Run it (after `pip install docplex cplex`; the CPLEX that comes with pip allows models
 # up to 1000 variables and 1000 constraints) with:
-#   python abbots_puzzle.py
-
-from docplex.mp.model import Model
-
-
-def create_model(instance):
-    ...
-
-
-if __name__ == "__main__":
-    model, outputs = create_model({})
-    solution = model.solve()
-
-    if solution:  # a solution
-        def value(out):  # a variable, a linear expression or a number, or lists of them
-            if isinstance(out, (list, tuple)):
-                return [value(item) for item in out]
-            return out if isinstance(out, int) else round(out.solution_value)
-
-        for name, output in outputs.items():
-            print(name, "=", value(output))
-    else:
-        print("No solution:", model.solve_details.status)
+#   python <problem>.py
 ```
 
 The CPLEX that comes with `pip install cplex` is the Community Edition, and refuses a model

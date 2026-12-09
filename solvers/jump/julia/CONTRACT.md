@@ -106,25 +106,23 @@ then picks up the same project.
 - The driver relays a `String` output leaf unchanged instead of failing, and the
   evaluator then rejects it as `invalid_output` ("Expected integer").
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_jump.jl](../../../tests/fixtures/model_jump.jl)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is the
+pilot fixture [tests/fixtures/model_jump.jl](../../../tests/fixtures/model_jump.jl).
 
 ```julia
+# <What the problem is.>
 using JuMP
 
 function build(instance)
-    n = instance["n"]
+    n = instance["n"]  # <what the field holds>
     model = Model()
-    @variable(model, 0 <= x <= n, Int)
-    @variable(model, 0 <= y <= n, Int)
-    if instance["optimize"]
-        @constraint(model, x + y >= n)
-        @objective(model, Min, x + y)
-    else
-        @constraint(model, x + y == n)
-    end
-    return model, Dict("x" => x, "y" => y)
+    @variable(model, 1 <= x[1:n] <= n, Int)  # <the declared output>
+
+    # ... the model: constraints with @constraint, and for an optimisation
+    # @objective(model, Min, <the problem's objective>) or Max
+
+    return model, Dict("x" => x)
 end
 ```

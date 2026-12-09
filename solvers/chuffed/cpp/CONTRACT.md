@@ -1,6 +1,6 @@
 # chuffed_cpp: how this integration realises the submission contract
 
-Read [the submission contract](../../../CONTRACT.md) first; this file only says how Chuffed in
+Read [the submission contract](../../CONTRACT.md) first; this file only says how Chuffed in
 C++ expresses it. Runner: [run.py](run.py), which calls `main("cpp")` in
 [runner/runtime.py](../../../runner/runtime.py) (`cpp_solver`). That compiles the submission
 together with the driver [cpp/driver.cpp](cpp/driver.cpp) and the header
@@ -47,9 +47,7 @@ same model each time.
 `std::vector<std::vector<int>>`, `std::string` ...) or `.get<T>()`:
 `instance.at("w").get<std::vector<int>>()`, `instance.at("m")[i][j].get<int>()`. JSON
 Booleans stay JSON Booleans: read them with `.get<bool>()`, as the fixture does. Ragged
-arrays are ordinary nested arrays (`instance.at("rows")[i].size()`). Chuffed constraints
-take `vec<int>` / `vec<IntVar*>` lvalues, not `std::vector`: copy the data into a `vec`
-with `push`. A missing field (`instance.at` throws) or any other exception thrown from
+arrays are ordinary nested arrays (`instance.at("rows")[i].size()`). A missing field (`instance.at` throws) or any other exception thrown from
 `Build` becomes status `error` with the exception message as detail.
 
 ## Outputs
@@ -71,29 +69,26 @@ with that variable's `getVal()`, so every reported value is an integer.
 - **Only `IntVar*` can be an output.** A `BoolView` cannot go to `dcp::out`: a Boolean
   output is a 0..1 `IntVar` linked with `bool2int(boolView, intVar)`, reported as `0`/`1`.
   A 0..1 `IntVar` array used directly as decisions needs no `bool2int`.
-- **An output variable must hold exactly the value the reference reports.** For a sum, a
-  count or another expression create an `IntVar` constrained equal to it (`int_linear(...,
-  IRT_EQ, total)`); for a constant use `getConstant(k)`.
+- **An output variable must hold exactly the value the reference reports.** A sum, a
+  count or another expression goes out through an `IntVar` constrained equal to it; a
+  constant through `getConstant(k)`.
 - A leaf that is not an integer, or an index never returned by `dcp::out`, is status
   `error` ("Output leaves must be variable indices", "Invalid output variable index"); an
   empty or non-object `outputs` is `error` ("Expected output dictionary").
-- Values are 32-bit `int` and Chuffed domains stay within ±500,000,000. There is no
-  digits helper here: a declared output that can exceed that range (a 10-digit number)
-  is reachable only if its declared shape lets it be split into digits or blocks;
-  otherwise the problem is out of reach for this integration.
+- Values are 32-bit `int`, and there is no digits helper here: a declared output beyond
+  Chuffed's domain range (see the skill) is reachable only if its declared shape lets it
+  be split into digits or blocks; otherwise the problem is out of reach for this
+  integration.
 
 ## Objective
 
 Call `optimize(obj, OPT_MIN)` or `optimize(obj, OPT_MAX)` **once** in `Build`, on one
-`IntVar*` (integer only), in the direction the brief gives. Chuffed has no expressions:
-build `obj` as an `IntVar` (e.g. `int_linear(coeffs, vars, IRT_EQ, obj)`). If the
-objective is also a declared output, export it with `dcp::out(obj)`. No `optimize` call
+`IntVar*` (integer only), in the direction the brief gives. If the objective is also a declared output, export it with `dcp::out(obj)`. No `optimize` call
 for a satisfaction problem. Do not bound `obj` with a value known from elsewhere.
 
 `obj`'s value is the objective the runner reports, on every solution and incumbent: the
 driver reads it from the solution (Chuffed neither scales nor negates it, also under
-`OPT_MAX`), so it must be the problem's own value, constant terms included (tie it with
-`int_linear` to `3 + x + y`, not to `x + y`).
+`OPT_MAX`), so it must be the problem's own value, constant terms included.
 
 ## Solving
 
@@ -105,13 +100,11 @@ The driver ([driver.cpp](cpp/driver.cpp)) forks one child per phase. The child r
 - **appends branching** after whatever `branch(...)` calls `Build` made: one
   `VAR_INORDER` group over every integer variable in creation order, then the SAT
   solver's VSIDS over the remaining Booleans. Without a `branch` of your own the search
-  therefore follows creation order over auxiliaries, which is poor: declare `branch` on
-  the main decision variables;
+  therefore follows creation order;
 - **overrides** `so.vsids = true`, `so.print_sol = false`, `so.nof_solutions` (see
   below) and `so.time_out` (the time left), redirects Chuffed's output stream and the
   child's stdout to stderr, and installs its own solution callback. Every other `so.*`
-  field set in `Build` is kept, in every phase (restarts: `so.restart_type = LUBY;
-  so.restart_scale = 1000;`, `so.toggle_vsids`, `so.sat_polarity`, `so.branch_random`).
+  field set in `Build` (the restart settings, for one) is kept, in every phase.
 
 Then `engine.solve` runs on one thread. Chuffed's end status maps to `sat` (stopped at
 the solution limit, `RES_SAT`), `unknown` (time out, `RES_UNK`) or `finished` (search
@@ -213,44 +206,36 @@ output names, which the driver does not read) and prints `solution` records then
   value), the driver's two phases do it.
 - **Unfixed Booleans are not a problem here**: the driver appends `VAR_INORDER` over all
   integer variables and `engine.branching->add(&sat)` with `so.vsids = true`
-  ([driver.cpp](cpp/driver.cpp)), so the skill's advice to branch on Booleans through
-  `bool2int` is about search quality, not correctness, in a submission.
+  ([driver.cpp](cpp/driver.cpp)), so every variable is fixed in a reported solution.
 - **An optimum not proven within the budget emits nothing** (`execution_timeout`), even
   if good solutions were found: the proof is part of the work.
 - The driver overrides `so.vsids`, `so.nof_solutions`, `so.print_sol` and `so.time_out`
   after `Build`, so setting those in `Build` has no effect (other `so.*` fields, such as
   the restart settings, are kept).
 - Without any `branch` call, Chuffed alone would stop at the root with unfixed variables;
-  here the driver's appended in-order branching fixes every integer variable, so the
-  model is correct but slow. A free auxiliary does not multiply the solutions (only the
+  here the driver's appended in-order branching fixes every integer variable. A free auxiliary does not multiply the solutions (only the
   outputs are compared), but a free *output* is enumerated over its whole domain.
-- `int_mod` compiles and aborts at run time; `VAL_RANDOM` aborts at run time; `lex` on
-  eager 0/1 variables crashed (signal 11); a copied `vec` double-frees (signal 6). All
-  show up as `execution_error` (see the skill's pitfalls).
+- A Chuffed abort or crash in the child (see the skill's pitfalls) is `execution_error`.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_chuffed.cpp](../../../tests/fixtures/model_chuffed.cpp)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_chuffed.cpp](../../../tests/fixtures/model_chuffed.cpp).
 
 ```cpp
 #include "dcp.h"
 
+// <What the problem is.>
 void Build(const json& instance, json& outputs) {
-  int n = instance.at("n");
-  IntVar* x = newIntVar(0, n);
-  IntVar* y = newIntVar(0, n);
-  vec<IntVar*> terms;
-  terms.push(x);
-  terms.push(y);
-  if (instance.at("optimize").get<bool>()) {
-    IntVar* total = newIntVar(0, 2 * n);
-    int_linear(terms, IRT_EQ, total);
-    int_rel(total, IRT_GE, n);
-    optimize(total, OPT_MIN);
-  } else {
-    int_linear(terms, IRT_EQ, n);
-  }
-  outputs = {{"x", dcp::out(x)}, {"y", dcp::out(y)}};
+  int n = instance.at("n");  // <what the field holds>
+  vec<IntVar*> x;  // <the declared output>
+  for (int i = 0; i < n; ++i) x.push(newIntVar(0, n - 1));
+
+  // ... the model: constraints, branch(...) on the decision variables, and for an
+  // optimisation optimize(obj, OPT_MIN) or optimize(obj, OPT_MAX) on one IntVar*
+
+  json xs = json::array();
+  for (int i = 0; i < n; ++i) xs.push_back(dcp::out(x[i]));
+  outputs = {{"x", xs}};
 }
 ```

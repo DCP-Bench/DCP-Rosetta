@@ -13,11 +13,7 @@ imports `numpy`, which is fine: the runner never executes it.
 
 ## Entrypoint
 
-```python
-def create_model(instance) -> tuple[Exact, dict]:
-```
-
-The runner imports the file as module `candidate` and calls `create_model(instance)` once.
+`def create_model(instance) -> tuple[Exact, dict]`. The runner imports the file as module `candidate` and calls `create_model(instance)` once.
 It must return a 2-tuple `(solver, outputs)` with `solver` an `exact.Exact`; an
 optimisation problem sets its objective on that solver (see [Objective](#objective)).
 Anything the module prints goes to stderr. Models retained before 2026-11-02 name it
@@ -113,41 +109,33 @@ dcp-eval/exact:v1 -c '...'`.
 - `import numpy` fails in this image (`execution_error`), except inside the standalone run
   block, which the runner never executes.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_exact.py](../../../tests/fixtures/model_exact.py).
 
 ```python
-# knapsack: an Exact (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: an Exact (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install exact numpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 from exact import Exact
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
     solver = Exact()
-
     # Exact identifies its variables by name.
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = [f"x{i}" for i in range(len(values))]
+    # x[i]: <the declared output>
+    x = [f"x{i}" for i in range(n)]
     for name in x:
-        solver.addVariable(name, 0, 1)
-
-    # The packed items weigh no more than the backpack can carry.
-    solver.addConstraint(list(zip(weights, x)), False, 0, True, capacity)
-
-    # Pack the most valuable selection.
-    solver.setObjective(list(zip(values, x)), minimize=False)
-
+        solver.addVariable(name, 0, n - 1)
+    # ... the model: constraints with `solver.addConstraint(...)`, and for an optimisation
+    # `solver.setObjective(terms, minimize=True)` (or `minimize=False`)
     return solver, {"x": x}
 
 
@@ -172,27 +160,24 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced
-by the problem id, so a reader can copy it from the catalogue and run it with Exact and
-numpy. Nothing else goes in either: the header is the first lines of the file, the run block
-the last, and the model sits between them. The runner loads the file as module `candidate`,
-so the block never runs during evaluation.
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with Exact and numpy: the header as the first lines, the
+run block as the last, the model between them. The runner loads the file as module
+`candidate`, so the block never runs during evaluation.
 
 The run block is the same for satisfaction and optimisation: `runFull()` stops at the first
 solution when no objective is set, and otherwise searches until no better solution exists.
-Each output is read with one `getLastSolutionFor` call on its names, flattened with
-`numpy.ravel` and put back in the output's shape with `numpy.reshape`; a single name is a
-0-d array to both. The first list of variable names in a model carries the comment
+The first list of variable names in a model carries the comment
 `# Exact identifies its variables by name.`
 
 A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`)
 has all its data fixed by the statement. Its header and run block are:
 
 ```python
-# abbots_puzzle: an Exact (Python) model from DCP Rosetta.
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/abbots_puzzle.html
+# <problem>: an Exact (Python) model from DCP Rosetta.
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Run it (after `pip install exact numpy`) with:
-#   python abbots_puzzle.py
+#   python <problem>.py
 ```
 
 ```python

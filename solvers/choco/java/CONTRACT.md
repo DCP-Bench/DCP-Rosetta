@@ -7,7 +7,7 @@ protocol. The data and output helpers are [java/dcp/Instance.java](java/dcp/Inst
 and [java/dcp/Outputs.java](java/dcp/Outputs.java). The solver skill
 ([../skills/dcp-choco/SKILL.md](../skills/dcp-choco/SKILL.md), Java interface
 [../skills/dcp-choco/interfaces/java.md](../skills/dcp-choco/interfaces/java.md)) covers the Choco API with
-standalone programs (own `main`, own `solve()` loop, printing); [Example](#example) below
+standalone programs (own `main`, own `solve()` loop, printing); [Skeleton](#skeleton) below
 shows the submission form.
 
 ## Submission file
@@ -107,20 +107,15 @@ dcp-eval/choco_java:v1 -c '...'`.
   keeps the protocol stream to itself. Values are reported through `out.put` alone.
 - **An exception in `build`** (a missing field, a repeated output, a Choco error) is
   `execution_error` with the Java message and the top of the stack trace in `detail`.
-- **`allDifferent` over views** (`m.offset`, `m.mul`, `m.neg`) with `"AC"` or the default
-  consistency can throw `java.lang.Error: This element is not present in the in-list` in
-  6.0.1, an `execution_error`; use `"AC_REGIN"` or `"BC"` (see the skill).
-- **A constraint not posted** (`m.allDifferent(x);` without `.post()`) is silently ignored,
-  and shows up as `invalid_solution`.
-- **LCG** is safe only for the constraints the skill lists as checked; others throw
-  (`execution_error`) or, for `m.not(allDifferent)`, give wrong answers (`invalid_solution`).
+- **LCG** (turned on through `settings()`) accepts only some constraints; which ones, and
+  what the others do, is the skill's. A refusal is `execution_error`.
 - **Free auxiliaries** do not cause repeats (the no-good is on the outputs), but every
   solution costs a search from the root.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_choco_java.java](../../../tests/fixtures/model_choco_java.java)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_choco_java.java](../../../tests/fixtures/model_choco_java.java).
 
 ```java
 import org.chocosolver.solver.Model;
@@ -128,57 +123,16 @@ import org.chocosolver.solver.variables.IntVar;
 import dcp.Instance;
 import dcp.Outputs;
 
+// <What the problem is.>
 public class Submission {
   public static void build(Instance inst, Model m, Outputs out) {
-    int n = inst.getInt("n");
-    IntVar x = m.intVar("x", 0, n);
-    IntVar y = m.intVar("y", 0, n);
-    if (inst.getBool("optimize")) {
-      m.arithm(x, "+", y, ">=", n).post();
-      IntVar total = m.intVar("total", 0, 2 * n);
-      m.sum(new IntVar[]{x, y}, "=", total).post();
-      m.setObjective(Model.MINIMIZE, total);
-    } else {
-      m.arithm(x, "+", y, "=", n).post();
-    }
+    int n = inst.getInt("n");  // <what the field holds>
+    IntVar[] x = m.intVarArray("x", n, 0, n - 1);  // <the declared output>
+
+    // ... the model: constraints, each with .post(), and for an optimisation
+    // m.setObjective(Model.MINIMIZE or Model.MAXIMIZE, objective) on an IntVar
+
     out.put("x", x);
-    out.put("y", y);
-  }
-}
-```
-
-A fuller one (row seating, every constraint block commented with the description's words):
-
-```java
-import org.chocosolver.solver.Model;
-import org.chocosolver.solver.variables.IntVar;
-import dcp.Instance;
-import dcp.Outputs;
-
-// Row seating: seat n guests in a row of n chairs so that no two enemies sit side
-// by side, and minimise the total distance from each guest's preferred chair.
-public class Submission {
-  public static void build(Instance inst, Model m, Outputs out) {
-    int n = inst.getInt("n");
-    int[] preferred = inst.getIntArray("preferred");
-    int[][] enemies = inst.getIntMatrix("enemies");
-    IntVar[] seat = m.intVarArray("seat", n, 0, n - 1);   // seat[g]: chair of guest g
-    IntVar[] guest = m.intVarArray("guest", n, 0, n - 1);  // guest[c]: guest on chair c
-
-    // every chair holds exactly one guest
-    m.inverseChanneling(seat, guest).post();
-
-    // enemies never sit side by side
-    for (int[] pair : enemies) m.distance(seat[pair[0]], seat[pair[1]], ">", 1).post();
-
-    // minimise the total distance from the preferred chairs
-    IntVar[] away = new IntVar[n];
-    for (int g = 0; g < n; g++) away[g] = seat[g].dist(preferred[g]).intVar();
-    IntVar total = m.sum("total", away);
-    m.setObjective(Model.MINIMIZE, total);
-
-    out.put("seat", seat);
-    out.put("total", total);
   }
 }
 ```

@@ -115,6 +115,7 @@ The strategy (no-goods, all optimal solutions) is in [SKILL.md](../SKILL.md#all-
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| A MIP crashes with exit -11 (segfault) in `HighsSymmetryDetection::partitionRefinement` (HiGHS 1.15.1) | many dense rows over binaries plus an objective, e.g. tangent cuts over a long sum | introduce an integer helper column for the long sum and keep each row short |
 | `kOptimal` but a result is off by a fraction | `mip_rel_gap` default 1e-4 | set `mip_rel_gap` and `mip_abs_gap` to 0 |
 | `run()` returns `kOk` but the model is infeasible | status is in the model, not the return value | check `getModelStatus()` |
 | `kUnboundedOrInfeasible` on a MIP | HiGHS does not say which | re-solve with the objective set to zero; no solution means infeasible |
