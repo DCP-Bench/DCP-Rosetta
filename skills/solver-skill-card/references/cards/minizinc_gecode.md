@@ -10,7 +10,7 @@ array[1..3] of var bool: x;
 constraint sum(i in 1..3)(weights[i] * x[i]) <= capacity;
 var int: objective = sum(i in 1..3)(values[i] * x[i]);
 solve maximize objective;
-output ["{\"objective\": ", show(objective), ", \"x\": ", showJSON(x), "}\n"];
+output ["{\"x\": ", showJSON(x), "}\n"];
 ```
 
 ## API
@@ -23,16 +23,15 @@ output ["{\"objective\": ", show(objective), ", \"x\": ", showJSON(x), "}\n"];
   - ordering: `increasing(xs)`; `lex_lesseq(xs, ys)`
   - graph: `circuit(succ)`
   - scheduling: `cumulative(s, d, r, b)`; `disjunctive(s, d)`
-- **Objectives and solving:** `solve minimize e;` / `solve maximize e;` / `solve satisfy;`; `output ["{\"x\": ", showJSON(x), "}\n"];` (each value as its own list element); `showJSON(g)` keeps a 2-D array's rows, `show(g)` flattens it
+- **Objectives and solving:** `var int: objective = e;` then `solve minimize objective;` / `solve maximize objective;`, or `solve satisfy;`; the `output` item prints only what it lists; `output ["{\"x\": ", showJSON(x), "}\n"];` (each value as its own list element); `showJSON(g)` keeps a 2-D array's rows, `show(g)` flattens it
 
 ## Efficient modelling
 Once the model is correct, these often help Gecode:
 - **Native globals:** `all_different`, `circuit`, `table`, `regular`, `global_cardinality`, `cumulative` map to native Gecode constraints, usually stronger than pairwise `!=`.
 - **Disjunctive:** `disjunctive(s, d)` is native unary scheduling when `d` is fixed data; with `var` durations it becomes pairwise `\/` constraints.
 - **Linear:** `sum(i in 1..n)(w[i] * x[i])` with data weights becomes one `int_lin_eq`; `var * var`, `div`, `mod`, `abs` become `int_times`/`int_div`/`int_mod`/`int_abs` with new variables.
-- **Tight domains:** data bounds in `var lo..hi`, also for the objective; `succ[i] in {j | j in 1..n where ok[i, j]}`.
+- **Tight domains:** bounds from the data in `var lo..hi` (the objective's too); `succ[i] in {j | j in 1..n where ok[i, j]}`.
 - **Symmetry:** for items identical in data and role: `increasing(xs)`, `lex_lesseq(a, b)`.
 - **Implied:** redundant totals `sum(bs) = k`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.minizinc.dev/

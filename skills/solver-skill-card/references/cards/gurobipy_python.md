@@ -31,6 +31,5 @@ Once the model is correct, these often help Gurobi:
 - **Max objective:** for a minimised max, `model.addConstr(m >= x)` per `x`, with `m` bounded.
 - **Symmetry:** for interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
 - **Implied constraints:** totals the LP lacks: `gp.quicksum(cap_vars) >= total_demand`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.gurobi.com/projects/optimizer/en/current/reference/python.html

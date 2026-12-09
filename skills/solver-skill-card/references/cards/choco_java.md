@@ -43,6 +43,5 @@ Once the model is correct, these often help Choco:
 - **Symmetry:** for interchangeable items `model.increasing(xs, 0)`; for identical rows `model.lexLessEq(a, b)`.
 - **Implied constraints:** a redundant `model.sum(bs, "=", k)`.
 - **Search:** `Search.lastConflict(Search.domOverWDegSearch(xs))` favours failing variables; `Search.inputOrderLBSearch(decisions)` follows the given order.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://choco-solver.org/docs/

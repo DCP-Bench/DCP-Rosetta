@@ -8,10 +8,10 @@ worker process it supervises.
 ## Submission file
 
 One Python file, `model.py`. It may import `pyscipopt`, `numpy` and the standard library;
-nothing else is installed, and no other file of yours is staged. Outside the standalone
-run block, do not call `optimize()`, and do not set the time limit, threads, gap or
-presolve: the runner does what it needs (see Solving). The run block, which the runner
-never executes, solves and prints with `numpy`.
+nothing else is installed, and no other file of yours is staged. In `create_model`, do not
+call `optimize()`, and do not set the time limit, threads, gap or presolve: the runner
+does what it needs (see Solving). Code under `if __name__ == "__main__":` never runs in the
+runner.
 
 ## Entrypoint
 
@@ -30,9 +30,8 @@ in `create_model`, goes to stderr.
 
 `instance` is the JSON object as a plain Python `dict`: integers, Booleans, strings, and
 nested `list`s, 0-based. Every field is there, including ragged or mixed-type ones the
-brief lists as unbindable and extra keys (`name`, `note`) to ignore. The shape of each
-field is printed by `python -m generation.brief PROBLEM` (from the example instance);
-take every size from the data itself, not from that shape.
+brief lists as unbindable and extra keys (`name`, `note`) to ignore. Take every size from
+the data itself, not from the example instance's shape.
 
 ## Outputs
 
@@ -133,8 +132,7 @@ dcp-eval/scip_python:v1 -c '...'`.
 - With `solution_limit > 1`, any continuous variable under an output is `unsupported`.
 - The no-good is over the variables an output is built from, not its value: an output
   expression over many variables makes the runner re-solve through every assignment with
-  the same value. A one-hot sum such as `quicksum((c + 1) * b[r, c] ...)` is fine;
-  otherwise declare the output as its own integer variable linked by `==`.
+  the same value.
 - A general expression leaf (`abs(x)`, `sqrt`, ...) is evaluated, but its variables are
   not in the no-good: if no output variable is left to block, the runner stops with
   `complete` after the first solution. Declare such an output as an integer variable.
@@ -144,17 +142,10 @@ dcp-eval/scip_python:v1 -c '...'`.
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_scip.py](../../../tests/fixtures/model_scip.py).
 
 ```python
-# <problem>: a SCIP (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install pyscipopt numpy`):
-#   python <problem>.py <problem>.json
-
 from pyscipopt import Model
 
 
@@ -166,8 +157,21 @@ def create_model(instance):
     # ... the model: constraints with `model.addCons(...)`, and for an optimisation
     # `model.setObjective(<linear expression>, "minimize")` or "maximize"
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a SCIP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install pyscipopt numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -188,10 +192,7 @@ if __name__ == "__main__":
         print("No solution:", model.getStatus())
 ```
 
-## Standalone run
-
-Every model carries the header and the run block of the skeleton, with `<problem>` replaced
-by the problem id, so a reader can copy it from the catalogue and run it with PySCIPOpt and
+Every model carries this header and run block, with `<problem>` replaced by the problem id, so a reader can copy it from the catalogue and run it with PySCIPOpt and
 numpy (the wheel bundles SCIP). Nothing else goes in either: the header is the first lines
 of the file, the run block the last, and the model sits between them. The runner loads the
 file as module `candidate`, so the block never runs during evaluation.

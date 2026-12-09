@@ -6,14 +6,16 @@ import org.maxicp.cp.engine.core.*;
 import org.maxicp.search.*;
 import static org.maxicp.cp.CPFactory.*;
 public class Knapsack {
-    public static void main(String[] args) {
-        int[] values = {6, 10, 12}, weights = {1, 2, 3}; int capacity = 5, n = values.length;
-        CPSolver cp = makeSolver();
-        CPBoolVar[] x = makeBoolVarArray(cp, n);
-        CPIntVar[] w = new CPIntVar[n], v = new CPIntVar[n];
-        for (int i = 0; i < n; i++) { w[i] = mul(x[i], weights[i]); v[i] = mul(x[i], values[i]); }
+    static CPIntVar knapsack(CPSolver cp, CPBoolVar[] x, int[] values, int[] weights, int capacity) {
+        CPIntVar[] w = new CPIntVar[x.length], v = new CPIntVar[x.length];
+        for (int i = 0; i < x.length; i++) { w[i] = mul(x[i], weights[i]); v[i] = mul(x[i], values[i]); }
         cp.post(le(sum(w), capacity));
-        CPIntVar total = sum(v);
+        return sum(v);
+    }
+    public static void main(String[] args) {
+        CPSolver cp = makeSolver();
+        CPBoolVar[] x = makeBoolVarArray(cp, 3);
+        CPIntVar total = knapsack(cp, x, new int[]{6, 10, 12}, new int[]{1, 2, 3}, 5);
         DFSearch search = makeDfs(cp, Searches.firstFailBinary(x));
         search.onSolution(() -> System.out.println(total.min() + " " + java.util.Arrays.toString(x)));
         search.optimize(cp.maximize(total));
@@ -40,6 +42,5 @@ Once the model is correct, these often help MaxiCP:
 - **Tight domains:** tight bounds in `makeIntVar(cp, lb, ub)` or `makeIntVar(cp, Set.of(...))`; `element(row, idx)` narrows `idx` to valid indices.
 - **Symmetry:** for items identical in data and role: `cp.post(le(x[i], x[i + 1]))`.
 - **Implied constraints:** totals the solver cannot infer: `sum(bools, k)` over a partition, Σ capacity ≥ Σ demand.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: http://www.maxicp.org

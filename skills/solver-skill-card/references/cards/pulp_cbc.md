@@ -26,6 +26,5 @@ Once the model is correct, these often help CBC (LP-based branch and cut):
 - **One-sided rows:** when `m` and `d` are minimised, `m = max(xs)`: `m >= x` per `x`; `d = |a - b|`: `d >= a - b`, `d >= b - a`, no binaries.
 - **Symmetry:** `x[i] <= x[i + 1]` for interchangeable objects.
 - **Size:** binaries for just the pairs and values that can occur keep the MIP small; implied totals `lpSum(capacity) >= total_demand`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://coin-or.github.io/pulp/

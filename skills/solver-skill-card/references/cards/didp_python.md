@@ -35,6 +35,5 @@ Once the model is correct, these often help DIDP (CABS, complete anytime beam se
 - **Depth:** when each transition shrinks a set or advances an element index, every solution has the same depth, and CABS layers by depth.
 - **Order symmetry:** for interchangeable choices, a precondition such as `e >= last` fixes their order, e.g. open colours in order.
 - **Forced moves:** `add_transition(t, forced=True)` for a move that is always right when applicable.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://didppy.readthedocs.io/en/stable/

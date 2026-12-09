@@ -34,6 +34,5 @@ Once the model is correct, these often help cvc5 (SMT):
 - **Lookups:** constant table as `t = c5.Array("t", c5.IntSort(), c5.IntSort())`, `solver.add(t[k] == row[k])`, bounded index, `t[i]`, an alternative to an `Or` of `And` rows; arrays need `c5.Solver()` (`QF_LIA` rejects them).
 - **Symmetry:** for interchangeable objects `x[i] <= x[i + 1]` prunes permuted solutions.
 - **Implied constraints:** redundant totals such as `c5.Sum(xs) == total`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://cvc5.github.io/docs/latest/api/python/pythonic/pythonic.html

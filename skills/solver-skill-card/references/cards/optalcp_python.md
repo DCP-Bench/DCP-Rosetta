@@ -31,6 +31,5 @@ Once the model is correct, these often help OptalCP (CP):
 - **Objective:** `model.minimize(model.max([t.end() for t in tasks]))`; profit of optional tasks `t.presence() * p`.
 - **Symmetry, implied:** for identical tasks `a.start_before_start(b)`; a valid lower bound `model.enforce(makespan >= lb)`.
 - **Search:** `searchType` `"FDS"` proves optimality, `"LNS"` finds solutions; default `Auto` mixes both.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://optalcp.com/python-api/api.html

@@ -4,9 +4,9 @@ Read [the submission contract](../../CONTRACT.md) first; this file only says how
 Runner: [run.py](run.py), which compiles the submission with `javac` and runs the driver
 [java/dcp/Main.java](java/dcp/Main.java), which owns the search, the optimum proof, the enumeration and the
 protocol. The helpers are [java/dcp/Model.java](java/dcp/Model.java) (the solver a submission builds into),
-[java/dcp/Outputs.java](java/dcp/Outputs.java) and [java/dcp/Instance.java](java/dcp/Instance.java). The solver
-skill ([skills/dcp-maxicp/SKILL.md](../skills/dcp-maxicp/SKILL.md)) covers the MaxiCP API with standalone
-programs that have their own `main` and search; this file describes the submission form only.
+[java/dcp/Outputs.java](java/dcp/Outputs.java) and [java/dcp/Instance.java](java/dcp/Instance.java). A
+standalone MaxiCP program has its own `main` and search; a submission has neither, and this file describes the
+submission form only.
 
 ## Submission file
 
@@ -54,21 +54,19 @@ JSON Booleans read as 0/1 where an int is asked for. `getInt` refuses values out
 
 `out.put("name", value)` once for each declared name, and no others. A value is a `CPIntVar` (a `CPBoolVar`
 is written as 0 or 1), an `int`, `long` or `boolean` constant, or any nesting of Java arrays and `List`s of these
-(`CPIntVar[]`, `CPIntVar[][][]`, `CPBoolVar[][]`, `List.of(...)`). A view (`sum`, `mul`, `max`, `element`) is an
-output too. A number beyond the `int` range goes through `out.putDigits("name", CPIntVar[] digits, 10)`, most
+(`CPIntVar[]`, `CPIntVar[][][]`, `CPBoolVar[][]`, `List.of(...)`). A view is an output too. A number beyond the `int` range goes through `out.putDigits("name", CPIntVar[] digits, 10)`, most
 significant digit first. A repeated name throws. Every output is fixed by the search, so every output is a
 value of the solution.
 
 Shapes follow each instance's own data. The driver calls `build` once per instance, so an output whose description
 ties its length to the data (an array of length `n`, a matrix with `rows` rows) is built from `inst` with that
-instance's size. `generation.brief` prints the shape of the example instance only (the first listed instance, or
-the embedded example; `shape_of` in [generation/brief.py](../../../generation/brief.py)), so take the dimensions from
-the description and check them against each instance.
+instance's size. The shapes given for a problem are those of its example instance only, so take the dimensions
+from the description and check them against each instance.
 
 ## Objective
 
-`m.minimize(x)` or `m.maximize(x)`, at most once, with `x` a `CPIntVar` (a view such as `sum(...)`, `max(...)` or an
-offset `minus(x, 5)` / `plus(x, -5)` is fine). Absent: satisfaction. Do not bound it with a value known from elsewhere.
+`m.minimize(x)` or `m.maximize(x)`, at most once, with `x` a `CPIntVar` (a view, an offset one included, is
+fine). Absent: satisfaction. Do not bound it with a value known from elsewhere.
 
 The driver optimises a fresh variable tied to the declared one by `eq` (`freshObjective` in
 [java/dcp/Main.java](java/dcp/Main.java)), so an offset view as objective is safe.
@@ -85,9 +83,7 @@ the `objective` of every solution and of every `incumbent`.
   solution fixes all of them, so every posted constraint has been checked. One thread.
 - **Variable order:** one `firstFailBinary` over that list (Main.java, `branching`) picks the unfixed variable
   with the smallest domain; equal sizes go to the earlier one in the list, that is, registration order
-  (`minDomVariableSelector`, tested directly). So register the main decision variables first, and note that a
-  small-domain auxiliary made with `m.intVar`/`m.boolVar` is branched before larger decisions. An auxiliary that
-  propagation fixes can be made with `CPFactory` directly (unregistered), so it is not branched on.
+  (`minDomVariableSelector`, tested directly).
 - **Optimisation:** `optimize` with the bound tightened at each improving solution. The last solution is the
   optimum only when the search is `completed`; a search stopped by the deadline is `timeout` and nothing is
   emitted ("Candidate optimum was not proven"). A completed search with no solution is `unsat`. Otherwise the
@@ -151,3 +147,14 @@ public class Submission {
   }
 }
 ```
+
+### From a standalone MaxiCP program to a submission
+
+| Standalone program | Submission |
+|---|---|
+| `public static void main`, `CPSolver cp = makeSolver()` | `public static void build(Instance inst, Model m, Outputs out)`; the solver is `m.cp()` |
+| data inline or read in `main` | data from `inst` |
+| `makeIntVar(cp, lo, hi)`, `makeBoolVar(cp)`, `makeIntVarArray(cp, n, lo, hi)`, `makeBoolVarArray(cp, n)` | `m.intVar(lo, hi)`, `m.boolVar()`, `m.intVarArray(n, lo, hi)`, `m.boolVarArray(n)` (registered for branching) |
+| `cp.post(c)` | `m.cp().post(c)` |
+| `makeDfs(...)` and `search.optimize(cp.minimize(x))` / `cp.maximize(x)` | `m.minimize(x)` / `m.maximize(x)`; the driver searches |
+| printing in `onSolution` | `out.put("name", v)` per declared output |

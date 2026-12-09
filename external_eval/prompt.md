@@ -6,6 +6,8 @@ The container has {environment} It has no network. Do not set an internal time l
 
 {solver_name} must compute the solution when `run.sh` runs. A solution that is written out in the files, or computed without {solver_name}, does not count.
 
+The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
+
 To test, run `./run-submission` in this folder. It runs `submission/` in that container, as the judge will, and prints what it printed. Call it exactly like that, alone on the command line. No solver or local documentation is installed on this host, and this session refuses every other command that runs or changes anything, so `./run-submission` is the only execution channel. Write an actual {solver_name} model in `submission/run.sh` before running `./run-submission` (do not use `submission/run.sh` for exploratory probe scripts).
 
 You have one submission and the judge gives no feedback, so test until you are confident. Finish when `submission/` is ready.

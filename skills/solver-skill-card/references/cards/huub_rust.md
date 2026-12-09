@@ -39,6 +39,5 @@ Once the model is correct, these often help Huub:
 - **Tight domains:** tight `lo..=hi` in `new_int_decision(s)`, objective included.
 - **Symmetry:** for interchangeable variables `m.linear(a).le(b).post()` along a chain, or fix the first of a symmetric class.
 - **Implied constraints:** redundant totals, e.g. `m.linear(xs.iter().copied().sum::<IntLinearExp>()).le(total).post()`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.rs/huub/100.1.0/huub/

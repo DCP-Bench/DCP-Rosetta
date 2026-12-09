@@ -39,6 +39,5 @@ Once the model is correct, these often help OR-Tools CP-SAT:
 - **Optional parts:** `NewOptionalIntervalVar(start, size, end, present)` is switched off by one literal.
 - **Symmetry:** for interchangeable items `AddLessOrEqual(q[i], q[i + 1])`.
 - **Implied constraints:** redundant totals: `AddEquality(LinearExpr::Sum(bs), k)` Σ capacity ≥ Σ demand.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://developers.google.com/optimization/cp

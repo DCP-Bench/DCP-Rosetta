@@ -36,6 +36,5 @@ Once the model is correct, these often help Choco-solver:
 - **Symmetry:** for interchangeable items `model.increasing(xs)`; for equal rows `model.lex_less_eq(a, b)`.
 - **Implied:** redundant totals: `model.sum(bools, "=", k)`, Σ capacity ≥ Σ demand.
 - **Search:** `set_min_dom_lb_search(*all_decision_vars)` on `model.get_solver()`: smallest domain first, lowest value.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://pychoco.readthedocs.io/

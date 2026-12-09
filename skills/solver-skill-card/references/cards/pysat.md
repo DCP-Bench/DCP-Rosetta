@@ -37,6 +37,5 @@ Once the model is correct, these often help PySAT (CDCL SAT, RC2):
 - **Objective:** soft clauses `f.append([-b], weight=c)`; Integer cost `z`: `f.append([-z.ge(v)], weight=1)` per `v`; `RC2Stratified(f)`.
 - **Symmetry:** for interchangeable items `engine.add_linear(x[i + 1] - x[i] >= 0)`.
 - **Implied constraints:** redundant total `CardEnc.equals(lits=cells, bound=n, vpool=pool)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://pysathq.github.io/docs/html/

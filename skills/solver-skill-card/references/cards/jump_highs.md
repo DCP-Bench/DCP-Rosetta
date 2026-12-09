@@ -31,6 +31,5 @@ Once the model is correct, these often help HiGHS (LP-based branch and cut):
 - **Size:** `Bin` variables for just the pairs or values that can occur keep the MIP small.
 - **Symmetry:** `x[i] <= x[i + 1]` for interchangeable objects.
 - **Implied rows:** `sum(cap) >= total_demand` tightens the relaxation.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://jump.dev/JuMP.jl/stable/

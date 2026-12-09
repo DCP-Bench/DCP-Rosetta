@@ -49,6 +49,5 @@ Once the model is correct, these often help Yices (SMT):
 - **Booleans for choices:** `yices_bool_type()` terms counted with `yices_ite(b, yices_int32(1), yices_int32(0))`.
 - **Symmetry:** for interchangeable objects `yices_arith_leq_atom(x[i], x[i + 1])`.
 - **Implied constraints:** redundant totals such as `yices_arith_eq_atom(yices_sum(n, xs), yices_int32(total))`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://yices.csl.sri.com/doc/

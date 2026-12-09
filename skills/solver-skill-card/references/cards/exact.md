@@ -28,6 +28,5 @@ Once the model is correct, these often help Exact (pseudo-Boolean solver):
 - **One-way reification:** `addRightReification` / `addLeftReification` add one direction (head implies constraint, or constraint implies head), `addReification` both.
 - **Symmetry:** for interchangeable objects: `addConstraint([(1, b), (-1, a)], True, 0, False, 0)`.
 - **Implied constraints:** redundant totals: `addConstraint([(1, u_i) ...], True, demand, False, 0)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://gitlab.com/nonfiction-software/exact

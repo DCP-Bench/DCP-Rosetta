@@ -55,3 +55,5 @@ build an integer once as an expression (one-hot or offset bits) and reuse it. Ch
 CaDiCaL 3.0.0, gives SAT with x = 6, y = 16. The Domains bullet sends long ranges to bits with
 a window per variable. "Weights over their gcd" was dropped from the objective bullet: it
 changes the reported cost unless the result is rescaled.
+
+2026-12-09: the example now builds the model in a function (C++: constructor) from its data, then solves and prints. Run in its dcp-eval image: `22 [False, True, True]`.

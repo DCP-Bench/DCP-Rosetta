@@ -25,3 +25,5 @@ Command: podman run --rm --network=none --entrypoint python3 -v scratch:/w:Z loc
 ## Fix pass
 Changes: tour idiom completed (go[i,j] named, o[i] bounded [0,n-1]); abs requires bounded d; binary*integer replaced by explicit linearisation (old addConsIndicator wording was vague/incomplete); symmetry ordering now non-strict (ties allowed) with "+1" only when values must differ; "fix the first" dropped (vague); bounds note extended to order/big-M vars. No performance claims present.
 Verified: podman run --rm --network=none --entrypoint python3 -v fix_scip_python:/w:Z localhost/dcp-eval/scip_python:v1 /w/t.py -> "alldiff [1,2,3]", "cum 4.0", "tour 5.0" (optimum 0-1-2-3-0), "and/or/abs 0.0 1.0 3.0 ..."; /w/t2.py linearisation -> "0 0.0", "1 3.0".
+
+2026-12-09: the example now builds the model in a function (C++: constructor) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

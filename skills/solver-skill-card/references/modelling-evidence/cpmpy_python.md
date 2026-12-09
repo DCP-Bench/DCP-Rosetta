@@ -27,3 +27,5 @@ No Search bullet: model does not control search.
 ## Fix pass
 Changes: succ declared `cp.intvar(0, n-1, shape=n)` (Circuit idiom complete); lookup index vars bounded `cp.intvar(0, n-1)`; diagonals now both `q + arange` and `q - arange`; symmetry `IncreasingStrict` -> `Increasing` (ties allowed); dropped nothing else; "avoid reified boolean" kept as construct-instead-of wording (no speed claim); trimmed wording to fit limit.
 Verify: fix_cpmpy_python/t.py in dcp-eval/cpmpy_python:v1 (podman --entrypoint python3): tour -> [2 0 3 1] cost 21; D[i,j]==15 -> i=2,j=0; 6-queens with both diagonals -> [2 5 1 4 0 3]; Increasing(w), sum==4 over 4 vars domain 0..2 -> [1 1 1 1] True, while IncreasingStrict same -> False (so strict was wrong with ties); Cumulative min makespan [0 0 2] 4; InDomain -> 4.
+
+2026-12-09: the example now builds the model in a function (C++: constructor) from its data, then solves and prints. Run in its dcp-eval image: `22 [False  True  True]`.

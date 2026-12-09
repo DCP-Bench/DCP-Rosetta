@@ -32,6 +32,5 @@ Once the model is correct, these often help Parasol-e (each member flattens the 
 - **Integers:** `var float` gives no answer (CP-SAT aborts).
 - **Symmetry:** for interchangeable items `increasing(xs)`, `lex_lesseq(a, b)` (`lex_lesseq` is global in CP-SAT, Choco, Picat, Yuck).
 - **Implied:** redundant totals `sum(bs) = k`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/Portfolio-Solver-Platform/parasol

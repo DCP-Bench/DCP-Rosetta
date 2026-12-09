@@ -26,6 +26,5 @@ Once the model is correct, these often help CPLEX (MILP branch-and-cut):
 - **One-hot:** `x[i] == model.sum(v * y[i, v] for v in V)` with `model.sum(y[i, v] for v in V) == 1` is a sparse linear link.
 - **Symmetry:** for interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
 - **Implied:** `model.sum(cap) >= total_demand`; makespan `mk >= s + p` per task.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://ibmdecisionoptimization.github.io/docplex-doc/mp/index.html

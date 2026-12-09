@@ -59,13 +59,8 @@ are reshaped by `run.py`:
 
 Declare `<field>_len` whenever a field is ragged in any instance of the problem: rule 1
 binds it for an instance whose rows happen to be equal, so the same model runs on both.
-Iterate a padded field row by row up to its length, never over the padded width:
-
-```minizinc
-array[int,int] of int: rules;
-array[int] of int: rules_len;
-constraint forall(i in index_set_1of2(rules), j in 1..rules_len[i])(x[rules[i,j]] > 0);
-```
+Read a padded field row by row up to its length, never over the padded width: row `i` of
+`array[int,int] of int: rules` holds `rules_len[i]` real items (`array[int] of int: rules_len;`).
 
 ## Outputs
 

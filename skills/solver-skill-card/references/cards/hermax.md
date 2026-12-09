@@ -3,12 +3,14 @@
 ## Minimal working example (knapsack)
 ```python
 from hermax.model import Model
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-m = Model()
-x = m.bool_vector("x", len(values))
-value = sum(v * xi for v, xi in zip(values, x))
-m &= sum(w * xi for w, xi in zip(weights, x)) <= capacity
-m.obj += -value
+def knapsack(values, weights, capacity):
+    m = Model()
+    x = m.bool_vector("x", len(values))
+    value = sum(v * xi for v, xi in zip(values, x))
+    m &= sum(w * xi for w, xi in zip(weights, x)) <= capacity
+    m.obj += -value
+    return m, value, x
+m, value, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 r = m.solve()
 print(r[value], [r[xi] for xi in x])
 ```
@@ -32,6 +34,5 @@ Once the model is correct, these often help hermax (SAT/MaxSAT):
 - **Conditional constraints:** `m &= (s[i] + p[i] <= s[j]).only_if(b)` holds when `b` does, without big-M terms.
 - **Symmetry:** for items identical in data and role: `m &= xs.increasing()`.
 - **Implied constraints:** `m &= sum(cap) >= total_demand`; Booleans for just the pairs that can occur keep the encoding small.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://hermax.readthedocs.io/en/latest/

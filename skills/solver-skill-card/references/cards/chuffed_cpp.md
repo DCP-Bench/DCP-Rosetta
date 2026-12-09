@@ -56,6 +56,5 @@ Once the model is correct, these often help Chuffed (lazy clause generation):
 - **Symmetry:** for interchangeable items `lex(xs, ys, false)`; values `value_precede_int(s, t, xs)`.
 - **Implied constraints:** redundant totals (Σ capacity ≥ Σ demand) as `int_linear`.
 - **Search:** `branch(xs, VAR_SIZE_MIN, VAL_MIN)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/chuffed/chuffed

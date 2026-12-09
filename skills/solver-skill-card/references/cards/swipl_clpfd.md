@@ -34,6 +34,5 @@ Once the model is correct, these often help SWI-Prolog CLP(FD):
 - **Symmetry:** for interchangeable items `chain(Xs, #=<)`; `lex_chain([Row1, Row2])`.
 - **Implied constraints:** redundant `sum(Xs, #=, S)` beside per-group counts.
 - **Search:** `labeling([ff, min(Obj)], Vars)`; `ff` = smallest domain first; `down` tries large values first.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.swi-prolog.org/man/clpfd.html

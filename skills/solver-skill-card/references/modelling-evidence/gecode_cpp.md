@@ -33,3 +33,5 @@ Scratch: <r-dir>/r20/scratch_gecode_cpp/t.cpp, g.cpp; compiled and run in localh
 Combined program <r-dir>/r20/fix_gecode_cpp/m.cpp (circuit+cost, distinct, count with all values, DFA extensional, rel LQ on xs/perm, element with bounded idx, linear EQ, per-array branch + BAB) compiled in localhost/dcp-eval/gecode_cpp:v1 (g++ -std=c++17 -lgecodesearch -lgecodeminimodel -lgecodeint -lgecodekernel -lgecodesupport) and run. Output: `succ {1, 2, 3, 0} total 9 xs {0,0,0,0} occ {4,0,0} perm {1,2,3} bits {0,0,0,1,0,1} d {4,7} res 7` (all correct: bits match 0*1 0+ 1 0*, res=row[2]).
 Changes: (1) symmetry `IRT_LE` -> `IRT_LQ` (ties allowed; LE noted only when ties impossible). (2) Lookups: idx declared with bounds 0..n-1; dropped unevidenced "not a computed flat index" comparison. (3) "avoid reified expr" reworded to "is the weak form" (no performance claim beyond r19 timeouts).
 Final wc -m trimmed slightly (wording only).
+
+2026-12-09: the example now builds the model in a function (C++: constructor) from its data, then solves and prints. Run in its dcp-eval image: `22 {0, 1, 1}` (g++ -std=c++17 -lgecode*).

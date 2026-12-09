@@ -35,6 +35,5 @@ Once the model is correct, these often help Hexaly (local search with bounds):
 - **Direct expressions:** `model.minimize(model.max(loads))`, `model.iif(c, a, b)`, `model.sum(l > 0 for l in loads)` need no linearisation.
 - **Sequences and groups:** `model.list(n)` for orders, `model.set(n)` with `model.partition(a, b)` for groups, intervals with `a < b` for scheduling; their optimum often stays `FEASIBLE`.
 - **Symmetry and implied:** for interchangeable bins `loads[b] >= loads[b + 1]`; redundant `model.sum(loads) == total`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.hexaly.com/docs/last/pythonapi/index.html

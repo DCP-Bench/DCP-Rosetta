@@ -34,6 +34,5 @@ Once the model is correct, these often help ECLiPSe `ic` (bounds propagation, br
 - **Symmetry:** (`ic_global`) for interchangeable items `ordered(=<, Xs)`; for identical rows `lex_le(RowA, RowB)`.
 - **Implied:** `sum(Bs) #= K` over a partition, Σ capacity ≥ Σ demand.
 - **Search:** `search(Vars, 0, first_fail, indomain_split, complete, [])` in `minimize(..., Cost)`, deciding variables first.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://eclipseclp.org/doc/

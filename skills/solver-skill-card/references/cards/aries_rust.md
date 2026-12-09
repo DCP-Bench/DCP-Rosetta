@@ -36,6 +36,5 @@ Once the model is correct, these often help Aries (lazy clause generation):
 - **Booleans:** 0/1 `Var`s with `.geq(1)`: `bool2int` reuses the variable. `model.reify(c)` posts both directions, `model.enforce_if(l, c)` only `l ⇒ c`.
 - **Lookups:** `in_table` adds a literal per row, `Element` a selector per option, so both grow with their size; `has_value_in` is one clause per gap.
 - **Makespan:** `eq_max(m, ends)` adds a max propagator; when `m` is minimised, `leq(end, m)` per task gives the same optimum.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/plaans/aries/blob/595fccf/solver/README.md
