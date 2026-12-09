@@ -32,12 +32,12 @@ Every `.post()` returns a `Result` (`Err` = conflict, infeasible): propagate wit
 - **Objectives and solving:** `let (mut solver, map): (Solver, _) = m.lower().to_solver().unwrap();` `let v = map.get(&mut solver, view);` `v.val(sol)` (needs `Valuation`; `i64`/`bool`); `solver.solve().on_solution(|s| ..).maximize(obj)` (or `minimize`) → `(Status, Option<i64>)`, `Status::Complete` = proven, must be the first solve; satisfy: `solver.solve().on_solution(..).satisfy()` → `Status::Satisfied`/`Unsatisfiable`; all solutions over views: `.all_solutions(vec![v1, v2]).on_solution(..).satisfy()` → `Complete`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Huub:
-- **Native globals:** `m.unique(xs)`, `m.cumulative()`, `m.disjunctive()`, `m.no_overlap()` post dedicated propagators; do not rebuild them from `x.eq(v)` or `.reified_by` per pair.
-- **Table, element:** `m.table(vars)` posts a selector Boolean and clauses per row, so keep tables small; `m.element(arr)` over variables is a bounds propagator.
+Once the model is correct, these often help Huub:
+- **Native globals:** `m.unique(xs)`, `m.cumulative()`, `m.disjunctive()`, `m.no_overlap()` post dedicated propagators, usually stronger than `x.eq(v)` or `.reified_by` per pair.
+- **Table, element:** `m.table(vars)` posts a selector Boolean and clauses per row, so it grows with the table; `m.element(arr)` over variables is a bounds propagator.
 - **Linear:** one `m.linear(sum).le(r)` over `IntLinearExp` is one bounds propagator (`eq` posts two); counts as `xs.iter().map(|x| x.eq(v)).sum::<IntLinearExp>()`; `m.mul`, `m.pow`, `m.abs` are bounds propagators.
-- **Tight domains:** the tightest `lo..=hi` in `new_int_decision(s)`, objective included.
-- **Symmetry:** interchangeable variables `m.linear(a).le(b).post()` along a chain; fix the first of a symmetric class.
+- **Tight domains:** tight `lo..=hi` in `new_int_decision(s)`, objective included.
+- **Symmetry:** for interchangeable variables `m.linear(a).le(b).post()` along a chain, or fix the first of a symmetric class.
 - **Implied constraints:** redundant totals, e.g. `m.linear(xs.iter().copied().sum::<IntLinearExp>()).le(total).post()`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

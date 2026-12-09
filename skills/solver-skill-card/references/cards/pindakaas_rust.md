@@ -32,14 +32,14 @@ Solver `s = Cadical::default()` is also the clause database; every encoding call
 - **Solving:** `s.solve()` → `SolveResult::Satisfied(sol)` (borrows `s`), `Unsatisfiable(_)`, `Unknown`; values: `sol.value(lit)` (needs `Valuation`), `x.value(&sol)`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Pindakaas (clauses for CaDiCaL):
-- **One `Linear`:** compare or sum IntVars in one `Linear::new(LinExp::from(x.clone()) - LinExp::from(y.clone()), Comparator::LessEq, -1)`, not clauses per value pair.
-- **Tight domains:** smallest valid `IntVar::new(lo..=hi)`; each value costs literals.
-- **Cardinality:** at-most/exactly-one as one `Linear` (`LessEq 1`/`Equal 1`) over literals, not pairwise `add_clause([!a, !b])`.
-- **Reuse:** bind `let a = x.equals(&mut s, v)?` once, reuse `a` in all clauses.
+Once the model is correct, these often help Pindakaas (clauses for CaDiCaL):
+- **One `Linear`:** compare or sum IntVars in one `Linear::new(LinExp::from(x.clone()) - LinExp::from(y.clone()), Comparator::LessEq, -1)`, more compact than clauses per value pair.
+- **Tight domains:** small valid `IntVar::new(lo..=hi)`; each value costs literals.
+- **Cardinality:** at-most/exactly-one as one `Linear` (`LessEq 1`/`Equal 1`) over literals, an alternative to pairwise `add_clause([!a, !b])`.
+- **Reuse:** one `let a = x.equals(&mut s, v)?` serves all clauses.
 - **Lookups:** `r = row[idx]` for data `row`: per `j`, `let a = idx.equals(&mut s, j)?; let b = r.equals(&mut s, row[j])?;` `s.add_clause([!a, b])?`; table: selector `t` per tuple, `Equal 1` over them, `[BoolVal::Lit(!t), x_c = value]` per column.
-- **Symmetry:** interchangeable items: that `Linear` on `x_a - x_b`, `LessEq`, `0`.
-- **Implied constraints:** extra `Linear` totals (Σ rows = Σ columns).
+- **Symmetry:** for interchangeable items: that `Linear` on `x_a - x_b`, `LessEq`, `0`.
+- **Implied:** extra `Linear` totals (Σ rows = Σ columns).
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.rs/pindakaas/0.6.0/pindakaas/

@@ -28,12 +28,12 @@ print(sol.get_int_val(total), [sol.get_int_val(v) for v in x])
 - **Objectives and solving:** `solver = model.get_solver()`; `solver.find_solution()`; `solver.find_optimal_solution(obj, maximize=True)` (obj an IntVar; `None` if unsat); `solver.find_all_solutions(solution_limit=n)`; `sol.get_int_val(v)`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Choco-solver:
-- **Globals:** one call each, not pairwise: `model.all_different(xs)`, `model.circuit(succ)`, `model.cumulative(tasks, heights, cap)`, `model.global_cardinality(xs, values, occs)`, `model.table(xs, tuples)`.
-- **Linear:** `model.scalar(xs, coeffs, "<=", c)`, `model.sum(xs, "=", v)` are whole linear relations in one call; `model.times(x, y, z)`, `model.div(a, b, r)` need a result variable.
+Once the model is correct, these often help Choco-solver:
+- **Globals:** `model.all_different(xs)`, `model.circuit(succ)`, `model.cumulative(tasks, heights, cap)`, `model.global_cardinality(xs, values, occs)`, `model.table(xs, tuples)` are one global each, usually stronger than pairwise.
+- **Linear:** `model.scalar(xs, coeffs, "<=", c)`, `model.sum(xs, "=", v)` are one linear relation each; `model.times(x, y, z)`, `model.div(a, b, r)` take a result variable.
 - **Lookups:** `model.element(v, row, idx)` with `idx=model.intvar(0, len(row)-1, name="i")`.
-- **Domains:** tightest `model.intvar(lb, ub, name)`; sparse `model.intvar([1, 4, 7])`.
-- **Symmetry:** interchangeable items `model.increasing(xs)`; equal rows `model.lex_less_eq(a, b)`.
+- **Domains:** tight `model.intvar(lb, ub, name)`; sparse `model.intvar([1, 4, 7])`.
+- **Symmetry:** for interchangeable items `model.increasing(xs)`; for equal rows `model.lex_less_eq(a, b)`.
 - **Implied:** redundant totals: `model.sum(bools, "=", k)`, Σ capacity ≥ Σ demand.
 - **Search:** `set_min_dom_lb_search(*all_decision_vars)` on `model.get_solver()`: smallest domain first, lowest value.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.

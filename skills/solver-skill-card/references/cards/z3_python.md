@@ -24,11 +24,11 @@ print(obj.value(), [z3.is_true(m.eval(v, model_completion=True)) for v in x])
 - A Bool cannot be added or multiplied as a number; Python `and`/`or`/`not` do not build constraints.
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Z3 (SMT: SAT core plus arithmetic, pseudo-Boolean and array theories):
-- **Linear arithmetic:** keep constraints linear (`z3.Sum`, constant coefficients); `a * b` of two variables is nonlinear arithmetic, which Z3 handles by incremental linearization with an nlsat fallback.
-- **Tight bounds:** `lb <= a, a <= ub` on every `z3.Int`, so each variable has a finite domain.
+Once the model is correct, these often help Z3 (SMT: SAT core plus arithmetic, pseudo-Boolean and array theories):
+- **Linear arithmetic:** `z3.Sum` with constant coefficients stays linear; `a * b` of two variables is nonlinear arithmetic, which Z3 handles by incremental linearization with an nlsat fallback.
+- **Tight bounds:** `lb <= a, a <= ub` on each `z3.Int` give it a finite domain.
 - **Booleans:** 0/1 choices as `z3.Bool` in `z3.PbEq`, `z3.PbLe`, `z3.AtMost`; Z3 handles these in its pseudo-Boolean theory.
-- **Distinct:** one `z3.Distinct(xs)`, not pairwise `!=`.
+- **Distinct:** one `z3.Distinct(xs)` states all-different in one term, rather than pairwise `!=`.
 - **Objective:** `tot == z3.Sum(terms)`, `0 <= tot <= ub`, then `opt.minimize(tot)`.
 - **Lookups:** small constant table as `z3.Or([z3.And(...) ...])`, no arrays needed; large as `z3.Array`, bounded index.
 - **Symmetry, implied:** `x[i] <= x[i + 1]` over interchangeable objects; `z3.Sum(caps) >= z3.Sum(demands)`.

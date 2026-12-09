@@ -27,12 +27,12 @@ if solver.check() == c5.sat:
 - **Solving:** `solver = c5.Solver()` (or `c5.SolverFor("QF_LIA")` to fix the logic); `solver.add(c1, c2, ...)` or `solver.add(list)`; `solver.check()` is `c5.sat` / `c5.unsat` / `c5.unknown`; `m = solver.model()`; `m.eval(e, model_completion=True)` (needed for variables the model leaves free); `.as_long()` int, `c5.is_true(m.eval(b))` Boolean; `solver.push()` / `solver.pop()`; to maximise, re-add `obj > best` after each sat answer (see example)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for cvc5 (SMT):
-- **Bounds:** `x >= lo, x <= hi` from the data on every `Int` so no `Int` is unbounded. Few values: `c5.Or([x == v for v in vals])`.
-- **All-different:** `c5.Distinct(xs)` over bounded `Int`s, not a one-hot `Bool` grid with `c5.Sum(c5.If(...))`.
-- **Linear arithmetic:** keep to `+`, `-`, constant `*`, `c5.Sum`; a product of variables is nonlinear, so case-split a bounded `a`: `c5.Sum([c5.If(a == v, v * b, 0) for v in range(lo, hi + 1)])`.
-- **Lookups:** constant table as `t = c5.Array("t", c5.IntSort(), c5.IntSort())`, `solver.add(t[k] == row[k])`, bounded index, `t[i]` instead of an `Or` of `And` rows; use `c5.Solver()` (`QF_LIA` rejects arrays).
-- **Symmetry:** order interchangeable objects `x[i] <= x[i + 1]` to prune permuted solutions.
+Once the model is correct, these often help cvc5 (SMT):
+- **Bounds:** `x >= lo, x <= hi` from the data give each `Int` a finite range. Few values: `c5.Or([x == v for v in vals])`.
+- **All-different:** `c5.Distinct(xs)` over bounded `Int`s states it in one term, an alternative to a one-hot `Bool` grid with `c5.Sum(c5.If(...))`.
+- **Linear arithmetic:** `+`, `-`, constant `*`, `c5.Sum` stay linear; a product of variables is nonlinear, and a case split on a bounded `a` keeps it linear: `c5.Sum([c5.If(a == v, v * b, 0) for v in range(lo, hi + 1)])`.
+- **Lookups:** constant table as `t = c5.Array("t", c5.IntSort(), c5.IntSort())`, `solver.add(t[k] == row[k])`, bounded index, `t[i]`, an alternative to an `Or` of `And` rows; arrays need `c5.Solver()` (`QF_LIA` rejects them).
+- **Symmetry:** for interchangeable objects `x[i] <= x[i + 1]` prunes permuted solutions.
 - **Implied constraints:** redundant totals such as `c5.Sum(xs) == total`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

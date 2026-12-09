@@ -48,12 +48,12 @@ int main() {
 - **Objectives and solving:** `optimize(obj, OPT_MIN)` or `OPT_MAX` (once, before `engine.solve(&problem)`); `branch(xs, VAR_INORDER, VAL_MAX)` (also `VAR_SIZE_MIN`, `VAL_SPLIT_MIN`); `engine.setSolutionCallback([&](Problem*) {...})` reads `x->getVal()` per solution (last improving one is optimal); satisfaction with several solutions: `output_vars(xs)` and `so.nof_solutions = n`; `so.print_sol = false`; link `-I/opt/chuffed/include -lchuffed -lchuffed_fzn -lchuffed -lpthread`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Chuffed (lazy clause generation):
-- **Globals:** `all_different`, `circuit`, `cumulative`, `inverse` are dedicated globals, better than pairwise `int_rel_reif` decompositions. `table` and `regular` compile to clauses.
-- **Linear:** `int_linear(coefs, xs, IRT_LE, k)`, `bool_linear(bs, IRT_EQ, cnt)` post the whole sum at once (EQ as two halves); for a 0/1 product use `bool_rel(a, BRT_AND, b, z)` on `BoolView`s, not `int_times`.
+Once the model is correct, these often help Chuffed (lazy clause generation):
+- **Globals:** `all_different`, `circuit`, `cumulative`, `inverse` are dedicated globals, usually stronger than pairwise `int_rel_reif` decompositions. `table` and `regular` compile to clauses.
+- **Linear:** `int_linear(coefs, xs, IRT_LE, k)`, `bool_linear(bs, IRT_EQ, cnt)` post the whole sum at once (EQ as two halves); a 0/1 product can be `bool_rel(a, BRT_AND, b, z)` on `BoolView`s rather than `int_times`.
 - **Small domains:** tight `newIntVar(lo, hi)`; ranges up to 1000 (`eager_limit`) get all literals up front, wider ones lazily.
 - **Domain strength:** `all_different(xs, CL_DOM)` prunes values, not only bounds.
-- **Symmetry:** interchangeable items `lex(xs, ys, false)`; values `value_precede_int(s, t, xs)`.
+- **Symmetry:** for interchangeable items `lex(xs, ys, false)`; values `value_precede_int(s, t, xs)`.
 - **Implied constraints:** redundant totals (Σ capacity ≥ Σ demand) as `int_linear`.
 - **Search:** `branch(xs, VAR_SIZE_MIN, VAL_MIN)`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.

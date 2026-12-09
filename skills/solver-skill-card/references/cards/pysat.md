@@ -29,13 +29,13 @@ print(sum(values) - solver.cost, [xi.decode(model) for xi in x])
 - **Objectives and solving:** `f = WCNF()`; `f.append([lit], weight=w)` (soft: pays `w` when false); `r = RC2(f)`; `m = r.compute()` (None when UNSAT); `r.cost`; `x.decode(m)`; `l in m` for a literal; satisfaction: `with Solver(bootstrap_with=cnf) as s: s.solve(); m = s.get_model()` (`from pysat.solvers import Solver`; `s.solve(assumptions=[l])`)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for PySAT (CDCL SAT, RC2):
-- **Booleans:** 0/1 choices as `pool.id(name)` literals, not `Integer(name, 0, 1)`: a literal is one SAT variable, while `Integer` 0..1 uses two.
-- **Tight domains:** tightest `lb, ub`; clauses grow with domain size.
-- **Encoding:** `"direct"`, `"order"`, `"coupled"` differ in clause count by constraint (`len(engine.clausify().clauses)`); `"coupled"` for `equals`, `ge`, `add_alldifferent`.
+Once the model is correct, these often help PySAT (CDCL SAT, RC2):
+- **Booleans:** a 0/1 choice as a `pool.id(name)` literal is one SAT variable; `Integer(name, 0, 1)` uses two.
+- **Tight domains:** tight `lb, ub`; clauses grow with domain size.
+- **Encoding:** `"direct"`, `"order"`, `"coupled"` differ in clause count by constraint (`len(engine.clausify().clauses)`); `"coupled"` suits `equals`, `ge`, `add_alldifferent`.
 - **Counting:** `CardEnc.equals(lits=ls, bound=k, vpool=pool, encoding=EncType.seqcounter)` adds auxiliary counter variables and clauses; `PBEnc.leq` for weighted sums.
 - **Objective:** soft clauses `f.append([-b], weight=c)`; Integer cost `z`: `f.append([-z.ge(v)], weight=1)` per `v`; `RC2Stratified(f)`.
-- **Symmetry:** interchangeable items `engine.add_linear(x[i + 1] - x[i] >= 0)`.
+- **Symmetry:** for interchangeable items `engine.add_linear(x[i + 1] - x[i] >= 0)`.
 - **Implied constraints:** redundant total `CardEnc.equals(lits=cells, bound=n, vpool=pool)`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

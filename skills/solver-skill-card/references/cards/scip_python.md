@@ -20,13 +20,13 @@ print(round(model.getObjVal()), [round(model.getVal(xi)) for xi in x])
 - **Objectives and solving:** `model.setObjective(e, "minimize")` or `"maximize"` (linear); `model.optimize()`; `model.getStatus()` (`"optimal"`); `model.getVal(v)` and `model.getObjVal()` return floats: `round()` them
 
 ## Efficient modelling
-First write a correct model. Then make it fast for SCIP:
-- **Linear first:** `quicksum` constraints and a linear objective use SCIP's linear constraint handler; `x * y` or `abs(e)` of variables are nonlinear expression constraints.
-- **Tight bounds:** tightest `lb`/`ub` on every `addVar` (also objective): infinite bounds loosen big-M.
+Once the model is correct, these often help SCIP:
+- **Linear forms:** `quicksum` constraints and a linear objective use SCIP's linear constraint handler; `x * y` or `abs(e)` of variables are nonlinear expression constraints.
+- **Tight bounds:** tight `lb`/`ub` on `addVar` (also objective); infinite bounds loosen big-M.
 - **Native handlers:** `addConsCumulative(starts, durations, demands, capacity)`, `addConsAnd`, `addConsOr`, `addConsSOS1([b1, b2])` are each handled by their own SCIP constraint handler.
-- **Conditionals:** `addConsIndicator(e <= k, b)` instead of a hand-picked big-M; if writing big-M, use the smallest valid constant.
+- **Conditionals:** `addConsIndicator(e <= k, b)` needs no M; a hand-written big-M is tighter with a small valid constant.
 - **Minimax objective:** bounded `z` with `addCons(z >= expr_i)` per item, then `setObjective(z, "minimize")`.
-- **Symmetry:** only items identical in data and role: `addCons(o[i] <= o[i + 1])`.
+- **Symmetry:** for items identical in data and role: `addCons(o[i] <= o[i + 1])`.
 - **Implied constraints:** totals the LP cannot infer, `quicksum(cap) >= total_demand`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

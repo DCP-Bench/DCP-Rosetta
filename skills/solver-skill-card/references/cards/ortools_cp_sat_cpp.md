@@ -32,12 +32,12 @@ int main() {
 - **Objectives and solving:** `model.Minimize(expr)` / `model.Maximize(expr)` (integer expression); `Solve(model.Build())` returns a `CpSolverResponse`: `r.status()` (`CpSolverStatus::OPTIMAL`, `FEASIBLE`, `INFEASIBLE`), `r.objective_value()`, `SolutionIntegerValue(r, x)`, `SolutionBooleanValue(r, b)`; link `ortools::ortools` (CMake `find_package(ortools CONFIG)`)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for OR-Tools CP-SAT:
-- **Native globals:** `AddAllDifferent`, `AddCircuitConstraint`, `AddNoOverlap`, `AddCumulative`, `AddElement`, `AddAllowedAssignments` are each one CP-SAT constraint; not pairwise `OnlyEnforceIf` rules.
-- **Linear 0/1:** one-of-n choices as `AddExactlyOne(bools)` and costs as `LinearExpr::WeightedSum(x, w)` feed CP-SAT's LP relaxation; `AddMultiplicationEquality` and `AddAbsEquality` are not linear: avoid where a linear form exists.
-- **Tight domains:** the tightest valid `Domain(lo, hi)` on each `NewIntVar`, also a variable holding the objective; `Domain::FromValues({...})` for sparse values.
+Once the model is correct, these often help OR-Tools CP-SAT:
+- **Native globals:** `AddAllDifferent`, `AddCircuitConstraint`, `AddNoOverlap`, `AddCumulative`, `AddElement`, `AddAllowedAssignments` are each one CP-SAT constraint, usually stronger than pairwise `OnlyEnforceIf` rules.
+- **Linear 0/1:** one-of-n choices as `AddExactlyOne(bools)` and costs as `LinearExpr::WeightedSum(x, w)` feed CP-SAT's LP relaxation; `AddMultiplicationEquality` and `AddAbsEquality` are not linear.
+- **Tight domains:** tight valid `Domain(lo, hi)` on each `NewIntVar`, also a variable holding the objective; `Domain::FromValues({...})` for sparse values.
 - **Optional parts:** `NewOptionalIntervalVar(start, size, end, present)` is switched off by one literal.
-- **Symmetry:** interchangeable items `AddLessOrEqual(q[i], q[i + 1])`.
+- **Symmetry:** for interchangeable items `AddLessOrEqual(q[i], q[i + 1])`.
 - **Implied constraints:** redundant totals: `AddEquality(LinearExpr::Sum(bs), k)` Σ capacity ≥ Σ demand.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

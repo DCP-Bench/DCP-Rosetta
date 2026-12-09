@@ -23,13 +23,13 @@ print(round(model.ObjVal), [round(x[i].X) for i in range(3)])
 - **Objectives and solving:** `model.setObjective(e, GRB.MINIMIZE)` or `GRB.MAXIMIZE`; `model.optimize()`; `model.Status == GRB.OPTIMAL`; `model.ObjVal`; `v.X` (floats: `round()` them); `model.Params.MIPGap = 0`, `model.Params.OutputFlag = 0`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Gurobi:
-- **Linear 0/1:** `y.sum(i, "*") == 1` and `gp.quicksum(c[i, j] * y[i, j] ...)` stay plain linear rows the LP bound uses; `x * y`, `gp.abs_`, `gp.max_`, `gp.and_` are quadratic or general constraints beyond plain LP rows: use them only where no linear form is easy.
-- **Tight bounds:** tight `lb`/`ub`; they shrink the LP relaxation and any big-M.
-- **Big-M vs indicator:** `(b == 1) >> (e <= k)` needs no `M`; `e <= k + M * (1 - b)` is a plain linear row, so keep `M` as small as the bounds allow.
+Once the model is correct, these often help Gurobi:
+- **Linear 0/1:** `y.sum(i, "*") == 1` and `gp.quicksum(c[i, j] * y[i, j] ...)` stay plain linear rows the LP bound uses; `x * y`, `gp.abs_`, `gp.max_`, `gp.and_` are quadratic or general constraints beyond plain LP rows.
+- **Tight bounds:** tight `lb`/`ub` shrink the LP relaxation and any big-M.
+- **Big-M vs indicator:** `(b == 1) >> (e <= k)` needs no `M`; `e <= k + M * (1 - b)` is a plain linear row, tighter with a small valid `M`.
 - **Disaggregated links:** `y[i, j] <= u[j]` per pair is a tighter LP than `y.sum("*", j) <= n * u[j]`.
-- **Max objective:** `model.addConstr(m >= x)` per `x`, with `m` bounded.
-- **Symmetry:** interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
+- **Max objective:** for a minimised max, `model.addConstr(m >= x)` per `x`, with `m` bounded.
+- **Symmetry:** for interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
 - **Implied constraints:** totals the LP lacks: `gp.quicksum(cap_vars) >= total_demand`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

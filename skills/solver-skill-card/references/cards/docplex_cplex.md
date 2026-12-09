@@ -19,12 +19,12 @@ print(round(sol.objective_value), [round(sol[xi]) for xi in x])
 - **Objectives and solving:** `model.minimize(e)` or `model.maximize(e)`; `sol = model.solve()` returns `None` when infeasible; `sol.objective_value`; `sol[v]` or `v.solution_value` (floats: `round()` them for integers); `model.parameters.timelimit = 60`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for CPLEX (MILP branch-and-cut):
-- **Linear first:** `model.sum`, `model.dot`, `add_constraints(...)` give plain linear rows; `model.abs(e)`, `model.min`/`model.max` add extra variables plus SOS or indicator constraints, so prefer linear forms.
-- **Tight bounds:** smallest valid `lb`/`ub` on every `integer_var`; `binary_var_dict` over only the `(i, v)` pairs with `v` in the domain of `i`.
-- **Big-M vs indicator:** `add_constraint(s1 + p1 <= s2 + M * (1 - b))` with the smallest valid `M` is an ordinary row; `add_indicator(b, ...)` and `add_equivalence` need no `M` and are written as indicator constraints.
+Once the model is correct, these often help CPLEX (MILP branch-and-cut):
+- **Linear forms:** `model.sum`, `model.dot`, `add_constraints(...)` give plain linear rows; `model.abs(e)`, `model.min`/`model.max` add extra variables plus SOS or indicator constraints.
+- **Tight bounds:** small valid `lb`/`ub` on `integer_var`; `binary_var_dict` over just the `(i, v)` pairs with `v` in the domain of `i`.
+- **Big-M vs indicator:** `add_constraint(s1 + p1 <= s2 + M * (1 - b))` is an ordinary row, tighter with a small valid `M`; `add_indicator(b, ...)` and `add_equivalence` need no `M` and are written as indicator constraints.
 - **One-hot:** `x[i] == model.sum(v * y[i, v] for v in V)` with `model.sum(y[i, v] for v in V) == 1` is a sparse linear link.
-- **Symmetry:** interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
+- **Symmetry:** for interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
 - **Implied:** `model.sum(cap) >= total_demand`; makespan `mk >= s + p` per task.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

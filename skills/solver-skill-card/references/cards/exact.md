@@ -21,13 +21,13 @@ print(solver.getBestSoFar(), solver.getLastSolutionFor(x))
 - **Objectives and solving:** `solver.setObjective(terms, minimize=True, offset=0)` (linear); `solver.runFull()`; `solver.hasSolution()` (`runFull` returns "UNSAT" also after proving the optimum); `solver.getBestSoFar()`; `solver.getLastSolutionFor(names)`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Exact (pseudo-Boolean solver):
-- **Linear constraints:** one `addConstraint(terms, ...)` over all its terms is added as one pseudo-Boolean constraint (per bound); bound all variables.
-- **Encoding:** `addVariable(n, lb, ub, "log")` (default) uses about log2(range) bit variables; `"order"` and `"onehot"` use one per value, for small domains.
-- **Products:** `addMultiplication([a, b], True, z, True, z)` creates one auxiliary per product of encoding bits, so keep domains small, or split on few values of `b` as one-hot `yb_v`.
+Once the model is correct, these often help Exact (pseudo-Boolean solver):
+- **Linear constraints:** one `addConstraint(terms, ...)` over all its terms is added as one pseudo-Boolean constraint (per bound).
+- **Encoding:** `addVariable(n, lb, ub, "log")` (default) uses about log2(range) bit variables; `"order"` and `"onehot"` use one per value and suit small domains.
+- **Products:** `addMultiplication([a, b], True, z, True, z)` creates one auxiliary per product of encoding bits, so it grows with the domains; a split on few values of `b` as one-hot `yb_v` is an alternative.
 - **One-way reification:** `addRightReification` / `addLeftReification` add one direction (head implies constraint, or constraint implies head), `addReification` both.
-- **Symmetry:** order interchangeable objects: `addConstraint([(1, b), (-1, a)], True, 0, False, 0)`.
-- **Implied constraints:** add redundant totals: `addConstraint([(1, u_i) ...], True, demand, False, 0)`.
+- **Symmetry:** for interchangeable objects: `addConstraint([(1, b), (-1, a)], True, 0, False, 0)`.
+- **Implied constraints:** redundant totals: `addConstraint([(1, u_i) ...], True, demand, False, 0)`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://gitlab.com/nonfiction-software/exact

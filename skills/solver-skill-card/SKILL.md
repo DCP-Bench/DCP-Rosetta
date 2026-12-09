@@ -32,7 +32,7 @@ Evidence (DCP-Bench, 9 unfamiliar solvers, Haiku, single shot): no card 9/180 ac
 - **Objectives and solving:** ...
 
 ## Efficient modelling
-First write a correct model. Then make it fast for <engine>:
+Once the model is correct, these often help <engine>:
 - **<Lever>:** `<construct>` ... (what it becomes in the engine)
 - ...
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
@@ -60,13 +60,14 @@ Leave out any item or family the solver does not have. Do not write "none".
 - No solving or diagnosis tutorial: no statuses beyond what reading a result needs, no time-limit tuning, no UNSAT debugging.
 
 ## Efficient modelling section
-- Heading `## Efficient modelling`, then `First write a correct model. Then make it fast for <engine>:`, naming the engine (e.g. `OR-Tools CP-SAT`, `CBC (LP-based branch and cut)`, `Chuffed (lazy clause generation)`).
-- 5-7 bullets. Each is a bold lever with the solver's own construct in `code`, and says what it becomes inside the engine (one propagator, a row the LP bound uses, clauses, ground rules) or which weaker form it replaces. Vague hints are ignored; give the construct.
+- Heading `## Efficient modelling`, then `Once the model is correct, these often help <engine>:`, naming the engine (e.g. `OR-Tools CP-SAT`, `CBC (LP-based branch and cut)`, `Chuffed (lazy clause generation)`).
+- 5-7 bullets. Each is a bold lever with the solver's own construct in `code`, and says what it becomes inside the engine (one propagator, a row the LP bound uses, clauses, ground rules) or which form it is usually stronger than. Vague hints are ignored; give the construct.
+- Suggestions and common practice, not rules. A bullet says what a construct becomes or what it often beats (`usually stronger than pairwise …`, `keeps the encoding small`, `for items identical in data and role, …`). It never forbids or prescribes a modelling choice (no never, avoid, do not, only, must, instead of, keep … small): modellers follow such words even where the problem needs the other form, and a wrong ban costs more than a missed speed-up. Imperatives belong to verified API facts only, and those go in the API list.
 - Levers, only those the solver has: native globals instead of decompositions; linear forms (MIP: one-hot, tight big-M, indicator rows); tight domains and bounds; lookups; symmetry; implied constraints; search (only when the model controls search); a family lever where relevant (ASP grounding size, SAT/PB encoding size, SMT theory choice).
 - Close with this line, verbatim: `The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.`
 - At most 1260 characters, heading and closing line included.
 - Every idiom is complete and valid as written, a constraint posted the way the solver posts one (`m &= c`, `model += c`, `cp.post(c)`, `solver.add_constraint(c).post()`): where a bare expression posts nothing, show the call. The bullets work together in one model: state the conditions (ordering only for interchangeable items, max/abs rows only when the variable is minimised), bound the indices, and use the API list's names and argument order.
-- Every lever is sound on every instance, and the bullet says the condition: symmetry breaking only among items identical in data and role, never over positions, slots or times the problem already orders; pruning (fewer Booleans, narrower domains, fewer bits) never removes a value a feasible solution can take; a one-hot for an optional choice sums to its use literal, not to 1.
+- When a lever is sound only under a condition, the bullet names the condition as information, not as a ban: symmetry breaking holds among items identical in data and role (not over positions, slots or times the problem already orders); pruning (fewer Booleans, narrower domains, fewer bits) is valid while it keeps every value a feasible solution can take; a one-hot for an optional choice sums to its use literal.
 - Effect claims only when checked in the installed library (source, headers, docstrings, an exported LP or FlatZinc model); otherwise give the construct without the claim.
 - Only what exists, general solver knowledge only: no problem names, no runner, image or licence facts, no API pitfalls (they go in the API list), no workflow advice. Satisfaction-only solvers get no objective bullet.
 - Ground it in evidence: the solver's diagnosed slow or failing models and the idioms of its accepted ones. Verify every form like an API row, also combined in one small model, and record the runs and the claims checked in `references/modelling-evidence/<solver>.md`.
@@ -94,6 +95,6 @@ Use a strong model, or write it yourself. Card writing takes judgement: what cou
 - [ ] Title line names the solver, language and paradigm
 - [ ] Example: one-line data, one print, recommended style, prints 22 (or the SEND+MORE=MONEY digits) when run
 - [ ] API: names in `code`, one form per concept, empty items omitted, no recipes, no harness glue
-- [ ] Efficient modelling: opening line naming the engine, 5-7 verified bullets with the solver's own constructs and their effect, the closing line, at most 1260 characters
+- [ ] Efficient modelling: opening line naming the engine, 5-7 verified bullets with the solver's own constructs and their effect, phrased as suggestions, the closing line, at most 1260 characters
 - [ ] Every listed form ran in a scratch program; non-obvious semantics tested
 - [ ] Size within budget

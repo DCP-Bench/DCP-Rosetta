@@ -24,13 +24,13 @@ if solve() is OPTIMUM:
 - **Objectives and solving:** `minimize(e)` / `maximize(e)` (at most one); `solve()` returns `SAT`, `OPTIMUM`, `UNSAT`; `value(x)`; `values(xs)` (flat list, also for 2-D); `bound()` (objective); unset variables print `*`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for ACE (PyCSP3 emits XCSP3):
+Once the model is correct, these often help ACE (PyCSP3 emits XCSP3):
 - **Native globals:** `AllDifferent`, `Circuit`, `Cardinality`, `Count`, `Maximum`, `NoOverlap`, `Cumulative` each become one XCSP3 constraint; `b[i] != b[j]` over all pairs becomes n(n-1)/2 binary `ne`.
 - **Sums:** `Sum(w[i] * x[i] ...)` is one `sum` with coefficients; `x * y`, `//`, `%` of variables become `intension` expression trees.
-- **Lookups:** `cp_array(row)[idx]` becomes an `element` on a constant list (plus an auxiliary variable inside a sum); keep `idx` domains within the row.
-- **Tables:** `Table(scope=xs, supports=rows)` is one `extension` listing the allowed tuples; use it for rules over few variables.
+- **Lookups:** `cp_array(row)[idx]` becomes an `element` on a constant list (plus an auxiliary variable inside a sum), with `idx` ranging over the row.
+- **Tables:** `Table(scope=xs, supports=rows)` is one `extension` listing the allowed tuples, handy for rules over few variables.
 - **Tight domains:** `range(lo, hi + 1)` in `Var`/`VarArray`, also for the objective.
-- **Symmetry:** interchangeable items `Increasing(xs)`; identical rows `LexIncreasing([r1, r2])`.
+- **Symmetry:** for interchangeable items `Increasing(xs)`; for identical rows `LexIncreasing([r1, r2])`.
 - **Implied:** `Sum(cap) >= sum(demand)`; `Sum(row) == k` per row.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

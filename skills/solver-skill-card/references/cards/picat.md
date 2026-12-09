@@ -26,14 +26,14 @@ main =>
 - **Objectives and solving:** `solve([$min(E)], Vars)`; `solve([$max(E)], Vars)` (binds `Vars`); satisfaction: `solve(Vars)`; options combine, e.g. `[ff, $min(E)]`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Picat `cp`:
-- **Global constraints:** `all_distinct(L)`, `circuit(Next)`, `cumulative(S, D, R, Cap)`, `element(I, L, V)`, `table_in(Vars, Tuples)` each post one built-in constraint; not pairwise `#!=` or `#\/` chains.
-- **Counting:** `count(V, L, #=, C)` creates a 0/1 variable per list item, so keep lists short.
-- **Linear sums:** `sum([W[I] * X[I] : I in 1..N])`; `*` of two variables, `div`, `mod`, `abs` are nonlinear; prefer linear forms.
-- **Tight domains:** every variable, objective too, gets the tightest data-derived `X :: L..U` or `X :: [1, 4, 7]`.
+Once the model is correct, these often help Picat `cp`:
+- **Global constraints:** `all_distinct(L)`, `circuit(Next)`, `cumulative(S, D, R, Cap)`, `element(I, L, V)`, `table_in(Vars, Tuples)` each post one built-in constraint, usually stronger than pairwise `#!=` or `#\/` chains.
+- **Counting:** `count(V, L, #=, C)` creates a 0/1 variable per list item.
+- **Linear sums:** `sum([W[I] * X[I] : I in 1..N])` is linear; `*` of two variables, `div`, `mod`, `abs` are nonlinear.
+- **Tight domains:** tight data-derived `X :: L..U` or `X :: [1, 4, 7]`, objective too.
 - **Reification:** `B #<=> (X #= K)` gives a 0/1 variable B per condition.
 - **Symmetry:** `increasing(L)` for interchangeable items; `lex_le(A, B)` for identical rows.
-- **Search:** `solve([ff, $min(Obj)], Vars)`: `ff` takes the smallest domain first; otherwise `Vars` is labelled left to right; list deciding variables first.
+- **Search:** `solve([ff, $min(Obj)], Vars)`: `ff` takes the smallest domain first; otherwise `Vars` is labelled left to right, so deciding variables can go first.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://picat-lang.org/

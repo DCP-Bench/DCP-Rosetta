@@ -35,14 +35,14 @@ public class Knapsack {
 - **Objectives and solving:** `Solution s = model.getSolver().findOptimalSolution(obj, Model.MAXIMIZE)` (or `Model.MINIMIZE`; `null` if infeasible); satisfaction: `Solution s = model.getSolver().findSolution()`; `s.getIntVal(v)`; `model.getSolver().solve()` then `v.getValue()`; `model.getSolver().limitTime("10s")`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Choco:
-- **Native globals:** `model.allDifferent(xs)`, `model.circuit(succ)`, `model.element`, `model.table`, `model.cumulative` are native globals; avoid pairwise `arithm` or `reify()` decompositions.
-- **Stronger filtering:** `model.allDifferent(xs, "AC")`: domain-consistent filtering.
-- **Linear sums:** `model.scalar(bools, coeffs, "<=", cap)`, `model.sum(xs, "=", total)` are native linear constraints; use `model.times(x, y, z)` only for true products.
-- **Tight domains:** tightest bounds in `model.intVar(lb, ub)`; `new int[]{1, 4, 7}` for allowed values.
-- **Symmetry:** interchangeable items `model.increasing(xs, 0)`; identical rows `model.lexLessEq(a, b)`.
-- **Implied constraints:** add a redundant `model.sum(bs, "=", k)`.
-- **Search:** `Search.lastConflict(Search.domOverWDegSearch(xs))` favours failing variables; `Search.inputOrderLBSearch(decisions)` decides key variables first.
+Once the model is correct, these often help Choco:
+- **Native globals:** `model.allDifferent(xs)`, `model.circuit(succ)`, `model.element`, `model.table`, `model.cumulative` are native globals, usually stronger than pairwise `arithm` or `reify()` decompositions.
+- **Stronger filtering:** `model.allDifferent(xs, "AC")` gives domain-consistent filtering.
+- **Linear sums:** `model.scalar(bools, coeffs, "<=", cap)`, `model.sum(xs, "=", total)` are native linear constraints; `model.times(x, y, z)` posts a product.
+- **Tight domains:** tight bounds in `model.intVar(lb, ub)`; `new int[]{1, 4, 7}` for sparse values.
+- **Symmetry:** for interchangeable items `model.increasing(xs, 0)`; for identical rows `model.lexLessEq(a, b)`.
+- **Implied constraints:** a redundant `model.sum(bs, "=", k)`.
+- **Search:** `Search.lastConflict(Search.domOverWDegSearch(xs))` favours failing variables; `Search.inputOrderLBSearch(decisions)` follows the given order.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://choco-solver.org/docs/

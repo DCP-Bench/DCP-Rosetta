@@ -31,10 +31,10 @@ procedure main() {
 - **Objectives and solving:** `maximize: () -> Int` (any name) with `maximize() = e.` in the theory; `print(maximize(T, S, term="maximize()"))` or `minimize(...)` in `procedure main()`; satisfaction: `model_check(T, S)` (sat/unsat), `pretty_print(model_expand(T, S, max=1))` (prints e.g. `x := {0, 1}.` or `f := {0 -> 4}.`)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for IDP-Z3 (grounds FO(.) over finite types into Z3):
+Once the model is correct, these often help IDP-Z3 (grounds FO(.) over finite types into Z3):
 - **Typed domains:** `type Val <: Int`, `x: Pos -> Val` with `Val := {0..9}.` gives each symbol a finite range, not an open `Int`.
-- **Counting:** `!t in T: #{ k in K: assign(t, k) } = 1.` is one sum per `t`; an inverse `!p in Pos: y(x(p)) = p.` replaces pairwise `~=`.
-- **Grounding size:** each quantifier multiplies instances by its type size; avoid 3+ nested vars: `!i in I: x(i) < m() => ?j in I: x(j) = x(i) + 1 & adj(i, j).`
+- **Counting:** `!t in T: #{ k in K: assign(t, k) } = 1.` is one sum per `t`; an inverse `!p in Pos: y(x(p)) = p.` can replace pairwise `~=`.
+- **Grounding size:** each quantifier multiplies instances by its type size, so 3+ nested variables grow fast; `!i in I: x(i) < m() => ?j in I: x(j) = x(i) + 1 & adj(i, j).` nests two.
 - **Lookups:** `a(p) = x((p + 1) % n())` is one application; filtering `j = f(i)` over `i, j` grounds every pair.
 - **Products:** `!t in T, k in K: l(t) = k => c(t) = k * p(t).` leaves linear terms when `K` is small.
 - **Symmetry:** `!i, j in Pos: j = i + 1 => x(i) =< x(j).` for interchangeable items.

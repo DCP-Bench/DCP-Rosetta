@@ -32,14 +32,14 @@ Every constraint is `solver.add_constraint(pumpkin_solver::name(args, tag)).post
 - **Objectives and solving:** `solver.optimise(&mut brancher, &mut termination, &mut resolver, LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` → `OptimisationResult::Optimal(s)`; satisfaction: `let res = solver.satisfy(&mut brancher, &mut termination, &mut resolver);` → `SatisfactionResult::Satisfiable(r)`, `r.solution()` (bind to a local or end `if let`/`match` with `;` so temporaries drop before `resolver`); values: `s.get_integer_value(v)`, `s.get_literal_value(l)` (needs `ProblemSolution`)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Pumpkin:
+Once the model is correct, these often help Pumpkin:
 - **Scheduling:** `disjunctive_strict(tasks, tag)` (`ArgDisjunctiveTask { start_time, processing_time }`) posts lb/ub edge-finding; `cumulative(..)` uses time-tabling.
 - **Linear:** `less_than_or_equals(terms, k, tag)` and `boolean_less_than_or_equals(w, lits, k, tag)` are one propagator; `equals` posts two for 3+ terms.
-- **`all_different`:** pairwise `binary_not_equals` only (no Hall pruning; add aggregate bounds).
-- **`table`:** a literal per row; keep tables small.
+- **`all_different`:** decomposes into pairwise `binary_not_equals` (no Hall pruning); aggregate bounds can add strength.
+- **`table`:** a literal per row, so it grows with the table.
 - **Domains:** tight `new_bounded_integer(lb, ub)`; `new_sparse_integer(vec![..])`.
 - **Reification:** `.implied_by(b)` posts b ⇒ c only; `.reify(b)` also posts ¬b ⇒ ¬c.
-- **Symmetry/implied:** `solver.add_constraint(pumpkin_solver::less_than_or_equals(vec![a.scaled(1), b.scaled(-1)], 0, tag)).post()` orders items identical in data and role; add aggregate bounds the same way.
+- **Symmetry/implied:** for items identical in data and role, `solver.add_constraint(pumpkin_solver::less_than_or_equals(vec![a.scaled(1), b.scaled(-1)], 0, tag)).post()` orders them; aggregate bounds go the same way.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.rs/pumpkin-solver/0.5.0/pumpkin_solver/

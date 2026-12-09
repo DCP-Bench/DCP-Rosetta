@@ -33,12 +33,12 @@ public class Knapsack {
 - **Objectives and solving:** `DFSearch s = makeDfs(cp, Searches.firstFailBinary(xs))`; `s.onSolution(() -> ...)` (read `x.min()` there; the last call is the optimum); `s.optimize(cp.minimize(obj))` or `cp.maximize(obj)`; satisfaction: `s.solve(st -> st.numberOfSolutions() >= 1)`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for MaxiCP:
+Once the model is correct, these often help MaxiCP:
 - **Native globals:** `allDifferent(xs)`, `circuit(succ)`, `table(xs, rows)`, `noOverlap(ivs)`, `among(xs, Set.of(v), nVar)` are dedicated globals; pairwise `isEq`/`or` reified bools add a var + constraint per pair.
 - **Strength:** `allDifferentDC(xs)` prunes to domain consistency where `allDifferent(xs)` only forward-checks; costlier per call.
 - **Linear terms:** `mul(b, c)` (`CPBoolVar b`, `int c`) is a scaled view, no constraint; `sum(xs, k)` is one linear `Sum`; `mul(x, y)` of two variables posts a product constraint.
-- **Tight domains:** tightest bounds in `makeIntVar(cp, lb, ub)` or `makeIntVar(cp, Set.of(...))`; `element(row, idx)` narrows `idx` to valid indices.
-- **Symmetry:** only items identical in data and role: `cp.post(le(x[i], x[i + 1]))`.
+- **Tight domains:** tight bounds in `makeIntVar(cp, lb, ub)` or `makeIntVar(cp, Set.of(...))`; `element(row, idx)` narrows `idx` to valid indices.
+- **Symmetry:** for items identical in data and role: `cp.post(le(x[i], x[i + 1]))`.
 - **Implied constraints:** totals the solver cannot infer: `sum(bools, k)` over a partition, Σ capacity ≥ Σ demand.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

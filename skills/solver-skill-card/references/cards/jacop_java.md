@@ -38,14 +38,14 @@ public class Knapsack {
 - **Objectives and solving:** `DepthFirstSearch<IntVar> search`; `search.labeling(store, new SimpleSelect<>(vars, varOrder, valOrder))` for satisfaction, `search.labeling(store, select, cost)` minimises the `IntVar cost` (maximise by minimising its negation); returns whether a solution was found, values are then readable; `search.setPrintInfo(false)`, `search.setTimeOut(seconds)`; var orders `SmallestDomain<>()`, `MostConstrainedStatic<>()`, `LargestDomain<>()`, `SmallestMin<>()`; value orders `IndomainMin<>()`, `IndomainMax<>()`, `IndomainMiddle<>()`, `IndomainRandom<>()`; `new InputOrderSelect<>(store, vars, new IndomainMin<>())` (input order)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for JaCoP:
-- **Native globals:** `Circuit(succ)`, `Cumulative`, `Diff2`, `Table`, `Count`/`GCC` are dedicated classes; use them, not pairwise `Or`, `Reified` or `XmulYeqZ`.
-- **Linear:** exactly-one over 0/1 variables and weighted totals as `LinearInt(vars, coeffs, "==", rhs)`, one constraint; each `XmulYeqZ` needs an auxiliary result variable. Add `SumInt(parts, "==", total)` next to individual sums.
+Once the model is correct, these often help JaCoP:
+- **Native globals:** `Circuit(succ)`, `Cumulative`, `Diff2`, `Table`, `Count`/`GCC` are dedicated classes, usually stronger than pairwise `Or`, `Reified` or `XmulYeqZ`.
+- **Linear:** exactly-one over 0/1 variables and weighted totals as `LinearInt(vars, coeffs, "==", rhs)`, one constraint; each `XmulYeqZ` needs an auxiliary result variable. A `SumInt(parts, "==", total)` next to individual sums adds an implied total.
 - **Lookups:** `Element(idx, int[] row, res)` per row, also for a small-domain factor.
-- **Tight domains:** tightest `new IntVar(store, "x", lb, ub)`, also for the objective.
+- **Tight domains:** tight `new IntVar(store, "x", lb, ub)`, also for the objective.
 - **All-different:** `Alldistinct(vars)` is domain-consistent.
 - **Symmetry:** `XlteqY(a[i], a[i + 1])` for interchangeable variables; `LexOrder(rowA, rowB)` for identical rows.
-- **Search:** `SimpleSelect<>(decisionVars, new SmallestDomain<>(), new IndomainMin<>())` over the deciding variables only.
+- **Search:** `SimpleSelect<>(decisionVars, new SmallestDomain<>(), new IndomainMin<>())` over the deciding variables.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/radsz/jacop

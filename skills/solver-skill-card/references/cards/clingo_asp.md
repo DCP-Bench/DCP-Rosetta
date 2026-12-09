@@ -21,13 +21,13 @@ Optimum 22 (clingo reports cost -22 for `#maximize`), answer `take(1) take(2)`.
 - **Objectives and solving:** `#minimize { C,I : y(I), cost(I,C) }.` / `#maximize { ... }.` (tuple elements as in `#sum`); `#show p/2.` selects printed predicates, `#show t(I) : y(I).` prints derived terms; `#project p/1.`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for clingo (grounder gringo + solver clasp):
-- **Aggregates:** `L { x(I,V) : d(I,V) } U`, `#count`, `#sum` state a bound once, instead of hand-written pairwise rules `:- x(I,V), x(J,V), I < J.` (n^2 ground rules).
-- **Domains:** `dom(I,0..U) :- ub(I,U).  1 { x(I,V) : dom(I,V) } 1 :- item(I).` from each item's own bound, never one global max (atoms = items x domain).
-- **Small grounding:** split long bodies and joins into helpers, `tot(S) :- S = #sum { W*V,I : x(I,V), w(I,W) }.  :- tot(S), cap(C), S > C.`
+Once the model is correct, these often help clingo (grounder gringo + solver clasp):
+- **Aggregates:** `L { x(I,V) : d(I,V) } U`, `#count`, `#sum` state a bound once; hand-written pairwise rules `:- x(I,V), x(J,V), I < J.` ground to n^2 rules.
+- **Domains:** `dom(I,0..U) :- ub(I,U).  1 { x(I,V) : dom(I,V) } 1 :- item(I).` from each item's own bound gives fewer atoms than one global max (atoms = items x domain).
+- **Small grounding:** helper predicates for long bodies and joins: `tot(S) :- S = #sum { W*V,I : x(I,V), w(I,W) }.  :- tot(S), cap(C), S > C.`
 - **Wide ranges:** order encoding `{ ge(I,T) } :- win(I,T).  :- ge(I,T+1), not ge(I,T), win(I,T).` has one atom per threshold.
 - **Objective:** `#minimize { C*V,I : x(I,V), cost(I,C) }.` or `:~ y(I), cost(I,C). [C@2,I]`; `@P` gives lexicographic levels.
-- **Symmetry:** `:- x(I,V), x(I+1,W), item(I+1), V > W.` for interchangeable items.
+- **Symmetry:** for interchangeable items `:- x(I,V), x(I+1,W), item(I+1), V > W.`
 - **Implied:** `:- #count { I : y(I) } != N, total(N).`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

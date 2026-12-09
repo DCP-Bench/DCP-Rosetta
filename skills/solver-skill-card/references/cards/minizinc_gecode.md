@@ -26,12 +26,12 @@ output ["{\"objective\": ", show(objective), ", \"x\": ", showJSON(x), "}\n"];
 - **Objectives and solving:** `solve minimize e;` / `solve maximize e;` / `solve satisfy;`; `output ["{\"x\": ", showJSON(x), "}\n"];` (each value as its own list element); `showJSON(g)` keeps a 2-D array's rows, `show(g)` flattens it
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Gecode:
-- **Native globals:** `all_different`, `circuit`, `table`, `regular`, `global_cardinality`, `cumulative` map to native Gecode constraints; avoid pairwise `!=`.
-- **Disjunctive:** `disjunctive(s, d)` is native unary scheduling only when `d` is fixed data; with `var` durations it becomes pairwise `\/` constraints.
+Once the model is correct, these often help Gecode:
+- **Native globals:** `all_different`, `circuit`, `table`, `regular`, `global_cardinality`, `cumulative` map to native Gecode constraints, usually stronger than pairwise `!=`.
+- **Disjunctive:** `disjunctive(s, d)` is native unary scheduling when `d` is fixed data; with `var` durations it becomes pairwise `\/` constraints.
 - **Linear:** `sum(i in 1..n)(w[i] * x[i])` with data weights becomes one `int_lin_eq`; `var * var`, `div`, `mod`, `abs` become `int_times`/`int_div`/`int_mod`/`int_abs` with new variables.
 - **Tight domains:** data bounds in `var lo..hi`, also for the objective; `succ[i] in {j | j in 1..n where ok[i, j]}`.
-- **Symmetry:** only items identical in data and role: `increasing(xs)`, `lex_lesseq(a, b)`.
+- **Symmetry:** for items identical in data and role: `increasing(xs)`, `lex_lesseq(a, b)`.
 - **Implied:** redundant totals `sum(bs) = k`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 

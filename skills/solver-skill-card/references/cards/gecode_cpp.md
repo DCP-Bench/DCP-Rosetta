@@ -45,14 +45,14 @@ int main() {
 - **Objectives and solving:** derive from `IntMaximizeSpace` / `IntMinimizeSpace` with `IntVar cost() const override`; `BAB<M> e(new M)` (last `e.next()` is optimal); satisfaction: derive from `Space`, `DFS<M> e(new M); M* s = e.next();`; values: `s->x.val()`, `std::cout << s->xs`; link `-lgecodesearch -lgecodeminimodel -lgecodeint -lgecodekernel -lgecodesupport`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for Gecode:
-- **Native globals:** `distinct`, `circuit`, `element`, `extensional`, `cumulative`, `unary` are Gecode global constraints; prefer them over pairwise `expr`/`rel` with `||`.
+Once the model is correct, these often help Gecode:
+- **Native globals:** `distinct`, `circuit`, `element`, `extensional`, `cumulative`, `unary` are Gecode global constraints, usually stronger than pairwise `expr`/`rel` with `||`.
 - **Propagation level:** `distinct(*this, xs, IPL_DOM)` prunes more than the default `IPL_VAL`; `IPL_BND` on `linear` requests bounds propagation only.
-- **Linear sums:** state one `linear(*this, w, xs, IRT_LQ, k)` over the array rather than chaining `+` pairs.
-- **Tight domains:** tightest `IntVar(*this, lb, ub)` or `IntSet` with holes.
-- **Symmetry:** only items identical in data and role: `rel(*this, xs, IRT_LQ)`; `lex(*this, a, IRT_LQ, b)`.
+- **Linear sums:** one `linear(*this, w, xs, IRT_LQ, k)` states the whole weighted sum over an array.
+- **Tight domains:** tight `IntVar(*this, lb, ub)` or `IntSet` with holes.
+- **Symmetry:** for items identical in data and role: `rel(*this, xs, IRT_LQ)`; `lex(*this, a, IRT_LQ, b)`.
 - **Implied constraints:** totals Gecode cannot infer: `linear(*this, xs, IRT_EQ, k)` over a partition.
-- **Search:** one `branch` per array, decisions first, objective last; `INT_VAR_SIZE_MIN()` picks the smallest domain.
+- **Search:** one `branch` per array, in the order to decide them (often decisions first, objective last); `INT_VAR_SIZE_MIN()` picks the smallest domain.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.gecode.org/doc-latest/reference/

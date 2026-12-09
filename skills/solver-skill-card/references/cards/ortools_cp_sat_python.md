@@ -25,13 +25,13 @@ print(solver.objective_value, [solver.value(v) for v in x])
 - **Objectives and solving:** `model.minimize(e)` / `model.maximize(e)`; `solver = cp_model.CpSolver()`; `solver.parameters.max_time_in_seconds = 60`; `solver.parameters.num_workers = 8`; `status = solver.solve(model)` (compare with `cp_model.OPTIMAL`, `cp_model.FEASIBLE`, `cp_model.INFEASIBLE`); `solver.value(e)`; `solver.boolean_value(b)`; `solver.objective_value`
 
 ## Efficient modelling
-First write a correct model. Then make it fast for OR-Tools CP-SAT:
-- **Native globals:** `add_all_different`, `add_circuit`, `add_no_overlap`, `add_cumulative`, `add_element`, `add_automaton` each post one dedicated constraint; use them instead of pairwise reified constraints.
-- **Linear 0/1:** `add_exactly_one(row)` and linear `sum(w * x)` objectives state a sum directly; prefer linear terms over `add_multiplication_equality`, `add_division_equality`, `add_modulo_equality` where they suffice.
-- **Tight domains:** the tightest `new_int_var(lb, ub)`, also for starts, ends, objective.
-- **Symmetry:** interchangeable items `model.add(x[i] <= x[i + 1])`.
+Once the model is correct, these often help OR-Tools CP-SAT:
+- **Native globals:** `add_all_different`, `add_circuit`, `add_no_overlap`, `add_cumulative`, `add_element`, `add_automaton` each post one dedicated constraint, usually stronger than pairwise reified constraints.
+- **Linear 0/1:** `add_exactly_one(row)` and linear `sum(w * x)` objectives state a sum directly; `add_multiplication_equality`, `add_division_equality`, `add_modulo_equality` are not linear.
+- **Tight domains:** tight `new_int_var(lb, ub)`, also for starts, ends, objective.
+- **Symmetry:** for interchangeable items `model.add(x[i] <= x[i + 1])`.
 - **Implied constraints:** redundant totals (Σ capacity ≥ Σ demand); `add_inverse(f, g)` as second view.
-- **Search:** `add_decision_strategy(xs, cp_model.CHOOSE_MIN_DOMAIN_SIZE, cp_model.SELECT_MIN_VALUE)` only for an order you know is good.
+- **Search:** `add_decision_strategy(xs, cp_model.CHOOSE_MIN_DOMAIN_SIZE, cp_model.SELECT_MIN_VALUE)` sets a fixed order, useful when a good order is known.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://developers.google.com/optimization/cp

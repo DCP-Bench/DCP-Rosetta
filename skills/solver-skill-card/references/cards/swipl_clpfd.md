@@ -26,14 +26,14 @@ main :-
 - **Objectives and solving:** `labeling(Options, Vars)`, `label(Vars)`; options `ff`, `ffc`, `min`, `max`, `leftmost` (variable selection, one of), `up`, `down`, `step`, `enum`, `bisect` (value order or branching), `min(Expr)`, `max(Expr)` (optimise: first solution found is optimal, more on backtracking); `findall(Xs, label(Xs), All)` enumerates; all labelled variables need finite domains (otherwise instantiation error)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for SWI-Prolog CLP(FD):
+Once the model is correct, these often help SWI-Prolog CLP(FD):
 - **Globals:** `all_distinct(Xs)` propagates more than `all_different` or pairwise `#\=`; also `circuit(Succ)`, `cumulative`, `tuples_in`. `global_cardinality(Xs, [1-C1,2-C2])` forces every X to be a listed key, so list all values.
 - **Linear:** `sum(Xs, #=, S)`, `scalar_product(Ws, Xs, #=, T)` with a variable or integer right side post one linear propagator; other right sides are split into steps.
 - **Tight domains:** tight `X in L..U`, `Xs ins L..U`; `Obj in Lo..Hi, Obj #= Expr`.
-- **Lookups:** `I in 1..N, element(I, Row, V)` posts a reified implication per position plus a propagator; keep rows short.
-- **Symmetry:** interchangeable items `chain(Xs, #=<)`; `lex_chain([Row1, Row2])`.
+- **Lookups:** `I in 1..N, element(I, Row, V)` posts a reified implication per position plus a propagator.
+- **Symmetry:** for interchangeable items `chain(Xs, #=<)`; `lex_chain([Row1, Row2])`.
 - **Implied constraints:** redundant `sum(Xs, #=, S)` beside per-group counts.
-- **Search:** `labeling([ff, min(Obj)], Vars)`; `ff` = smallest domain first; try `down` if slow.
+- **Search:** `labeling([ff, min(Obj)], Vars)`; `ff` = smallest domain first; `down` tries large values first.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.swi-prolog.org/man/clpfd.html

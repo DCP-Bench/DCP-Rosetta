@@ -26,12 +26,12 @@ main :-
 - **Objectives and solving:** `minimize(labeling(Vars), Cost)` (maximise with `Cost #= -Total`); satisfaction: `labeling(Vars)`; `search(Vars, 0, first_fail, indomain, complete, [])` (from `lib(ic)`); print with `printf("%Dw%n", [X])` (`D` disables the 20-element `print_depth` truncation)
 
 ## Efficient modelling
-First write a correct model. Then make it fast for ECLiPSe `ic` (bounds propagation, branch and bound):
+Once the model is correct, these often help ECLiPSe `ic` (bounds propagation, branch and bound):
 - **Stronger globals:** `:- lib(ic_global).` + `:- import alldifferent/1 from ic_global.` propagates more than `ic`'s; `occurrences(V, Xs, N)`, `circuit(Succ)` (`ic_global`), `table([Xs], Tuples)` (`ic_mdd`).
 - **Scheduling:** `:- lib(ic_edge_finder).` before `cumulative(Starts, Durs, Uses, Cap)` propagates more than `ic_cumulative`.
-- **Lookups:** one `element(I, Row, V)` per row, `I :: 1..N`; for a small-domain factor use `(L #= K) => (C #= K * P)` per value K instead of `C #= L * P`.
-- **Domains:** tightest `X :: L..U`.
-- **Symmetry:** (`ic_global`) interchangeable items `ordered(=<, Xs)`; identical rows `lex_le(RowA, RowB)`.
+- **Lookups:** one `element(I, Row, V)` per row, `I :: 1..N`; a small-domain factor can be split as `(L #= K) => (C #= K * P)` per value K, an alternative to `C #= L * P`.
+- **Domains:** tight `X :: L..U`.
+- **Symmetry:** (`ic_global`) for interchangeable items `ordered(=<, Xs)`; for identical rows `lex_le(RowA, RowB)`.
 - **Implied:** `sum(Bs) #= K` over a partition, Σ capacity ≥ Σ demand.
 - **Search:** `search(Vars, 0, first_fail, indomain_split, complete, [])` in `minimize(..., Cost)`, deciding variables first.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
