@@ -30,7 +30,7 @@ nested `list`s, 0-based. Convert to NumPy yourself where that helps (`np.array(.
 `outputs` is a non-empty `dict` mapping each declared output name to a CPMpy variable or
 a CPMpy array of variables with the declared shape (`cp.intvar(..., shape=...)`, a slice of
 one, or `cp.cpm_array([...])` for an output assembled from a list). The runner also accepts
-expressions, constants and plain lists, but the run block's `.value()` fails on a list. The runner reads `.value()` from each leaf; a leaf whose value is not an
+expressions, constants and plain lists, but `.value()` fails on a plain list. The runner reads `.value()` from each leaf; a leaf whose value is not an
 integer or Boolean makes the runner raise, which the evaluator reports as
 `execution_error`.
 

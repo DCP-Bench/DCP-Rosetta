@@ -195,8 +195,8 @@ evaluator and the reader alike.
 
 ## Skeleton
 
-The frame of a submission; the header (see [Standalone run](#standalone-run)) goes above it
-and the model where the comment says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says (a catalogue model adds
+the header of [Standalone run](#standalone-run) above it). A complete submission is the pilot fixture
 [tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn).
 
 ```minizinc
