@@ -53,8 +53,11 @@ commit. To learn what you need, run the commands below; they never show the cont
      quickest route that is good enough to debug with, such as a trial, and name the
      full licence as the upgrade.
    - **What you receive**, and its form: file, install or server details.
-   - **Store it:** `~/.config/dcp-rosetta/licences/<id>/`, `chmod 600`, never inside the
-     repository.
+   - **Store it:** `~/.config/dcp-rosetta/licences/<id>/`, never inside the repository. A
+     licence file at `chmod 600` (the evaluator binds a readable copy). An install bound as a
+     folder (kind `directory`) is bound as it is, so it must be readable by the container's
+     unprivileged user: `chmod -R a+rX` on it, inside `~/.config/dcp-rosetta/licences` at
+     `chmod 700`.
    - **Configure:** `python -m evaluation.licences set <id> PATH`.
    - **Verify:** `python -m evaluation.licences check <id>`.
    - **Terms:** limits on use, expiry, and publishing.
