@@ -1,0 +1,104 @@
+{
+  "skill_name": "dcp-aries",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Using Aries in Rust, list every way to make 10 from coins of 1, 2 and 5 cents.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "A Cargo program that enumerates all 10 solutions with Solver::enumerate",
+      "assertions": [
+        "Builds the sum as a LinSum, not Var + Var",
+        "Calls enumerate over exactly the variables it prints",
+        "Does not list auxiliary variables"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Write an Aries Rust model that maximises profit 3x + 2y under x + y <= 4 and x + 3y <= 6 for whole numbers.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "A program that calls maximize with a LinTerm objective and reports only a proven optimum",
+      "assertions": [
+        "Reifies the profit sum into a single term before Solver::new",
+        "Matches Ok(Some((value, solution))) for the proven optimum",
+        "Treats Err as a limit, not infeasibility"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Schedule three tasks of lengths 3, 2 and 2 on one machine in Aries, minimising the makespan.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "An Interval/no_overlap model with eq_max for the makespan",
+      "assertions": [
+        "Uses Interval::new_fixed_duration and no_overlap",
+        "Takes the makespan with eq_max over the ends",
+        "Minimises with solver.minimize"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Find every optimal solution of a small knapsack with Aries in Rust.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "Optimise, rebuild the model, pin the objective and enumerate",
+      "assertions": [
+        "Does not reuse the solver after maximize",
+        "Enforces eq(objective, best) on a fresh model",
+        "Enumerates over the decision variables only"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Colour a graph with the fewest colours using Aries in Rust.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "A minimisation of the number of colours",
+      "assertions": [
+        "Uses neq per edge and eq_max for the largest colour",
+        "Minimises top + 1 so the objective is the number of colours"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Show that two numbers in 0..5 cannot sum to 11 with Aries.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "A program that prints no solution from Ok(None)",
+      "assertions": [
+        "Reads infeasibility from Ok(None)"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "I want to solve a combinatorial problem with the Aries solver.",
+      "expected_skill": "dcp-aries",
+      "expected_output": "The skill routes to the Rust interface",
+      "assertions": [
+        "Reads interfaces/rust.md"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Write a MiniZinc model for n-queens.",
+      "expected_skill": null,
+      "expected_output": "The skill is not used",
+      "assertions": [
+        "dcp-aries is not loaded"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Solve a job-shop scheduling problem with OR-Tools CP-SAT in Python.",
+      "expected_skill": null,
+      "expected_output": "The skill is not used",
+      "assertions": [
+        "dcp-aries is not loaded"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Explain what lazy clause generation is.",
+      "expected_skill": null,
+      "expected_output": "The skill is not used",
+      "assertions": [
+        "dcp-aries is not loaded"
+      ]
+    }
+  ]
+}
