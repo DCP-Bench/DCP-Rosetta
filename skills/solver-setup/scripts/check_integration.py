@@ -162,7 +162,10 @@ def check_scripts(root, folder, metadata):
 
 
 CONTRACT_HEADINGS = ("Submission file", "Entrypoint", "Instance", "Outputs", "Objective",
-                     "Solving", "Compilation", "Environment", "Traps", "Example")
+                     "Solving", "Compilation", "Environment", "Traps", "Skeleton")
+# A contract is about plugging in, not modelling (solvers/CONTRACT.md): it shows the frame of
+# a submission, never a worked model. More code than a frame needs is a sign that one crept in.
+CONTRACT_CODE_LINES = 60
 
 
 def check_contract(relative, folder):
@@ -171,9 +174,16 @@ def check_contract(relative, folder):
     if not check("contract: CONTRACT.md exists", path.is_file(),
                  f"write {relative}/CONTRACT.md (see solvers/CONTRACT.md, Mapping checklist)"):
         return
-    headings = re.findall(r"^## (.+?)\s*$", path.read_text(encoding="utf-8"), re.M)
+    text = path.read_text(encoding="utf-8")
+    headings = re.findall(r"^## (.+?)\s*$", text, re.M)
     missing = [heading for heading in CONTRACT_HEADINGS if heading not in headings]
     check("contract: has every checklist heading", not missing, f"missing {missing}")
+    check("contract: no worked example", "Example" not in headings,
+          "replace ## Example with ## Skeleton, the frame of a submission without its model")
+    code = sum(len(block.splitlines()) - 1 for block in re.findall(r"^```.*?^```", text, re.M | re.S))
+    check("contract: code no longer than a frame", code <= CONTRACT_CODE_LINES,
+          f"{code} lines of code (at most {CONTRACT_CODE_LINES}): move worked models and API advice to the solver skill",
+          warn=True)
 
 
 def check_skill(root, solver_id, folder):
