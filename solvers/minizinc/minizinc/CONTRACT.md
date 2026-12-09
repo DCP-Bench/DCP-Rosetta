@@ -198,18 +198,19 @@ creates (`<field>_len`, `<field>_1`, ...) has a comment at its declaration sayin
 since the reader's JSON has no such field. The `output` item stays, in `showJSON` form, for the
 evaluator and the reader alike.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn) (instance
-fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the header (see [Standalone run](#standalone-run)) goes above it
+and the model where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn).
 
 ```minizinc
-int: n;
-bool: optimize;
-var 0..n: x;
-var 0..n: y;
-constraint if optimize then x+y >= n else x+y = n endif;
-var int: objective = if optimize then x+y else 0 endif;
-solve minimize objective;
-output ["{\"x\":", show(x), ",\"y\":", show(y), "}"];
+int: n;                              % <what the field holds>
+array[1..n] of var 1..n: x;          % <the declared output>
+
+% ... the model: constraints, and for an optimisation the objective's expression
+
+var int: objective = <the problem's objective>;  % an optimisation only
+solve minimize objective;            % or maximize; a satisfaction problem: solve satisfy;
+output ["{\"x\": ", showJSON(x), "}"];  % one JSON object, every declared output
 ```

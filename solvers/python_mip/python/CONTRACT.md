@@ -1,6 +1,6 @@
 # python_mip_cbc: how this integration realises the submission contract
 
-Read [the submission contract](../../CONTRACT.md) first; this file only says how Python-MIP with its default solver CBC expresses it. Runner: [run.py](run.py), which imports `emit` and `finish` from [runner/runtime.py](../../../runner/runtime.py) and has its own loader, solve and enumeration loop. The modelling reference is the standalone skill [python-mip](../skills/dcp-python-mip/SKILL.md).
+Read [the submission contract](../../CONTRACT.md) first; this file only says how Python-MIP with its default solver CBC expresses it. Runner: [run.py](run.py), which imports `emit` and `finish` from [runner/runtime.py](../../../runner/runtime.py) and has its own loader, solve and enumeration loop. How to model is the standalone skill's: [python-mip](../skills/dcp-python-mip/SKILL.md).
 
 ## Submission file
 
@@ -31,13 +31,8 @@ objective expression on the solution, constant included (CBC itself never sees t
 constant), in the model's own sense.
 
 The runner reports no incumbents: with mip 2.0.0 and cbcbox 2.935 there is no exact source for them
-that leaves the search as it is (checked 2026-11-24). `mip.IncumbentUpdater` exists but mip 2.0.0
-never registers it with CBC (its CBC incumbent callback is an empty stub, and `Model` has no
-`incumbent_updater`). Registering a callback with CBC directly fails: through cffi (mip's own
-`store_search_progress_log = True`, or `Cbc_addIncCallback`), `Cbc_solve` dies with SIGSEGV; through
-ctypes it does not crash but is never called, although the log shows improving solutions. CBC's log
-(`verbose = 1`) marks each new solution with a `★` row, flushed as it is found, but prints its value to
-six significant digits (`3.94376e+07` for an eight-digit value), so the objective cannot be read exactly from it.
+that leaves the search as it is (checked 2026-11-24; what was tried is in the skill's
+[sources.md](../skills/dcp-python-mip/sources.md)).
 
 ## Solving
 
@@ -68,13 +63,6 @@ Inside the container: no network, a read-only filesystem except `/tmp` (512 MB t
 
 ## Traps
 
-- Declared outputs and objective terms must be linear. `x * y`, `abs(x)` and `x / y` raise an error at build time (`TypeError`); the runner reports it as `error` with the message.
-- `x == 3` used as a Python condition is always true (it builds an expression). Use it inside `m += ...`.
-- `m += 2 <= 3` (a constraint with no variables) is a `TypeError`.
-- `a + a + b` (the same variable added twice at the start of a sum) silently drops a coefficient and becomes `a + b`, while `a + b + a` is correct. The model then has a weaker constraint and the evaluator reports `invalid_solution`. Write `2 * a + b` or `mip.xsum([...])`.
-- Inside a nested helper function, `m += expr` makes `m` a local name and raises `UnboundLocalError`; call `m.add_constr(expr)` instead.
-- A row with the same variable on both sides (`x == x` for a degenerate index) can make the model `unsat`; skip trivial rows.
-- A binary variable with bounds other than 0 and 1 is a `ValueError` at build time.
 - The runner overrides `threads`, `verbose`, `max_mip_gap` and `max_mip_gap_abs` after `create_model`. A submission cannot restore the default gap.
 - A model with an unbounded objective is `error`, not `unsat`.
 - A model with an infeasible relaxation and no integer point is `unsat` (CBC reports `INFEASIBLE`).
@@ -82,38 +70,28 @@ Inside the container: no network, a read-only filesystem except `/tmp` (512 MB t
 - Variable names `_below_<k>_<i>` and `_above_<k>_<i>` are used by the runner's no-good cuts; do not use them.
 - Declared outputs are read after the last solve. If a later solve in the enumeration times out, the solutions already emitted stand, and the status is `timeout`.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_mip.py](../../../tests/fixtures/model_mip.py).
 
 ```python
-# knapsack: a Python-MIP (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a Python-MIP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install mip numpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 import mip
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    model = mip.Model(sense=mip.MAXIMIZE, solver_name="CBC")
-
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = [model.add_var(f"x_{i}", var_type=mip.BINARY) for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    model += mip.xsum(w * xi for w, xi in zip(weights, x)) <= capacity
-
-    # Pack the most valuable selection.
-    model.objective = mip.xsum(v * xi for v, xi in zip(values, x))
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    model = mip.Model(sense=mip.MINIMIZE, solver_name="CBC")  # or mip.MAXIMIZE
+    x = [model.add_var(f"x_{i}", lb=0, ub=n - 1, var_type=mip.INTEGER) for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `model += ...`; an optimisation sets `model.objective = ...`
     return model, {"x": x}
 
 
@@ -140,7 +118,7 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced by the problem id, so a reader can copy it from the catalogue and run it with Python-MIP and numpy. Nothing else goes in either: the header is the first lines of the file, the run block the last, and the model sits between them. The runner loads the file as module `candidate`, so the block never runs during evaluation.
+Every model carries the header and the run block of the skeleton, with `<problem>` replaced by the problem id, so a reader can copy it from the catalogue and run it with Python-MIP and numpy. Nothing else goes in either: the header is the first lines of the file, the run block the last, and the model sits between them. The runner loads the file as module `candidate`, so the block never runs during evaluation.
 
 The run block silences CBC, sets the relative gap to zero as the runner does (the absolute gap's default is already 1e-10), solves once, and prints each output as `round(v.x)` through `numpy.vectorize` when the status is `OPTIMAL`, which CBC also returns for a satisfaction model whose search finished. `round(v.x)` fails on a plain integer, so give a fixed output as a variable.
 

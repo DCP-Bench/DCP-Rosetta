@@ -112,43 +112,31 @@ dcp-eval/z3_python:v1 -c '...'`.
   is then enumerated over its whole domain, which for a `z3.Int` is unbounded: constrain
   every output to the domain the problem implies.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of an optimisation submission, header and run block included; the model goes
+where the comment says. A satisfaction model returns a `z3.Solver()` instead and sets no
+objective. A complete submission is the pilot fixture
+[tests/fixtures/model_z3.py](../../../tests/fixtures/model_z3.py), in the older `build` form.
 
 ```python
-# covering_opl: a Z3 (Python) model from DCP Rosetta.
-# Download the `covering_opl.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/covering_opl.html
+# <problem>: a Z3 (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install z3-solver numpy`):
-#   python covering_opl.py covering_opl.json
+#   python <problem>.py <problem>.json
 
 import z3
 
 
 def create_model(instance):
-    """Select a set of workers to perform all the tasks while minimizing the cost.
-    Each worker can perform certain tasks and has a hiring cost; every task has to be
-    performed."""
-    nb_workers = instance["nb_workers"]  # the number of workers
-    cost = instance["Cost"]              # cost[i]: the hiring cost of worker i
-    qualified = instance["Qualified"]    # qualified[t]: the workers who can perform task t, numbered from 1
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
     solver = z3.Optimize()
-
-    # hired[i] is true when worker i is hired
-    hired = [z3.Bool(f"hired_{i}") for i in range(nb_workers)]
-    # total_cost is the hiring cost of all hired workers
-    total_cost = z3.Int("total_cost")
-    solver.add(total_cost == z3.Sum([z3.If(h, c, 0) for c, h in zip(cost, hired)]))
-
-    # Every task is performed by at least one hired worker who is qualified for it.
-    solver.add([z3.Or([hired[worker - 1] for worker in task_workers]) for task_workers in qualified])
-
-    # Hire at the lowest total cost.
-    solver.minimize(total_cost)
-
-    return solver, {"total_cost": total_cost, "workers": hired}
+    x = [z3.Int(f"x_{i}") for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `solver.add(...)`, and one
+    # `solver.minimize(...)` or `solver.maximize(...)`
+    return solver, {"x": x}
 
 
 if __name__ == "__main__":
@@ -172,7 +160,7 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `covering_opl`
+Every model carries the header and the run block of the skeleton, with `<problem>`
 replaced by the problem id, so a reader can copy it from the catalogue and run it with Z3
 and numpy. Nothing else goes in either: the header is the first lines of the file, the run
 block the last, and the model sits between them. The runner loads the file as module

@@ -27,6 +27,17 @@ The driver calls it once, by reflection, with a fresh `Model`. Anything thrown f
 with the message and the top of the stack, except an `InconsistencyException`, which means a constraint is
 refuted at the root: the instance is then `unsat`.
 
+`Model` is the driver's own class ([java/dcp/Model.java](java/dcp/Model.java)), not a MaxiCP one. It holds the
+solver and registers the variables the search branches on:
+
+- `m.cp()`: the `CPSolver`, for `CPFactory` constructors and `m.cp().post(...)`;
+- `m.intVar(lo, hi)`, `m.intVarArray(n, lo, hi)`, `m.boolVar()`, `m.boolVarArray(n)`: decision variables,
+  registered for branching (see [Solving](#solving));
+- `m.minimize(x)` / `m.maximize(x)`: the objective (see [Objective](#objective)).
+
+A variable made with `CPFactory` directly (`makeIntVar(m.cp(), lo, hi)`) is not registered: the search branches on
+it only when it is an output. Make every decision variable through `m`.
+
 ## Instance
 
 `inst` wraps the instance JSON; values reach the model unchanged, arrays 0-based as in the JSON:
@@ -59,11 +70,8 @@ the description and check them against each instance.
 `m.minimize(x)` or `m.maximize(x)`, at most once, with `x` a `CPIntVar` (a view such as `sum(...)`, `max(...)` or an
 offset `minus(x, 5)` / `plus(x, -5)` is fine). Absent: satisfaction. Do not bound it with a value known from elsewhere.
 
-The driver does not hand the declared view to MaxiCP's optimiser. It makes a fresh variable with the view's root
-domain, posts `eq(fresh, objective)` and optimises the fresh one (`freshObjective` in
-[java/dcp/Main.java](java/dcp/Main.java)). MaxiCP 0.0.3's `Minimize` starts its bound at 2147483646 and an offset
-view's `removeAbove` computes `v - o` unchecked, so optimising the view directly wrapped and reported `unsat` on
-satisfiable models. The readiness check `offset_objective` (`minus(x, 5)` over 0..3) guards this.
+The driver optimises a fresh variable tied to the declared one by `eq` (`freshObjective` in
+[java/dcp/Main.java](java/dcp/Main.java)), so an offset view as objective is safe.
 
 State the problem's own objective, in the brief's direction. The driver reports the fresh variable's value,
 which equals the declared objective's (MaxiCP optimises it in the declared direction, with no negated copy), as
@@ -112,51 +120,34 @@ unprivileged, under the container's memory limit. No licence key or edition limi
 - **Variables made with `CPFactory` directly are not branched on** (only outputs and the objective are). Use
   `m.intVar` and the other `Model` methods for every decision variable. Interval variables are not registered:
   make a task's `start` (and `end`, if it matters) an output.
-- **Interval variables** made with `makeIntervalVar(cp, len)` are optional; use `makeIntervalVar(cp, false, len)`
-  for a task that must run, or `noOverlap` and `makespan` ignore it.
-- **`firstFailNary` and `heuristicNary` in MaxiCP 0.0.3** are wrong (one returns an unfixed "solution", the other
-  misses the largest value). The driver uses `firstFailBinary` and never calls them, so they do not affect this
-  runner.
 - **Printing** is harmless: the driver points `System.out` at stderr and writes the protocol itself.
 - **An exception in `build`**, such as `InvalidParameterException` from an empty domain, is `execution_error`
   with the Java message in `detail`.
-- **Domains are sparse sets built lazily.** A bounded variable over ~10^9 values costs little while nothing is
-  removed from it: one such variable fixed by `eq`, fifty fixed by `eq`, and fifty unfixed with pairwise `neq`
-  all solved. Once values are removed
-  the sparse set is built in full, and a thousand variables over 0..10^9 with a `neq` chain exhaust the 1400 MB
-  heap (`OutOfMemoryError` in `StateLazySparseSet`, `execution_error`). Keep domains small.
-- **`sum` over large domains** throws `IntOverFlowException` when the bounds of the summed domains exceed `int`
-  (a thousand variables over 0..10^9). The same holds for `mul`: `mul(x, y)` over 0..50000 each gives an
-  `InvalidParameterException` ("consider reducing the domains") from `makeIntVar`, an `execution_error`. Keep
-  products and sums within `int`.
-- **Empty domains** (`makeIntVar(cp, 3, 1)`) and bounds at `Integer.MIN_VALUE` or `Integer.MAX_VALUE` are refused.
+- **Domains count against the heap** (`-Xmx1400m`): a model over very large domains can exhaust it, an
+  `execution_error` with `OutOfMemoryError` in the detail.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_maxicp_java.java](../../../tests/fixtures/model_maxicp_java.java)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model_maxicp_java.java](../../../tests/fixtures/model_maxicp_java.java).
 
 ```java
-import org.maxicp.cp.CPFactory;
 import org.maxicp.cp.engine.core.CPIntVar;
 import static org.maxicp.cp.CPFactory.*;
 import dcp.Instance;
 import dcp.Model;
 import dcp.Outputs;
 
+// <What the problem is.>
 public class Submission {
   public static void build(Instance inst, Model m, Outputs out) {
-    int n = inst.getInt("n");
-    CPIntVar x = m.intVar(0, n);
-    CPIntVar y = m.intVar(0, n);
-    if (inst.getBool("optimize")) {
-      m.cp().post(ge(sum(x, y), n));
-      m.minimize(sum(x, y));
-    } else {
-      m.cp().post(eq(sum(x, y), n));
-    }
+    int n = inst.getInt("n");                // <what the field holds>
+    CPIntVar[] x = m.intVarArray(n, 0, n - 1);  // <the declared output>
+
+    // ... the model: constraints with m.cp().post(...), every decision variable made through m,
+    // and for an optimisation m.minimize(objective) or m.maximize(objective)
+
     out.put("x", x);
-    out.put("y", y);
   }
 }
 ```

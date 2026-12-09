@@ -111,66 +111,31 @@ submission and `request.json` under `/input`. The image's entrypoint is the runn
   such as `rlimit-per`, ends a check with `unknown` / `RESOURCEOUT`, which is `error`.
 - Options and the logic must be set before the first `add`: cvc5 refuses both afterwards
   (`invalid call to 'setOption' for option '...', solver is already fully initialized`).
-- The global `tlimit` option was not usable in this image: with it set, `check()` did not
-  return within the budget in testing. Only `tlimit-per` is used.
-- `solver.add` takes Boolean expressions as separate arguments, or one list of them as its
-  only argument. A list next to other arguments, a nested list or a generator raises
-  `SMTException: True, False or SMT Boolean expression expected`.
-- `Sum([...])` over Boolean expressions raises `TypeError: unsupported operand type(s) for
-  +: 'BoolRef' and 'BoolRef'`. Wrap each Boolean in `If(b, 1, 0)`.
-- Inside arithmetic, a Boolean mixed with an Int is silently taken as 0/1 (`x + b` becomes
-  `x + If(b, 1, 0)`); a Boolean compared with an Int is also not an error. Write explicit
-  `If` where the meaning matters.
-- `Distinct` over Python `int`s (no pythonic expression in the list) raises
-  `SMTException: At least one of the arguments must be an SMT expression`.
-- A string in an arithmetic position raises `RuntimeError: invalid argument 'abc' for 's',
-  expected an integer`. Strings from the instance must be turned into numbers before use.
-- Integers are unbounded: constrain every output and every auxiliary variable to the domain
-  the problem implies. An output no constraint mentions is enumerated over its whole
-  unbounded domain, so enumeration does not stop at `solution_limit` in a useful way.
-- Nonlinear integer arithmetic (a product of two unknowns, for example `a * b == 7000021`
-  or `c * c * d == 2 * 10**12 + 1`) returned `unknown` after the time limit in testing. It
-  is reported as `timeout` or, when cvc5 gives another reason, `error`. Products with a
-  constant factor are linear and were solved quickly.
-- Quantifiers: not tested by this integration. Treat as unsupported until a readiness
-  case covers them.
+- An output no constraint bounds is enumerated over its whole (unbounded) integer domain,
+  so enumeration does not stop at `solution_limit` in a useful way.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says.
 
 ```python
-# bin_packing: a cvc5 (Python) model from DCP Rosetta.
-# Download the `bin_packing.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/bin_packing.html
+# <problem>: a cvc5 (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install cvc5 numpy`):
-#   python bin_packing.py bin_packing.json
+#   python <problem>.py <problem>.json
 
 import cvc5.pythonic as c5
 
 
 def create_model(instance):
-    """Assign each item to one of several bins, each of a fixed capacity, so that the total
-    weight of the items in each bin does not exceed the capacity."""
-    weights = instance["weights"]    # weights[k]: the weight of item k
-    capacity = instance["capacity"]  # the most weight one bin can hold
-    n_bins = instance["num_bins"]    # the number of bins available
-
-    # bins[k]: the bin that item k goes into
-    bins = [c5.Int(f"bin_{k}") for k in range(len(weights))]
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    x = [c5.Int(f"x_{i}") for i in range(n)]  # <the declared output>
     solver = c5.Solver()
-
-    # Each item goes into one of the bins, numbered 0 to n_bins - 1.
-    solver.add([c5.And(b >= 0, b <= n_bins - 1) for b in bins])
-
-    # The items in each bin weigh no more than the capacity.
-    for b in range(n_bins):
-        solver.add(
-            c5.Sum([c5.If(bin_k == b, w, 0) for bin_k, w in zip(bins, weights)]) <= capacity
-        )
-
-    return solver, {"bins": bins}
+    # ... the model: constraints with `solver.add(...)`
+    return solver, {"x": x}
 
 
 if __name__ == "__main__":
@@ -194,14 +159,10 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `covering_opl`
-replaced by the problem id, so a reader can copy it from the catalogue and run it with cvc5
-and numpy. Nothing else goes in either: the header is the first lines of the file, the run
-block the last, and the model sits between them. The runner loads the file as module
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with cvc5 and numpy: the header as the first lines, the
+run block as the last, the model between them. The runner loads the file as module
 `candidate`, so the block never runs during evaluation.
-
-The run block checks once and prints each output read through `solver.model().eval`, or the
-status when there is no solution.
 
 A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`)
 has all its data fixed by the statement. Its header and run block are:

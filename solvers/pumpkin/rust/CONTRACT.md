@@ -74,8 +74,7 @@ objective expression with a constraint.
 
 The variable's value is the objective the runner reports, on every solution and incumbent:
 the driver reads it from the solution (Pumpkin neither scales nor negates it, also under
-`maximise`), so it must be the problem's own value, constant terms included (`obj = 3 + x +
-y` as `equals(vec![x.scaled(1), y.scaled(1), obj.scaled(-1)], -3, tag)`).
+`maximise`), so it must be the problem's own value, constant terms included.
 
 ## Solving
 
@@ -132,38 +131,22 @@ dcp_pumpkin=/opt/rust/libdcp_pumpkin.rlib -L dependency=/opt/rust/deps'`.
   Use `eprintln!` for logs.
 - **The objective must be a `Var`**, not a `Lit`, `Term` or expression.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model.rs](../../../tests/fixtures/model.rs) (instance
-fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model.rs](../../../tests/fixtures/model.rs).
 
 ```rust
 fn build(inst: &Instance, solver: &mut Solver) -> Model {
-    let n = inst.int("n");
-    let x = solver.new_bounded_integer(0, n);
-    let y = solver.new_bounded_integer(0, n);
+    let n = inst.int("n"); // <what the field holds>
+    // <the declared output>
+    let x: Vec<Var> = (0..n).map(|_| solver.new_bounded_integer(0, n - 1)).collect();
+
+    // ... the model: constraints posted on `solver`
+
     let mut m = Model::new();
     m.put("x", x);
-    m.put("y", y);
-    let tag = solver.new_constraint_tag();
-    if inst.flag("optimize") {
-        solver
-            .add_constraint(pumpkin_solver::less_than_or_equals(
-                vec![x.scaled(-1), y.scaled(-1)], -n, tag))
-            .post();
-        let total = solver.new_bounded_integer(0, 2 * n);
-        let tag = solver.new_constraint_tag();
-        solver
-            .add_constraint(pumpkin_solver::equals(
-                vec![x.scaled(1), y.scaled(1), total.scaled(-1)], 0, tag))
-            .post();
-        m.minimise(total);
-    } else {
-        solver
-            .add_constraint(pumpkin_solver::equals(
-                vec![x.scaled(1), y.scaled(1)], n, tag))
-            .post();
-    }
+    // an optimisation: m.minimise(objective) or m.maximise(objective), a Var
     m
 }
 ```

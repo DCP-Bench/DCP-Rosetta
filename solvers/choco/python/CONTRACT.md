@@ -104,40 +104,29 @@ dcp-eval/choco_python:v1 -c '...'`.
 - An output leaf that is not a variable, integer or Boolean raises in the runner and is
   reported as `execution_error`.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A satisfaction model returns None as the third value.
 
 ```python
-# knapsack: a Choco-solver (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a Choco-solver (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install pychoco numpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 from pychoco.model import Model
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
     model = Model()
-
-    # x[i] is true when the hiker packs item i
-    x = [model.boolvar(name=f"x{i}") for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    model.scalar(x, weights, "<=", capacity).post()
-
-    # The total value of the packed items, which the hiker wants as large as possible.
-    total_value = model.intvar(0, sum(values), name="total_value")
-    model.scalar(x, values, "=", total_value).post()
-
-    return model, {"x": x}, {"objective": total_value, "maximize": True}
+    x = [model.intvar(0, n - 1, name=f"x{i}") for i in range(n)]  # <the declared output>
+    # ... the model: constraints, each with .post(), and for an optimisation the
+    # objective as an IntVar
+    return model, {"x": x}, {"objective": objective, "maximize": <True or False>}
 
 
 if __name__ == "__main__":
@@ -166,38 +155,20 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced
-by the problem id, so a reader can copy it from the catalogue and run it with Choco-solver
-and numpy. Nothing else goes in either: the header is the first lines of the file, the run block
-the last, and the model sits between them. The runner loads the file as module `candidate`,
-so the block never runs during evaluation.
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with Choco-solver and numpy: the header as the first
+lines, the run block as the last, the model between them. The runner loads the file as
+module `candidate`, so the block never runs during evaluation.
 
 A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`)
-has all its data fixed by the statement. Its header and run block are:
+has all its data fixed by the statement. Its header is:
 
 ```python
-# abbots_puzzle: a Choco-solver (Python) model from DCP Rosetta.
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/abbots_puzzle.html
+# <problem>: a Choco-solver (Python) model from DCP Rosetta.
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Run it (after `pip install pychoco numpy`) with:
-#   python abbots_puzzle.py
+#   python <problem>.py
 ```
 
-```python
-if __name__ == "__main__":
-    import numpy as np
-
-    model, outputs, objective = create_model({})
-    solver = model.get_solver()
-
-    if objective:  # optimisation: find a solution and prove no better one exists
-        solution = solver.find_optimal_solution(**objective)
-    else:  # satisfaction: any solution will do
-        solution = solver.find_solution()
-
-    if solution:
-        solution_value = np.vectorize(solution.get_int_val)  # make it work on nested variables
-        for name, output in outputs.items():
-            print(name, "=", solution_value(output))
-    else:
-        print("No solution")
-```
+and its run block is the skeleton's without the `json` and `sys` imports and the two
+instance lines, calling `model, outputs, objective = create_model({})`.

@@ -99,11 +99,11 @@ call for a satisfaction problem. Do not bound it with a value known from elsewhe
 
 The variable's value is the objective the runner reports, on every solution and incumbent:
 the driver reads it from the solution (Gecode neither scales nor negates it), so it must be
-the problem's own value, constant terms included (`expr(*this, 3 + x + y)`).
+the problem's own value, constant terms included.
 
 **Restarts** (optional): `restarts(scale)`, e.g. `restarts(100)`, makes the driver search
 with Luby restarts of that scale (still complete, since the cutoff grows without bound).
-Pair it with AFC or CHB branching. It is not a default: it can slow the optimality proof.
+It is not a default.
 
 ## Solving
 
@@ -217,41 +217,34 @@ process's own `std::cout` goes to stderr).
 - A constant output (`output("k", 5)`) does not distinguish solutions; if every output
   is a constant, the first solution exhausts the search.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_gecode.cpp](../../../tests/fixtures/model_gecode.cpp)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_gecode.cpp](../../../tests/fixtures/model_gecode.cpp).
 
 ```cpp
 #include "dcp.h"
 
+// <What the problem is.>
 class Model : public dcp::Space {
-  IntVarArray v;
+ protected:
+  IntVarArray x;  // <the declared output>
+
  public:
-  explicit Model(const json& instance) : v(*this, 2, 0, instance.at("n").get<int>()) {
-    int n = instance.at("n");
-    IntVarArgs xy(2);
-    xy[0] = v[0];
-    xy[1] = v[1];
-    if (instance.at("optimize").get<bool>()) {
-      linear(*this, xy, IRT_GQ, n);
-      IntVar total(*this, 0, 2 * n);
-      IntVarArgs all(3);
-      all[0] = v[0];
-      all[1] = v[1];
-      all[2] = total;
-      linear(*this, IntArgs({1, 1, -1}), all, IRT_EQ, 0);
-      minimize(total);
-    } else {
-      linear(*this, xy, IRT_EQ, n);
-    }
-    branch(*this, v, INT_VAR_SIZE_MIN(), INT_VAL_MIN());
-    output("x", v[0]);
-    output("y", v[1]);
+  explicit Model(const json& instance) {
+    int n = instance.at("n");  // <what the field holds>
+    x = IntVarArray(*this, n, 0, n - 1);
+
+    // ... the model: constraints, branching on every decision variable, and for an
+    // optimisation minimize(total) or maximize(total) on an IntVar
+
+    output("x", x);
   }
-  Model(Model& s) : dcp::Space(s) { v.update(*this, s.v); }
+
+  Model(Model& s) : dcp::Space(s) { x.update(*this, s.x); }  // update every member
   Gecode::Space* copy() override { return new Model(*this); }
 };
+
 DCP_MODEL(Model)
 ```
 
@@ -268,63 +261,3 @@ The skill's examples are standalone programs. To turn one into a submission:
 | `RBS<M, BAB>` with `Search::Cutoff::luby(100)` | `restarts(100)` in the constructor |
 | `int main()` with the search loop, `print()` | none: `output("name", v)` per declared output, then `DCP_MODEL(M)` |
 | copy constructor `M(M& s) : Space(s)`, `Space* copy()` | `M(M& s) : dcp::Space(s)`, `Gecode::Space* copy() override` |
-
-### Row seating (an optimisation submission)
-
-Outputs `seat` and `total`; instance fields `n`, `preferred`, `enemies`:
-
-```cpp
-#include "dcp.h"
-
-// Row seating: seat n guests in a row of n chairs so that no two enemies sit side
-// by side, and minimise the total distance from each guest's preferred chair.
-class Seating : public dcp::Space {
- protected:
-  IntVarArray seat;   // seat[g]: chair of guest g
-  IntVarArray guest;  // guest[c]: guest on chair c
-  IntVar total;
-
- public:
-  explicit Seating(const json& instance) {
-    int n = instance.at("n");
-    std::vector<int> preferred = instance.at("preferred");
-    seat = IntVarArray(*this, n, 0, n - 1);
-    guest = IntVarArray(*this, n, 0, n - 1);
-
-    // every chair holds exactly one guest
-    channel(*this, seat, guest, IPL_DOM);
-
-    // enemies never sit side by side
-    for (const auto& pair : instance.at("enemies"))
-      rel(*this, abs(seat[pair[0].get<int>()] - seat[pair[1].get<int>()]) >= 2);
-
-    // minimise the total distance from the preferred chairs
-    IntVarArgs distance;
-    for (int g = 0; g < n; ++g) distance << expr(*this, abs(seat[g] - preferred[g]));
-    total = expr(*this, sum(distance));
-
-    branch(*this, seat, INT_VAR_SIZE_MIN(), INT_VAL_MIN());
-    minimize(total);
-    output("seat", seat);
-    output("total", total);
-  }
-
-  Seating(Seating& s) : dcp::Space(s) {
-    seat.update(*this, s.seat);
-    guest.update(*this, s.guest);
-    total.update(*this, s.total);
-  }
-  Gecode::Space* copy() override { return new Seating(*this); }
-};
-
-DCP_MODEL(Seating)
-```
-
-Two larger submissions of the same shape are the skill's
-[json-roster](../skills/dcp-gecode/assets/cpp/json-roster/model.cpp) (registers
-`output("roster", m)` on the `Matrix` and `output("total", total)`; proven optimum 36 in
-0.1 s through the driver) and
-[scheduling-machines-crew](../skills/dcp-gecode/assets/cpp/scheduling-machines-crew/model.cpp)
-(`restarts(100)`, outputs `start`, `machine`, `makespan`; optimum 8 in under 0.01 s),
-converted with the table above.
-

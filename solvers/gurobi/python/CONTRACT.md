@@ -96,8 +96,7 @@ above holds without the server, and the result's `licence` says which edition ra
 ## Traps
 
 - The licence size limit (see Environment) is reported as `unsupported`, which the
-  evaluator records as `unsupported_capability`; size the model for the largest
-  instance. Enumeration adds rows of its own: two constraints pinning the objective,
+  evaluator records as `unsupported_capability`. Enumeration adds rows of its own: two constraints pinning the objective,
   one no-good per extra solution, and per general-integer output variable up to two
   binaries and two indicator constraints.
 - With `solution_limit > 1`, any continuous variable under an output is `unsupported`.
@@ -112,40 +111,32 @@ above holds without the server, and the result's `licence` says which edition ra
   expression over many variables makes the runner re-solve through every assignment
   with the same value. Declare such an output as its own integer variable.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of an optimisation submission, header and run block included; the model goes
+where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model_gurobipy.py](../../../tests/fixtures/model_gurobipy.py).
 
 ```python
-# knapsack: a Gurobi (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a Gurobi (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install gurobipy numpy`;
 # the licence that comes with pip allows models up to 2000 variables and constraints):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 import gurobipy as gp
 from gurobipy import GRB
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    model = gp.Model("knapsack")
-
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = [model.addVar(vtype=GRB.BINARY, name=f"x_{i}") for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    model.addConstr(gp.quicksum(w * xi for w, xi in zip(weights, x)) <= capacity)
-
-    # Pack the most valuable selection.
-    model.setObjective(gp.quicksum(v * xi for v, xi in zip(values, x)), GRB.MAXIMIZE)
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    model = gp.Model("<problem>")
+    # x[i]: <the declared output>
+    x = [model.addVar(lb=0, ub=n - 1, vtype=GRB.INTEGER, name=f"x_{i}") for i in range(n)]
+    # ... the model: constraints with `model.addConstr(...)`, and for an optimisation
+    # `model.setObjective(expr, GRB.MINIMIZE)` (or `GRB.MAXIMIZE`)
     return model, {"x": x}
 
 
@@ -174,109 +165,34 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced by
-the problem id, so a reader can copy it from the catalogue and run it with gurobipy and numpy.
-Nothing else goes in either: the header is the first lines of the file, the run block the last,
-and the model sits between them. The runner loads the file as module `candidate`, so the block
-never runs during evaluation.
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with gurobipy and numpy: the header as the first lines,
+the run block as the last, the model between them. The runner loads the file as module
+`candidate`, so the block never runs during evaluation.
 
-The run block silences Gurobi, sets `MIPGap` to 0 as the runner does (the default stops within
-0.01% of the optimum and still reports `OPTIMAL`), solves once, and when the status is
-`GRB.OPTIMAL` prints the objective value (`model.ObjVal`) and each output as an integer through
-`numpy.vectorize`. Gurobi also returns `GRB.OPTIMAL` for a model with no objective that has a
-solution. A satisfaction model's block leaves out the `MIPGap` line and the objective line, and
-its status comment reads `# a solution`. Otherwise it prints the status code:
-3 is infeasible, and 4 means presolve could not tell infeasible from unbounded (the runner then
-re-solves with `DualReductions = 0`). Gurobi's batch call `model.getAttr("X", variables)` reads
-only a flat list, not nested lists, a matrix variable or an expression, hence
-`round(gp.LinExpr(out).getValue())` through `numpy.vectorize`, which reads a variable, a linear
-expression or a number inside lists of any depth. It fails on a `QuadExpr`, an empty list, a
-ragged list, a `tupledict` and an `MVar` (give `.tolist()`), so keep each output a rectangular
-list.
+The run block sets `MIPGap` to 0 as the runner does (the default stops within 0.01% of the
+optimum and still reports `OPTIMAL`). A satisfaction model's block leaves out the `MIPGap`
+line and the objective line, and its status comment reads `# a solution` (Gurobi also
+returns `GRB.OPTIMAL` for a model with no objective that has a solution). The status code
+printed otherwise is 3 for infeasible, and 4 when presolve could not tell infeasible from
+unbounded. `numpy.vectorize` over `round(gp.LinExpr(out).getValue())` reads a variable, a
+linear expression or a number inside lists of any depth; it fails on a `QuadExpr`, an empty
+list, a ragged list, a `tupledict` and an `MVar` (give `.tolist()`), so keep each output a
+rectangular list.
 
-The licence that comes with `pip install gurobipy` prints its banner (`Restricted license - for
-non-production use only`) when the first model is created, and refuses a model above 2000
-variables or 2000 linear constraints; the header says so.
-
-A satisfaction example, whose outputs are linear expressions:
-
-```python
-# sudoku: a Gurobi (Python) model from DCP Rosetta.
-# Download the `sudoku.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/sudoku.html
-# Then run it on the first instance (after `pip install gurobipy numpy`;
-# the licence that comes with pip allows models up to 2000 variables and constraints):
-#   python sudoku.py sudoku.json
-
-import gurobipy as gp
-from gurobipy import GRB
-
-
-def create_model(instance):
-    """Fill a 9-by-9 grid with digits so that every row, every column and every
-    3-by-3 box holds each of the digits 1 to 9 exactly once."""
-    given = instance["input_grid"]  # given[r][c]: the digit in row r, column c, or 0 when empty
-
-    # The 9-by-9 grid and its 3-by-3 boxes are fixed by the rules of Sudoku.
-    lines = range(9)  # row and column numbers
-    digits = range(1, 10)
-
-    model = gp.Model("sudoku")
-
-    # holds[r, c, d] is 1 when the cell in row r, column c holds digit d
-    holds = model.addVars(lines, lines, digits, vtype=GRB.BINARY, name="holds")
-    # Every cell holds exactly one digit (holds.sum(r, c, "*") adds holds[r, c, d] over all d).
-    model.addConstrs((holds.sum(r, c, "*") == 1 for r in lines for c in lines), name="one_digit")
-
-    # A filled-in cell keeps its digit.
-    model.addConstrs((holds[r, c, given[r][c]] == 1 for r in lines for c in lines
-                      if given[r][c] != 0), name="given")
-
-    # Each digit appears once in every row and once in every column.
-    model.addConstrs(holds.sum(r, "*", d) == 1 for r in lines for d in digits)
-    model.addConstrs(holds.sum("*", c, d) == 1 for c in lines for d in digits)
-
-    # Each digit appears once in every 3-by-3 box.
-    model.addConstrs(gp.quicksum(holds[r, c, d] for r in range(top, top + 3)
-                                 for c in range(left, left + 3)) == 1
-                     for top in (0, 3, 6) for left in (0, 3, 6) for d in digits)
-
-    # grid[r][c] is the digit in row r, column c
-    grid = [[gp.quicksum(d * holds[r, c, d] for d in digits) for c in lines] for r in lines]
-
-    return model, {"grid": grid}
-
-
-if __name__ == "__main__":
-    import json
-    import sys
-    import numpy as np
-
-    instances = json.load(open(sys.argv[1]))
-    index = 0 if len(sys.argv) <= 2 else int(sys.argv[2])
-
-    model, outputs = create_model(instances[index])
-    model.Params.OutputFlag = 0  # no solver log
-    model.optimize()
-
-    if model.Status == GRB.OPTIMAL:  # a solution
-        # a variable's value is var.X, an expression's is expr.getValue(); both read through LinExpr
-        value = np.vectorize(lambda out: round(gp.LinExpr(out).getValue()))
-        for name, output in outputs.items():
-            print(name, "=", value(output))
-    else:
-        print("No solution, Gurobi status", model.Status)  # 3 infeasible, 4 infeasible or unbounded
-```
+The licence that comes with `pip install gurobipy` prints its banner when the first model
+is created and refuses a model above 2000 variables or 2000 linear constraints; the header
+says so.
 
 A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`) has
 all its data fixed by the statement. Its header is
 
 ```python
-# abbots_puzzle: a Gurobi (Python) model from DCP Rosetta.
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/abbots_puzzle.html
+# <problem>: a Gurobi (Python) model from DCP Rosetta.
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Run it (after `pip install gurobipy numpy`; the licence that comes with pip allows models
 # up to 2000 variables and constraints) with:
-#   python abbots_puzzle.py
+#   python <problem>.py
 ```
 
 and its run block is the one above with `import json` and `import sys` and the two lines that

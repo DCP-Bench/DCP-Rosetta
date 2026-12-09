@@ -98,37 +98,29 @@ dcp-eval/ortools_cp_sat_python:v1 -c '...'`.
   that appears in no constraint is enumerated over its whole domain: give every output a
   domain that matches the problem.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_cp_sat.py](../../../tests/fixtures/model_cp_sat.py).
 
 ```python
-# knapsack: an OR-Tools CP-SAT (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: an OR-Tools CP-SAT (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install ortools`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 from ortools.sat.python import cp_model
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
     model = cp_model.CpModel()
-
-    # x[i] is true when the hiker packs item i
-    x = [model.new_bool_var(f"x_{i}") for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    model.add(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
-    # Pack the most valuable selection.
-    model.maximize(sum(v * xi for v, xi in zip(values, x)))
-
+    x = [model.new_int_var(0, n - 1, f"x_{i}") for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `model.add(...)`, and for an optimisation
+    # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
 
 
@@ -154,11 +146,10 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced
-by the problem id, so a reader can copy it from the catalogue and run it with OR-Tools
-alone. Nothing else goes in either: the header is the first lines of the file, the run block
-the last, and the model sits between them. The runner loads the file as module `candidate`,
-so the block never runs during evaluation.
+Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+problem id, so a reader can run it with OR-Tools alone: the header as the first lines, the
+run block as the last, the model between them. The runner loads the file as module
+`candidate`, so the block never runs during evaluation.
 
 A problem whose instance file is empty (`bench/dataset/<problem>/<problem>.json` is `[]`)
 has all its data fixed by the statement. Its header and run block are:

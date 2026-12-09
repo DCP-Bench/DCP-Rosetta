@@ -112,38 +112,29 @@ dcp-eval/pulp_cbc:v1 -c '...'`.
   not use those names.
 - `import numpy` fails in this image (`execution_error`).
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission, header and run block included; the model goes where the comment
+says. A complete submission is the pilot fixture
+[tests/fixtures/model_pulp.py](../../../tests/fixtures/model_pulp.py).
 
 ```python
-# knapsack: a PuLP (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
+# <problem>: a PuLP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 # Then run it on the first instance (after `pip install pulp numpy`):
-#   python knapsack.py knapsack.json
+#   python <problem>.py <problem>.json
 
 import pulp
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    problem = pulp.LpProblem("knapsack", pulp.LpMaximize)
-
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = [pulp.LpVariable(f"x_{i}", cat="Binary") for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    problem += pulp.lpSum(w * xi for w, xi in zip(weights, x)) <= capacity
-
-    # Pack the most valuable selection.
-    problem += pulp.lpSum(v * xi for v, xi in zip(values, x))
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    problem = pulp.LpProblem("<problem>", pulp.LpMinimize)  # or pulp.LpMaximize
+    x = [pulp.LpVariable(f"x_{i}", 0, n - 1, cat="Integer") for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `problem += <constraint>`, and for an optimisation
+    # the objective with `problem += <expression>`
     return problem, {"x": x}
 
 
@@ -168,7 +159,7 @@ if __name__ == "__main__":
 
 ## Standalone run
 
-Every model carries the header and the run block of the example, with `knapsack` replaced
+Every model carries the header and the run block of the skeleton, with `<problem>` replaced
 by the problem id, so a reader can copy it from the catalogue and run it with PuLP and
 numpy. Nothing else goes in either: the header is the first lines of the file, the run block
 the last, and the model sits between them. The runner loads the file as module `candidate`,

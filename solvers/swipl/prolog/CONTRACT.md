@@ -37,9 +37,9 @@ a capitalised name needs quotes, `get_dict('N', Instance, N)`. Values:
 - integers and floats as numbers;
 - JSON `true` / `false` / `null` as the **atoms** `true` / `false` / `null` (test with
   `== true`);
-- **strings as atoms** (`atom_chars/2` or `atom_codes/2` take one apart);
-- arrays as Prolog lists, ragged allowed, with no inherent index base: use `nth1/3` or
-  `nth0/3` consistently, and remember `element/3` is 1-based;
+- **strings as atoms**;
+- arrays as Prolog lists, ragged allowed, with no inherent index base (`nth1/3` and
+  `nth0/3` both work on them);
 - nested objects as dicts.
 
 ## Outputs
@@ -126,26 +126,34 @@ entrypoint: `docker run --rm --network none --entrypoint sh dcp-eval/swipl_clpfd
 - An output value may be the atom `true` or `false`: `json_write_dict` writes it as a
   JSON Boolean, which is accepted. `0`/`1` works as well.
 
-## Standalone run
+## Skeleton
 
-A model is also a file a person downloads and runs on its own, so it opens with a header comment: the problem
-statement, where the data comes from and the command that runs it. SWI-Prolog reads JSON itself, so there is no
-converter: the model ends with a run block that reads the problem's `<problem>.json` as the runner does (the
-dataset file is a list of instances; the model is built for the first, or the N-th with `solve_file/2`), solves it
-and prints the outputs:
+The frame of an optimisation submission, header and run block included; the model goes
+where the comment says. A satisfaction model defines `model/3` (or gives `none` as the
+objective). A complete submission is the pilot fixture
+[tests/fixtures/model_swipl.pl](../../../tests/fixtures/model_swipl.pl).
 
 ```prolog
 % <problem>: a SWI-Prolog model from DCP Rosetta.
 %
-% <the problem statement, as below>
+% <the problem statement>
 %
 % Save this file as model.pl. Download `<problem>.json` from the problem's page:
 %   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 % Run the first instance (SWI-Prolog 9, https://www.swi-prolog.org), or the second with solve_file(..., 2):
 %   swipl -g "solve_file('<problem>.json')" -t halt model.pl
-```
+%
+% Data fields: n (<what the field holds>).
+:- use_module(library(clpfd)).
 
-```prolog
+model(Instance, Vars, [x-X], min(Total)) :-
+    N = Instance.n,
+    length(X, N),
+    Max is N - 1,
+    X ins 0..Max,                 % <the declared output>
+    % ... the model: constraints, Total, and Vars, every variable to label
+    true.
+
 :- use_module(library(http/json)).
 
 % Reads the data file, builds the model for its first instance (or the N-th), solves it and prints each output.
@@ -171,10 +179,23 @@ solve_model(Instance) :-
     forall(member(Name-Value, Outputs), format("~w = ~w~n", [Name, Value])).
 ```
 
-`labeling/2` over the model's variables and its output variables, and under `min(Expr)`/`max(Expr)` the first
-solution of `labeling([min(Expr)|Options], ...)`, which clpfd reports in objective order, so it is the optimum: the
-driver does the same. **A problem with no instance data** (the instance is `{}`) has a shorter header with no
-download line, and runs the model with `swipl -g "solve_model(_{})" -t halt model.pl` (same block):
+## Standalone run
+
+A model is also a file a person downloads and runs on its own, so it opens with the
+skeleton's header comment (the problem statement, the data fields the model reads, since
+the instance is a dict and not declared parameters, and the command that runs it) and ends
+with the skeleton's run block, the same in every model. SWI-Prolog reads JSON itself, so
+there is no converter: `solve_file/1,2` reads the problem's `<problem>.json` as the runner
+does (the dataset file is a list of instances; the model is built for the first, or the
+N-th with `solve_file/2`), and `solve_model/1` solves it and prints the outputs. It runs
+`labeling/2` over the model's variables and its output variables, and under
+`min(Expr)`/`max(Expr)` the first solution of `labeling([min(Expr)|Options], ...)`, which
+clpfd reports in objective order, so it is the optimum: the driver does the same. Do not
+name your own predicates `solve_file`, `solve_model` or after the driver's (see Traps).
+
+**A problem with no instance data** (the instance is `{}`) has a shorter header with no
+download line, and runs the model with `swipl -g "solve_model(_{})" -t halt model.pl` (same
+block):
 
 ```prolog
 % <problem>: a SWI-Prolog model from DCP Rosetta.
@@ -184,30 +205,4 @@ download line, and runs the model with `swipl -g "solve_model(_{})" -t halt mode
 %   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
 % Save this model as model.pl and run it (SWI-Prolog 9, https://www.swi-prolog.org) with:
 %   swipl -g "solve_model(_{})" -t halt model.pl
-```
-
-The problem statement is the description's own words or a faithful short paraphrase of them (never a narrowing: "any
-two landings", not "consecutive landings"), no longer than needed: no instruction about printing and no remark about
-the instance. A comment after the header says what each field the model reads holds (`Instance.values`: the value of
-each item, a list indexed from 0), since the instance is a dict, not declared parameters. The run block is the same
-in every model apart from the no-data form. Do not name your own predicates `solve_file`, `solve_model` or after
-the driver's (see Traps).
-
-## Example
-
-The pilot fixture [tests/fixtures/model_swipl.pl](../../../tests/fixtures/model_swipl.pl)
-(instance fields `n`, `optimize` (arriving as the atom `true`/`false`); outputs `x`, `y`):
-
-```prolog
-:- use_module(library(clpfd)).
-
-model(Instance, [X, Y], [x-X, y-Y], Objective) :-
-    N = Instance.n,
-    [X, Y] ins 0..N,
-    (   Instance.optimize == true
-    ->  X + Y #>= N,
-        Objective = min(X + Y)
-    ;   X + Y #= N,
-        Objective = none
-    ).
 ```
