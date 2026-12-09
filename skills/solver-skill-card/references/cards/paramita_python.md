@@ -28,12 +28,12 @@ print(evaluate(profit, truth), [evaluate(xi, truth) for xi in x])
 
 ## Efficient modelling
 First write a correct model. Then make it fast for the SAT/MaxSAT solver behind Paramita's CNF:
-- **Fewest Bools:** every `Bool` is a SAT variable and every `sum(w * b) <= k` is encoded into clauses, so create `Bool`s only for combinations that can occur.
-- **Small domains:** few values: one-hot `y[k]` with `sum(y) == 1`; wide range: `sum(2 ** q * b[q] ...)` with the fewest bits and `<= hi`.
+- **Fewest Bools:** every `Bool` is a SAT variable and every `sum(w * b) <= k` becomes clauses: omit only combinations no feasible solution uses.
+- **Small domains:** one-hot `y[k]`, `sum(y) == 1` (`== used` if optional); wide: `sum(2 ** q * b[q])`, enough bits, `<= hi`.
 - **Cardinality form:** all-different as `sum(g[i][k] for i in I) <= 1` per value, each item `sum(g[i]) == 1`; rank by order bits `ge[i][k]` with `If(ge[i][k + 1], ge[i][k])`, never a position-by-item grid.
 - **Products:** `Iff(p, And([a, b]))` once, then weight `p` in sums.
-- **Objective size:** `sum(c * b)` over choice `Bool`s, drop zero-weight terms, divide weights by their gcd.
-- **Symmetry:** order interchangeable objects (e.g. rank `r[a] <= r[b]`); fix the first one.
+- **Objective size:** `sum(c * b)` over choice `Bool`s, no zero weights, weights over their gcd.
+- **Symmetry:** only objects identical in data and role, not slots ordered in time: `r[a] <= r[b]`.
 - **Implied:** add totals such as `sum(cap_chosen) >= total_demand`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 

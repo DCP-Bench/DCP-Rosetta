@@ -30,7 +30,7 @@ First write a correct model. Then make it fast for Gecode:
 - **Disjunctive:** `disjunctive(s, d)` is native unary scheduling only when `d` is fixed data; with `var` durations it becomes pairwise `\/` constraints.
 - **Linear:** `sum(i in 1..n)(w[i] * x[i])` with data weights becomes one `int_lin_eq`; `var * var`, `div`, `mod`, `abs` become `int_times`/`int_div`/`int_mod`/`int_abs` with new variables.
 - **Tight domains:** data bounds in `var lo..hi`; `succ[i] in {j | j in 1..n where ok[i, j]}`.
-- **Symmetry:** interchangeable items `increasing(xs)`, `lex_lesseq(row_a, row_b)`, `value_precede_chain`.
+- **Symmetry:** only items identical in data and role: `increasing(xs)`, `lex_lesseq(a, b)`.
 - **Implied:** redundant totals `sum(bs) = k`.
 - **Search:** `solve :: seq_search([int_search(xs, first_fail, indomain_min), int_search(ys, dom_w_deg, indomain_split)]) minimize cost;`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.

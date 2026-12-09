@@ -28,3 +28,18 @@ Commands: podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z local
 ## Fix pass
 - Ran <r-dir>/r20/fix_paramita_python/f1.py (4-node tour combining arc Bools, order bits k=1..n-1 with If chain, r[start]==0, If(go,r[j]==r[i]+1), r[1]<=r[2], Iff(p,And), gcd-scaled weights, MaxSAT): `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/paramita_python:v1 /w/f1.py` -> OPTIMAL, tour (0,1),(1,2),(2,3),(3,0), ranks [0,1,2,3] (correct under r1<=r2).
 - Changes: order bits now state range k = 1..n-1, rank = sum(ge[i][1:]), and r[start]==0 (base case, previously implicit); symmetry uses `<=` (ties allowed) instead of strict `<`. No performance claims present.
+
+## Levels-v2 with-skill study (2026-12-09)
+
+Three with-skill models over-restricted in the direction the card's levers point, where
+their no-skill counterparts did not:
+- `sum(y) == 1` one-hot applied to a charge level that exists only when the charger is
+  visited, made every instance with two or more chargers unsat (t-113cdbb2);
+- "create Bools only for combinations that can occur" and "order interchangeable objects"
+  applied to batch slots already ordered in time put the lowest-index job in the first
+  batch (t-307050c0, up to +63% cost);
+- per-train time windows cut to keep the encoding small dropped feasible schedules
+  (t-f4e430e1).
+The card now says a one-hot for an optional choice sums to its use literal, that only
+combinations no feasible solution uses may be omitted, with enough bits for the range,
+and that symmetry breaking applies only to objects identical in data and role.

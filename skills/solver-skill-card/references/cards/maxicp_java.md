@@ -34,11 +34,11 @@ public class Knapsack {
 
 ## Efficient modelling
 First write a correct model. Then make it fast for MaxiCP:
-- **Native globals:** `allDifferent(xs)`, `circuit(succ)`, `table(xs, rows)`, `noOverlap(ivs)`, `among(xs, Set.of(v), nVar)` (`CPIntVar`) are dedicated globals; pairwise `isEq`/`or` reified bools add a var + constraint per pair.
+- **Native globals:** `allDifferent(xs)`, `circuit(succ)`, `table(xs, rows)`, `noOverlap(ivs)`, `among(xs, Set.of(v), nVar)` are dedicated globals; pairwise `isEq`/`or` reified bools add a var + constraint per pair.
 - **Strength:** `allDifferentDC(xs)` prunes to domain consistency where `allDifferent(xs)` only forward-checks; costlier per call.
 - **Linear terms:** `mul(b, c)` (`CPBoolVar b`, `int c`) is a scaled view, no constraint; `sum(xs, k)` is one linear `Sum`; `mul(x, y)` of two variables posts a product constraint.
 - **Tight domains:** tightest bounds in `makeIntVar(cp, lb, ub)` or `makeIntVar(cp, Set.of(...))`; `element(row, idx)` narrows `idx` to valid indices.
-- **Symmetry:** interchangeable variables `le(x[i], x[i + 1])`; if values too, `eq(x[0], 0)`.
+- **Symmetry:** only items identical in data and role: `cp.post(le(x[i], x[i + 1]))`.
 - **Implied constraints:** totals the solver cannot infer: `sum(bools, k)` over a partition, Σ capacity ≥ Σ demand.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 

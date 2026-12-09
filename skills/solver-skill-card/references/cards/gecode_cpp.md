@@ -50,7 +50,7 @@ First write a correct model. Then make it fast for Gecode:
 - **Propagation level:** `distinct(*this, xs, IPL_DOM)` prunes more than the default `IPL_VAL`; `IPL_BND` on `linear` requests bounds propagation only.
 - **Linear sums:** state one `linear(*this, w, xs, IRT_LQ, k)` over the array rather than chaining `+` pairs.
 - **Tight domains:** tightest `IntVar(*this, lb, ub)` or `IntSet` with holes.
-- **Symmetry:** `rel(*this, xs, IRT_LQ)` for equal items; `lex(*this, a, IRT_LQ, b)` for identical rows.
+- **Symmetry:** only items identical in data and role: `rel(*this, xs, IRT_LQ)`; `lex(*this, a, IRT_LQ, b)`.
 - **Implied constraints:** totals Gecode cannot infer: `linear(*this, xs, IRT_EQ, k)` over a partition.
 - **Search:** one `branch` per array, decisions first, objective last; `INT_VAR_SIZE_MIN()` picks the smallest domain.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.

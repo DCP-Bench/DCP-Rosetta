@@ -38,3 +38,11 @@ Faults fixed: tour used `u` undeclared (added `u = m.int_vector("u", n, 0, n-1)`
 Verified: fix_hermax/f1.py combines all bullets (tour, cumulative, disjunction, makespan, lookup+table, bool_vector exactly_one, increasing, vector all_different, sum implied) in one Model.
 Command: `podman run --rm --network=none --entrypoint python3 -v fix_hermax:/w:Z localhost/dcp-eval/hermax:v1 /w/f1.py`
 Output: `True 26 5 1 [0, 3, 1] [2, 2, 4] [True, False, False, False]` (section trimmed to fit 1100 chars after the edit; tour cost 26, makespan 5, lookup cost 1, ties allowed in q).
+
+## Levels-v2 with-skill study (2026-12-09)
+
+A with-skill model (trial t-6c88f94c, train-station scheduling) copied the card's bare
+`(s[i] + p[i] <= s[j]).only_if(b)` and posted none of its conditional constraints: the
+makespan bound and every optional non-overlap were missing, so it reported objectives
+below the true optimum. Its no-skill counterpart wrote `m &= (...).only_if(...)`. The card
+now shows `m &=` on every constraint idiom and says a bare call posts nothing.

@@ -15,7 +15,7 @@ print(r[value], [r[xi] for xi in x])
 
 ## API
 - **Decision variables:** `m.int(name, lb, ub)`; `m.bool()`; `m.int_vector(name, n, lb, ub)`; `m.bool_vector(name, n)`; `m.int_matrix(name, rows, cols, lb, ub)`; `m.bool_matrix(name, rows, cols)` (`x[i][j]`, `x.row(i)`, `x.col(j)`)
-- **Logic constraints:** `~a`; `a | b` (Literals only: `x == v` is a Literal, `x <= y` is not); `m &= a & b` (not nestable); `a.implies(b)`; `c.iff(b)` (b ⇔ c); `c.only_if(b)` (b ⇒ c)
+- **Logic constraints:** `~a`; `a | b` (Literals only: `x == v` is a Literal, `x <= y` is not); `m &= a & b` (not nestable); `a.implies(b)`; `c.iff(b)` (b ⇔ c); `m &= c.only_if(b)` (b ⇒ c; a bare call posts nothing)
 - **Arithmetic constraints:** `m &= e` with `==`, `!=`, `<`, `<=`, `>`, `>=` on linear sums `sum(k * x[i] for i in ...)` (constant `k` only); `m.max(xs, name=...)`; `m.min(xs, name=...)`; `m.modulo(x, k)`
 - **Other constraints:**
   - counting: `m &= xs.all_different()`; `m &= bs.exactly_one()`; `m &= bs.at_most_one()` (a bare call posts nothing)
@@ -29,8 +29,8 @@ First write a correct model. Then make it fast for hermax (SAT/MaxSAT):
 - **Tight domains:** `m.int(name, lb, ub)` is ladder-encoded, so clauses grow with the range; use the tightest `lb`/`ub`, including for objective/bound vars.
 - **Booleans for choices:** `m.bool_matrix` with `row.exactly_one()` and `m.obj += sum(w * xi ...)` give one literal per option and weighted soft clauses.
 - **Built-in globals:** `xs.all_different()`, `m.table([x, y], allowed=rows)`, `m.cumulative(starts, durs, dems, cap)` pick their encoding from the sizes; do not rebuild them from pairwise `|` clauses.
-- **Conditional constraints:** `(s[i] + p[i] <= s[j]).only_if(b)` enforces the constraint only when `b` holds, without big-M terms.
-- **Symmetry:** interchangeable items `xs.increasing()` (ties allowed).
+- **Conditional constraints:** `m &= (s[i] + p[i] <= s[j]).only_if(b)` holds only when `b` does, without big-M terms.
+- **Symmetry:** only items identical in data and role: `m &= xs.increasing()`.
 - **Implied constraints:** `m &= sum(cap) >= total_demand`; create Booleans only for pairs that can occur.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 

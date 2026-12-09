@@ -22,11 +22,11 @@ print(round(model.getObjVal()), [round(model.getVal(xi)) for xi in x])
 ## Efficient modelling
 First write a correct model. Then make it fast for SCIP:
 - **Linear first:** `quicksum` constraints and a linear objective use SCIP's linear constraint handler; `x * y` or `abs(e)` of variables are nonlinear expression constraints.
-- **Tight bounds:** tightest `lb`/`ub` on every `addVar` (also start, order, objective): infinite bounds leave big-M constants loose.
+- **Tight bounds:** tightest `lb`/`ub` on every `addVar` (also objective): infinite bounds loosen big-M.
 - **Native handlers:** `addConsCumulative(starts, durations, demands, capacity)`, `addConsAnd`, `addConsOr`, `addConsSOS1([b1, b2])` are each handled by their own SCIP constraint handler.
 - **Conditionals:** `addConsIndicator(e <= k, b)` instead of a hand-picked big-M; if writing big-M, use the smallest valid constant.
 - **Minimax objective:** bounded `z` with `addCons(z >= expr_i)` per item, then `setObjective(z, "minimize")`.
-- **Symmetry:** order interchangeable items `o[i] <= o[i + 1]`.
+- **Symmetry:** only items identical in data and role: `addCons(o[i] <= o[i + 1])`.
 - **Implied constraints:** totals the LP cannot infer, `quicksum(cap) >= total_demand`.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 

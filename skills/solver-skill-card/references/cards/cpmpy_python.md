@@ -29,8 +29,8 @@ print(model.objective_value(), x.value())
 First write a correct model. Then make it fast for OR-Tools CP-SAT:
 - **Native globals:** `cp.AllDifferent`, `cp.Circuit(succ)`, `cp.NoOverlap(start, dur)`, `cp.Cumulative(start, dur, demand=d, capacity=c)`, `cp.Inverse`, `cp.Table`, `cp.Regular` each post one native CP-SAT call; never replace them by pairwise reified `|` or `->`.
 - **Linear 0/1:** an assignment as a boolean matrix with `cp.sum(row) == 1` and costs as `cp.sum(w * x)` are linear, used by CP-SAT's LP relaxation; `x * y`, `//`, `%`, `abs` of variables become separate constraints on auxiliary variables.
-- **Tight domains:** the tightest valid bounds in `cp.intvar(lb, ub)`, also for start, end and objective; restrict successors with `cp.InDomain(succ[i], nbrs)`.
-- **Symmetry:** interchangeable items `cp.Increasing(xs)`; identical rows `cp.LexLessEq(row_a, row_b)`.
+- **Tight domains:** the tightest valid bounds in `cp.intvar(lb, ub)`, also for start, end and objective; `cp.InDomain(succ[i], nbrs)`.
+- **Symmetry:** only items identical in data and role: `cp.Increasing(xs)`, `cp.LexLessEq(row_a, row_b)`.
 - **Implied constraints:** redundant totals: `cp.sum(bs) == k` over a partition, Σ capacity ≥ Σ demand.
 The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results.
 
