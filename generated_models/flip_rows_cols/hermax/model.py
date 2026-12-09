@@ -45,11 +45,9 @@ def create_model(instance):
     for j in range(cols):
         m &= (sum_expr(signed(i, j) for i in range(rows)) >= 0)
 
-    # total is the sum of all entries after the flips. It lies between minus and plus the sum of
-    # the absolute values of all entries, and is tied to the cost expression so that the objective
-    # is one bounded integer.
+    # Nonnegative row sums imply a nonnegative total. The absolute entry sum bounds it above.
     mass = sum(abs(matrix[i][j]) for i in range(rows) for j in range(cols))
-    total = m.int("total", -mass, mass)
+    total = m.int("total", 0, mass)
     m &= (total == sum_expr(signed(i, j) for i in range(rows) for j in range(cols)))
 
     # Minimise the total of all entries after the flips.

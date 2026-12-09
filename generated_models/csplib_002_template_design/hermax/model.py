@@ -33,40 +33,18 @@ def create_model(instance):
     # layout[t][v] is the number of copies of variation v on template t (the declared layout)
     layout = [m.int_vector(f"layout_{t}", n_var, 0, n_slots) for t in range(n_templates)]
 
-    # Sheets printed from each template, written in binary: production[t] is the sum of
-    # 2**b * bit[t][b] over the bits b of the sheet count, so production[t] is 0 when no bit is on.
-    # Limitation: hermax cannot multiply two wide integers (a sheet count up to sheet_bound by a
-    # layout count up to n_slots), and a case split over the sheet count is too slow to solve
-    # the larger instances. The binary digits keep every product to a small integer times a
-    # Boolean.
-    n_bits = sheet_bound.bit_length()  # binary digits needed to write sheet_bound
-    bit = [m.bool_vector(f"bit_{t}", n_bits) for t in range(n_templates)]  # bit[t][b]: digit b of production[t]
-    production = [sum_expr(2 ** b * bit[t][b] for b in range(n_bits)) for t in range(n_templates)]
-    # The sheets from one template cannot exceed the bound.
-    for t in range(n_templates):
-        m &= (production[t] <= sheet_bound)
-    # Templates are interchangeable: order them by the number of sheets printed from each.
+    production = [m.int(f"production_{t}", 0, sheet_bound) for t in range(n_templates)]
     for t in range(n_templates - 1):
         m &= (production[t] >= production[t + 1])
 
-    # Every template fills all its slots with copies.
+    # Each sheet carries all slots of its template.
     for t in range(n_templates):
-        m &= (sum(layout[t][v] for v in range(n_var)) == n_slots)
+        m &= (sum_expr(layout[t]) == n_slots)
+    printed = [
+        sum_expr(m.product(production[t], layout[t][v]) for t in range(n_templates))
+        for v in range(n_var)
+    ]
 
-    # part[t][v][b] is layout[t][v] when bit b of production[t] is on, and 0 otherwise, so
-    # that sum over b of 2**b * part[t][v][b] is production[t] * layout[t][v].
-    part = [[[m.int(f"part_{t}_{v}_{b}", 0, n_slots) for b in range(n_bits)]
-             for v in range(n_var)] for t in range(n_templates)]
-    for t in range(n_templates):
-        for v in range(n_var):
-            for b in range(n_bits):
-                m &= (part[t][v][b] == layout[t][v]).only_if(bit[t][b])
-                m &= (part[t][v][b] == 0).only_if(~bit[t][b])
-
-    # printed[v] is the number of copies of variation v printed over all templates:
-    # the sum over t of production[t] * layout[t][v].
-    printed = [sum_expr(2 ** b * part[t][v][b] for t in range(n_templates) for b in range(n_bits))
-               for v in range(n_var)]
     # Every variation is printed at least as often as its demand.
     for v in range(n_var):
         m &= (printed[v] >= demand[v])

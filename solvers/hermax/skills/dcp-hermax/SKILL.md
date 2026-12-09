@@ -2,7 +2,7 @@
 name: dcp-hermax
 description: hermax is a MaxSAT modelling library (hermax.model.Model over PySAT) with Boolean and integer variables, native linear, pseudo-Boolean, table and scheduling constraints, a minimised objective compiled to weighted soft clauses, and solution enumeration. Python binding (pip package hermax). Use when writing, debugging or explaining hermax models or MaxSAT-style optimisation, or when the user has chosen hermax.
 license: Apache-2.0
-compatibility: Python binding - Python 3 with pip (tested with Python 3.12.11 and hermax 1.3.0, which installs python-sat); no licence key or account needed
+compatibility: Python binding - Python 3 with pip (tested with Python 3.12.11 and hermax 1.3.6, which installs python-sat); no licence key or account needed
 metadata:
   domain: constraint-programming
   solver: hermax
@@ -46,7 +46,8 @@ Other bindings are not covered yet.
 ## Modelling
 
 Boolean and integer variables, hard constraints (linear and pseudo-Boolean sums,
-cardinality, all-different, `table`, `cumulative`, half-reified `only_if`) and a minimised
+cardinality, all-different, `table`, `no_overlap`, `cumulative`, products, absolute
+values, half-reified `only_if`) and a minimised
 objective. Exact calls, patterns and pitfalls are in the interface file. Full list:
 [API reference](https://hermax.readthedocs.io/en/latest/api.html).
 
@@ -64,9 +65,12 @@ when it states the arithmetic directly instead of building it from Booleans:
 - a cost that depends on an integer's value through a formula or table is
   `x.piecewise(base_value=..., steps={t: value_from_t_on})`, and a long sum of expressions
   is `sum_expr(...)`;
-- a relation that is awkward as arithmetic (products of digits, a property checked by a
-  program) can be a `m.table([...], allowed=rows)` over the rows a short loop enumerates
-  beforehand.
+- a product is `m.product(x, y)` for two integers and `m.product(b, x)` for a Boolean
+  times an integer (both return an integer you can use in sums and constraints; `x * y`
+  on two decision integers raises `TypeError`), and an absolute value is `m.abs(expr)`,
+  usable directly in the objective (`m.obj += m.abs(total - target)`);
+- a relation that is awkward as arithmetic (a property checked by a program) can be a
+  `m.table([...], allowed=rows)` over the rows a short loop enumerates beforehand.
 
 **Help the solver.** Constraints that follow from the problem but are not needed for
 correctness can shorten the search a lot: a counting argument (when pieces fill a board
@@ -80,7 +84,10 @@ unit cost, subtract `c_j` from each of `j`'s unit costs and add the constant
 `sum(c_j * q_j)` back, so the soft clauses only weigh what is above the minimum. With an
 at-least constraint the shift is not a constant; when extra units only add cost, an optimal
 solution meets the quantity exactly, so the equality can be posted first. Report the value
-computed from the original costs.
+computed from the original costs. In a transportation-style model, if swapping one unit
+between two used routes strictly lowers the cost and keeps every constraint satisfied, those
+two routes cannot both carry units in an optimum, so forbid the pair (check that the swap
+respects any per-route restriction first).
 
 **Readable models.** Write for a student reading the model for the first time, in the
 words of the problem statement, not of the API:
@@ -144,5 +151,5 @@ re-solve while the status is `optimum` and the cost is unchanged. Code: the inte
 - Quick start and modelling guide: [quickstart](https://hermax.readthedocs.io/en/latest/quickstart.html), [modeling](https://hermax.readthedocs.io/en/latest/modeling.html)
 - API reference: [api](https://hermax.readthedocs.io/en/latest/api.html)
 - Solver backends: [portfolio](https://hermax.readthedocs.io/en/latest/portfolio.html), [incremental](https://hermax.readthedocs.io/en/latest/incremental.html)
-- Runnable examples: [satisfy](assets/python/satisfy/README.md), [all-solutions](assets/python/all-solutions/README.md), [all-optimal](assets/python/all-optimal/README.md), [maximise](assets/python/maximise/README.md), [minimise](assets/python/minimise/README.md), [infeasible](assets/python/infeasible/README.md), [scheduling](assets/python/scheduling/README.md)
+- Runnable examples: [satisfy](assets/python/satisfy/README.md), [all-solutions](assets/python/all-solutions/README.md), [all-optimal](assets/python/all-optimal/README.md), [maximise](assets/python/maximise/README.md), [minimise](assets/python/minimise/README.md), [infeasible](assets/python/infeasible/README.md), [scheduling](assets/python/scheduling/README.md), [variable-durations](assets/python/variable-durations/README.md), [product-abs](assets/python/product-abs/README.md)
 - Examples: [examples](https://hermax.readthedocs.io/en/latest/examples.html) (UWrMaxSAT, RC2, graph colouring, scheduling)

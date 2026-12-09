@@ -24,7 +24,9 @@ A plain Python list of `IntVar`s (each with its own domain) becomes a container 
 `m.vector(items)`, so `m &= m.vector(items).all_different()` works.
 
 The pattern is checked by the n-queens enumeration in [All solutions](README.md#all-solutions).
-No-overlap on a machine is the `cumulative` call in the README table, and
+No-overlap on a machine is `m &= m.no_overlap(starts, durations)`; `m.cumulative(starts,
+durations, demands, capacity)` also accepts bounded IntVars for the durations, demands and
+capacity ([assets/variable-durations](../../assets/python/variable-durations/README.md)), and
 [assets/scheduling](../../assets/python/scheduling/README.md) shows `cumulative` with demands other than 1.
 For a machine that runs one task at a time, one ordering Boolean per pair of its tasks,
 `m &= (s[a] + d[a] <= s[b]).only_if(o)` and `m &= (s[b] + d[b] <= s[a]).only_if(~o)`, can solve much
@@ -98,18 +100,22 @@ m &= m.table([da, db, dc, dd], allowed=rows)
 | IntVector element by an IntVar | `m &= (v[k] == z)`, absolute index, `z` an int or IntVar |
 | 2-D table lookup | `m &= m.table([r, c, val], allowed=[(i, j, tab[i][j]) for ...])` |
 | any other container indexed by an IntVar | `for j: m &= (y == bv[j]).only_if(k == j)` |
-| `b * x`, Boolean times IntVar | `p = m.int(..., 0, x.ub); m &= (p == x).only_if(b); m &= (p == 0).only_if(~b)` |
-| `x * y`, two IntVars | not supported (`TypeError`); `for k in range(x.lb, x.ub + 1): m &= (p == k * y).only_if(x == k)`, or a table; when `x` is wide, write it in binary digits `x = sum(2**b * bit[b])` and `x * y = sum(2**b * part[b])` with `(part[b] == y).only_if(bit[b])`, `(part[b] == 0).only_if(~bit[b])` |
+| `b * x`, Boolean times IntVar | `p = m.product(b, x)`, an integer you can use in sums and constraints |
+| `x * y`, two IntVars | `p = m.product(x, y)`, exact and signed; Python's `x * y` still raises `TypeError` for two decision variables. Give both factors tight bounds |
+| `abs(expr)` | `a = m.abs(expr)`, works on signed linear expressions and directly in the objective: `m.obj += m.abs(total - target)` |
 | `x * x` | `x.piecewise(base_value=x.lb ** 2, steps={k: k * k for k in range(x.lb + 1, x.ub + 1)})` |
 | remainder, quotient | `x % k` or `m.modulo(x, k)`; `m.floor_div(x, k)` |
 | maximum / minimum | `m.max([a, b])`, `m.min(...)` over IntVars |
 
 `piecewise` steps give the value from that threshold on (not an increment), and it returns a
 linear expression usable in constraints and the objective. Plain lists, `BoolVector` and
-`IntMatrix` cannot be indexed by an IntVar (`TypeError`); `abs(...)` is not supported (use
-two one-sided slacks, below); `m.enum` takes string choices only. Products or squares over
-wide domains (about 1000 and up) exhaust memory or time: loop over the smaller factor, and
-write a long number as a digit-weighted sum of small IntVars instead of one wide IntVar.
+`IntMatrix` cannot be indexed by an IntVar (`TypeError`); Python's built-in `abs(...)` on an
+expression is not supported (use `m.abs`); `m.enum` takes string choices only. hermax
+switches to a binary encoding by itself for a wide integer domain, so a quotient of
+about 10^9 values is fine; operations that look at individual values, such as a `table`
+built by enumerating a domain, or a product of two wide factors, can still be expensive.
+Keep bounds tight, and write a long number as a digit-weighted sum of small IntVars whose
+weights are reduced modulo the divisor when only divisibility matters.
 
 ### The objective
 
@@ -149,15 +155,14 @@ return m, {"x": x}, profit                                 # result[profit] is t
 
 On every optimum `result.cost` and `result[profit]` agree up to that sign and constant.
 
-An absolute deviation of `S = sum(c_i * x_i)` from a target `T` takes two one-sided slack
-integers:
+An absolute deviation of `S = sum(c_i * x_i)` from a target `T` is `m.abs`:
 
 ```python
-p = m.int("p", 0, S_max - T); n = m.int("n", 0, T)
-m &= (p >= S - T)
-m &= (n >= T - S)
-m.obj += p + n
+m.obj += m.abs(S - T)
 ```
+
+Two one-sided slack integers (`p >= S - T`, `n >= T - S`, `m.obj += p + n`) say the same
+thing in more lines. See [assets/product-abs](../../assets/python/product-abs/README.md).
 
 **Sign check:** the objective is always minimised. A maximisation needs the minus sign
 (`m.obj += -total`); forgetting it returns the worst selection. Example: maximum-weight
