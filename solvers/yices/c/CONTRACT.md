@@ -1,8 +1,8 @@
 # yices_c: how this integration realises the submission contract
 
 Read [the submission contract](../../CONTRACT.md) first; this file only says how Yices 2 (C API)
-expresses it. The standalone solver skill is [yices](../skills/yices/SKILL.md), with the C API in
-[interfaces/c.md](../skills/yices/interfaces/c.md): it teaches `yices.h`. Runner: [run.py](run.py) compiles
+expresses it. The standalone solver skill is [yices](../skills/dcp-yices/SKILL.md), with the C API in
+[interfaces/c.md](../skills/dcp-yices/interfaces/c.md): it teaches `yices.h`. Runner: [run.py](run.py) compiles
 the submission with the C driver [driver.c](c/driver.c), whose helpers are declared in [dcp.h](c/dcp.h).
 A skill example is a standalone program; a submission is not (it has no `main` and does not read files).
 

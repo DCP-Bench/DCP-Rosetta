@@ -1,5 +1,5 @@
 ---
-name: yices
+name: dcp-yices
 description: Yices 2, an SMT solver for quantifier-free linear and nonlinear integer, real, Boolean and bit-vector formulas, used from its native C API (libyices, yices.h) or from Python (the yices package). Use when writing, debugging or explaining Yices models in C or Python, or when the user chose Yices or an SMT solver for a constraint, scheduling or feasibility problem.
 license: Apache-2.0
 compatibility: "C: a C compiler and Yices 2.7.0 built from source (GPL-3.0; with --enable-mcsat for nonlinear arithmetic, which needs libpoly and CUDD); libgmp only to read big integers. Python: Python 3.12 (tested) and the yices 1.1.6 package (MIT binding, ctypes) over the same libyices; the package does not contain the solver. No key, account or size limit."
