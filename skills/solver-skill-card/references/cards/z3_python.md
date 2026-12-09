@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 import z3
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-x = [z3.Bool(f"x{i}") for i in range(3)]
-opt = z3.Optimize()
-opt.add(z3.Sum([z3.If(x[i], weights[i], 0) for i in range(3)]) <= capacity)
-obj = opt.maximize(z3.Sum([z3.If(x[i], values[i], 0) for i in range(3)]))
+def knapsack(values, weights, capacity):
+    x = [z3.Bool(f"x{i}") for i in range(len(values))]
+    opt = z3.Optimize()
+    opt.add(z3.Sum([z3.If(xi, w, 0) for w, xi in zip(weights, x)]) <= capacity)
+    obj = opt.maximize(z3.Sum([z3.If(xi, v, 0) for v, xi in zip(values, x)]))
+    return opt, obj, x
+opt, obj, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 opt.check()
 m = opt.model()
 print(obj.value(), [z3.is_true(m.eval(v, model_completion=True)) for v in x])

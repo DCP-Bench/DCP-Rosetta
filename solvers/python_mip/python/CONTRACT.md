@@ -72,17 +72,10 @@ Inside the container: no network, a read-only filesystem except `/tmp` (512 MB t
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_mip.py](../../../tests/fixtures/model_mip.py).
 
 ```python
-# <problem>: a Python-MIP (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install mip numpy`):
-#   python <problem>.py <problem>.json
-
 import mip
 
 
@@ -93,8 +86,21 @@ def create_model(instance):
     x = [model.add_var(f"x_{i}", lb=0, ub=n - 1, var_type=mip.INTEGER) for i in range(n)]  # <the declared output>
     # ... the model: constraints with `model += ...`; an optimisation sets `model.objective = ...`
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a Python-MIP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install mip numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -116,9 +122,7 @@ if __name__ == "__main__":
         print("No solution:", status.name)
 ```
 
-## Standalone run
-
-Every model carries the header and the run block of the skeleton, with `<problem>` replaced by the problem id, so a reader can copy it from the catalogue and run it with Python-MIP and numpy. Nothing else goes in either: the header is the first lines of the file, the run block the last, and the model sits between them. The runner loads the file as module `candidate`, so the block never runs during evaluation.
+Every model carries this header and run block, with `<problem>` replaced by the problem id, so a reader can copy it from the catalogue and run it with Python-MIP and numpy. Nothing else goes in either: the header is the first lines of the file, the run block the last, and the model sits between them. The runner loads the file as module `candidate`, so the block never runs during evaluation.
 
 The run block silences CBC, sets the relative gap to zero as the runner does (the absolute gap's default is already 1e-10), solves once, and prints each output as `round(v.x)` through `numpy.vectorize` when the status is `OPTIMAL`, which CBC also returns for a satisfaction model whose search finished. `round(v.x)` fails on a plain integer, so give a fixed output as a variable.
 

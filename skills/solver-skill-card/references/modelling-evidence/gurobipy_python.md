@@ -24,3 +24,5 @@ Rerun combined model in image: see claims_gurobipy_python/t.py output.
 ## Fix pass
 Changes: tour order vars given explicit bounds `lb=0, ub=n-1` and node count n; `j != 0` clarified; disjunction notes bounded `s1`,`s2`; symmetry now `x[i] <= x[i+1] for i in range(n-1)` (ties allowed, bounded index; strict `+1` only if values must differ); implied-constraint example uses `cap_vars` (a quicksum of variables). No performance claims present.
 Verified: combined program fix_gurobipy_python/t.py (one-hot+alldiff+strict order, 4-node tour, indicator disjunction, binary*value, and_, max, quicksum objective) via `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/gurobipy_python:v1 /w/t.py` -> `2 13.0 [1.0, 2.0, 3.0] 1.0 5.0 3.0 0.0` (optimal; values correct).
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1] (with the evaluator's licence binding)`.

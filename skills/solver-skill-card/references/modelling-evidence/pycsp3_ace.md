@@ -35,3 +35,5 @@ Counts: 7 confirmed, 1 rewritten (abs dropped), 0 dropped otherwise.
 ## Fix pass
 Verified all idioms combined in one model (fix_pycsp3_ace/m.py: Circuit+succ!=i, cp_array lookup, Increasing, Cardinality with range occurrences, Table, LexIncreasing with equal rows allowed, Regular(scope=,automaton=Automaton(..)), NoOverlap+Cumulative, Sum implied) via `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z -w /w localhost/dcp-eval/pycsp3_ace:v1 m.py` -> `OPTIMUM 19`, succ [2,4,1,0,3] (tour cost checked by hand = 19).
 Changes: Symmetry `Increasing(xs, strict=True)` -> non-strict `Increasing(xs)` (ties are allowed for interchangeable items; strict only if distinct); added complete forms for Regular (Automaton) and Cardinality (occurrences ranges), both run; lookup index domain note; Table supports as list of tuples; implied "for each row of a partition". No performance claims present.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

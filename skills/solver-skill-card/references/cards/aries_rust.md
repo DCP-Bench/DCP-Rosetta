@@ -3,13 +3,16 @@
 ## Minimal working example (knapsack)
 ```rust
 use aries_solver::prelude::*;
-fn main() {
-    let (values, weights, capacity) = ([6, 10, 12], [1, 2, 3], 5);
+fn knapsack(values: &[i32], weights: &[i32], capacity: i32) -> (Model, Vec<Var>, Var) {
     let mut model = Model::new();
-    let x: Vec<Var> = (0..values.len()).map(|_| model.new_variable(0, 1)).collect();
+    let x: Vec<Var> = values.iter().map(|_| model.new_variable(0, 1)).collect();
     let profit = model.new_variable(0, values.iter().sum());
-    model.enforce(leq(x.iter().zip(weights).map(|(&v, w)| v * w).sum::<LinSum>(), capacity));
-    model.enforce(eq(profit, x.iter().zip(values).map(|(&v, c)| v * c).sum::<LinSum>()));
+    model.enforce(leq(x.iter().zip(weights).map(|(&v, &w)| v * w).sum::<LinSum>(), capacity));
+    model.enforce(eq(profit, x.iter().zip(values).map(|(&v, &c)| v * c).sum::<LinSum>()));
+    (model, x, profit)
+}
+fn main() {
+    let (model, x, profit) = knapsack(&[6, 10, 12], &[1, 2, 3], 5);
     let mut solver = Solver::new(model);
     if let Ok(Some((best, sol))) = solver.maximize(profit, SearchLimit::None) {
         println!("{} {:?}", best, x.iter().map(|&v| sol.eval(v).unwrap()).collect::<Vec<_>>());

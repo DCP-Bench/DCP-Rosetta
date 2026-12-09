@@ -3,13 +3,15 @@
 ## Minimal working example (knapsack)
 ```python
 from exact import Exact
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-solver = Exact()
-x = [f"x{i}" for i in range(len(values))]
-for v in x:
-    solver.addVariable(v, 0, 1)
-solver.addConstraint(list(zip(weights, x)), False, 0, True, capacity)
-solver.setObjective(list(zip(values, x)), minimize=False)
+def knapsack(values, weights, capacity):
+    solver = Exact()
+    x = [f"x{i}" for i in range(len(values))]
+    for v in x:
+        solver.addVariable(v, 0, 1)
+    solver.addConstraint(list(zip(weights, x)), False, 0, True, capacity)
+    solver.setObjective(list(zip(values, x)), minimize=False)
+    return solver, x
+solver, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 solver.runFull()
 print(solver.getBestSoFar(), solver.getLastSolutionFor(x))
 ```

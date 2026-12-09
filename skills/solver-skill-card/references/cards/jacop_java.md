@@ -8,14 +8,18 @@ import org.jacop.core.Store;
 import org.jacop.search.*;
 import java.util.Arrays;
 public class Knapsack {
-  public static void main(String[] args) {
-    Store store = new Store();
-    int[] values = {6, 10, 12}, weights = {1, 2, 3}; int capacity = 5;
-    IntVar[] x = new IntVar[3];
-    for (int i = 0; i < 3; i++) x[i] = new IntVar(store, "x" + i, 0, 1);
-    IntVar total = new IntVar(store, "total", 0, 28), cost = new IntVar(store, "cost", -28, 0);
+  static IntVar knapsack(Store store, IntVar[] x, int[] values, int[] weights, int capacity) {
+    IntVar total = new IntVar(store, "total", 0, Arrays.stream(values).sum());
     store.impose(new LinearInt(x, weights, "<=", capacity));
     store.impose(new LinearInt(x, values, "==", total));
+    return total;
+  }
+  public static void main(String[] args) {
+    Store store = new Store();
+    IntVar[] x = new IntVar[3];
+    for (int i = 0; i < 3; i++) x[i] = new IntVar(store, "x" + i, 0, 1);
+    IntVar total = knapsack(store, x, new int[]{6, 10, 12}, new int[]{1, 2, 3}, 5);
+    IntVar cost = new IntVar(store, "cost", -total.max(), 0);
     store.impose(new LinearInt(new IntVar[]{total, cost}, new int[]{1, 1}, "==", 0));
     DepthFirstSearch<IntVar> search = new DepthFirstSearch<>();
     search.setPrintInfo(false);

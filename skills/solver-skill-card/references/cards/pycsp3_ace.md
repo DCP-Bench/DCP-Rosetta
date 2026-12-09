@@ -3,10 +3,12 @@
 ## Minimal working example (knapsack)
 ```python
 from pycsp3 import *
-vals, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-x = VarArray(size=3, dom={0, 1})
-satisfy(Sum(weights[i] * x[i] for i in range(3)) <= capacity)
-maximize(Sum(vals[i] * x[i] for i in range(3)))
+def knapsack(vals, weights, capacity):
+    x = VarArray(size=len(vals), dom={0, 1})
+    satisfy(Sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    maximize(Sum(v * xi for v, xi in zip(vals, x)))
+    return x
+x = knapsack([6, 10, 12], [1, 2, 3], 5)
 if solve() is OPTIMUM:
     print(bound(), values(x))
 ```

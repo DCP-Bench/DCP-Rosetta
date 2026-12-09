@@ -177,18 +177,11 @@ dcp-eval/pycsp3_ace:v1 -c 'cd /tmp && python ...'`.
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A satisfaction model posts no objective and tests `solve() is SAT`.
+The frame of an optimisation submission; the model goes where the comment says. A satisfaction model posts no objective and tests `solve() is SAT`.
 A complete submission is the pilot fixture
 [tests/fixtures/model_pycsp3.py](../../../tests/fixtures/model_pycsp3.py).
 
 ```python
-# <problem>: a PyCSP3 model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install pycsp3`, which also needs Java for its ACE solver):
-#   python <problem>.py <problem>.json
-
 from pycsp3 import *
 
 
@@ -199,8 +192,21 @@ def create_model(instance):
     # ... the model: constraints with `satisfy(...)`, and for an optimisation
     # one `minimize(...)` or `maximize(...)`
     return {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a PyCSP3 model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install pycsp3`, which also needs Java for its ACE solver):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -216,9 +222,7 @@ if __name__ == "__main__":
         print("No solution:", status())
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id: the header as the first lines, the run block as the last, the model between
 them. The runner runs the file as module `candidate`, so the block never runs during
 evaluation. PyCSP3 solves the model it holds, so the block calls `create_model`, `solve()`

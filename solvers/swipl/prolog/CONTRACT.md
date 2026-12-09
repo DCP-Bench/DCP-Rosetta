@@ -128,10 +128,25 @@ entrypoint: `docker run --rm --network none --entrypoint sh dcp-eval/swipl_clpfd
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A satisfaction model defines `model/3` (or gives `none` as the
+The frame of an optimisation submission; the model goes where the comment says. A satisfaction model defines `model/3` (or gives `none` as the
 objective). A complete submission is the pilot fixture
 [tests/fixtures/model_swipl.pl](../../../tests/fixtures/model_swipl.pl).
+
+```prolog
+:- use_module(library(clpfd)).
+
+model(Instance, Vars, [x-X], min(Total)) :-
+    N = Instance.n,
+    length(X, N),
+    Max is N - 1,
+    X ins 0..Max,                 % <the declared output>
+    % ... the model: constraints, Total, and Vars, every variable to label
+    true.
+```
+
+## Standalone run
+
+The header (the first lines of the file) and the run block (the last):
 
 ```prolog
 % <problem>: a SWI-Prolog model from DCP Rosetta.
@@ -144,16 +159,9 @@ objective). A complete submission is the pilot fixture
 %   swipl -g "solve_file('<problem>.json')" -t halt model.pl
 %
 % Data fields: n (<what the field holds>).
-:- use_module(library(clpfd)).
+```
 
-model(Instance, Vars, [x-X], min(Total)) :-
-    N = Instance.n,
-    length(X, N),
-    Max is N - 1,
-    X ins 0..Max,                 % <the declared output>
-    % ... the model: constraints, Total, and Vars, every variable to label
-    true.
-
+```prolog
 :- use_module(library(http/json)).
 
 % Reads the data file, builds the model for its first instance (or the N-th), solves it and prints each output.
@@ -179,12 +187,9 @@ solve_model(Instance) :-
     forall(member(Name-Value, Outputs), format("~w = ~w~n", [Name, Value])).
 ```
 
-## Standalone run
-
-A model is also a file a person downloads and runs on its own, so it opens with the
-skeleton's header comment (the problem statement, the data fields the model reads, since
+A model is also a file a person downloads and runs on its own, so it opens with the header comment above (the problem statement, the data fields the model reads, since
 the instance is a dict and not declared parameters, and the command that runs it) and ends
-with the skeleton's run block, the same in every model. SWI-Prolog reads JSON itself, so
+with the run block above, the same in every model. SWI-Prolog reads JSON itself, so
 there is no converter: `solve_file/1,2` reads the problem's `<problem>.json` as the runner
 does (the dataset file is a list of instances; the model is built for the first, or the
 N-th with `solve_file/2`), and `solve_model/1` solves it and prints the outputs. It runs

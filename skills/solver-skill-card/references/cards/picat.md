@@ -3,12 +3,13 @@
 ## Minimal working example (knapsack)
 ```picat
 import cp.
-main =>
-    Values = [6, 10, 12], Weights = [1, 2, 3], Capacity = 5,
+knapsack(Values, Weights, Capacity, X, Total) =>
     N = len(Values),
     X = new_list(N), X :: 0..1,
     sum([Weights[I] * X[I] : I in 1..N]) #=< Capacity,
-    Total #= sum([Values[I] * X[I] : I in 1..N]),
+    Total #= sum([Values[I] * X[I] : I in 1..N]).
+main =>
+    knapsack([6, 10, 12], [1, 2, 3], 5, X, Total),
     solve([$max(Total)], X),
     println([Total, X]).
 ```

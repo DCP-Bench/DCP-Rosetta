@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 from ortools.sat.python import cp_model
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = cp_model.CpModel()
-x = [model.new_bool_var(f"x{i}") for i in range(3)]
-model.add(sum(weights[i] * x[i] for i in range(3)) <= capacity)
-model.maximize(sum(values[i] * x[i] for i in range(3)))
+def knapsack(values, weights, capacity):
+    model = cp_model.CpModel()
+    x = [model.new_bool_var(f"x{i}") for i in range(len(values))]
+    model.add(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.maximize(sum(v * xi for v, xi in zip(values, x)))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 solver = cp_model.CpSolver()
 status = solver.solve(model)
 print(solver.objective_value, [solver.value(v) for v in x])

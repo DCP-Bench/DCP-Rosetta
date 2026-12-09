@@ -28,3 +28,5 @@ Effect claims are generic SMT description (theory solvers, atoms count), not mea
 Changes: Linearisation now names c5.Solver()/QF_ALIA for array models (QF_LIA rejects arrays); Lookups bounds index i; Symmetry uses <= (< only if distinct); dropped "much slower" claim and the Bool-vs-Int count preference (no evidence); 0/1 vars stated bounded.
 Verified: fix_cvc5_python/t.py combines Distinct, Sum, <=, Array lookup with bounded i, Sum(If) product, Or set, 0/1 count in one model, run via `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/cvc5_python:v1 /w/t.py`.
 Output: `QF_ALIA sat 2 3 7` / `QF_AUFLIA sat 2 3 7` / `None sat 2 3 7` (i=2, a=3, b=7, correct).
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `[9, 5, 6, 7, 1, 0, 8, 2]`.

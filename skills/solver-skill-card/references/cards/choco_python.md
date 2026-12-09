@@ -3,12 +3,14 @@
 ## Minimal working example (knapsack)
 ```python
 from pychoco.model import Model
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = Model()
-x = [model.boolvar(name=f"x{i}") for i in range(3)]
-model.scalar(x, weights, "<=", capacity).post()
-total = model.intvar(0, sum(values), "total")
-model.scalar(x, values, "=", total).post()
+def knapsack(values, weights, capacity):
+    model = Model()
+    x = [model.boolvar(name=f"x{i}") for i in range(len(values))]
+    model.scalar(x, weights, "<=", capacity).post()
+    total = model.intvar(0, sum(values), "total")
+    model.scalar(x, values, "=", total).post()
+    return model, total, x
+model, total, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 sol = model.get_solver().find_optimal_solution(total, maximize=True)
 print(sol.get_int_val(total), [sol.get_int_val(v) for v in x])
 ```

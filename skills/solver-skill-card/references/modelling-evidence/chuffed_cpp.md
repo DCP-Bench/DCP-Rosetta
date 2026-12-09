@@ -40,3 +40,5 @@ Verified in one scratch program (scratch_chuffed_cpp/a.cpp, compiled in dcp-eval
 - No performance claims present; none added.
 - Combined run: fix_chuffed_cpp/c.cpp (a.cpp + IRT_LE on ys) via fix_chuffed_cpp/run.sh c, output below.
 10 v=1 xs=123
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 011`.

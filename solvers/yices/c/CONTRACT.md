@@ -139,18 +139,10 @@ by digest), Debian packages from the snapshot archive at a fixed time:
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_yices_c.c](../../../tests/fixtures/model_yices_c.c).
 
 ```c
-/* <problem>: a Yices (C) model from DCP Rosetta.
- * Download the `<problem>.json` instances from the model's page:
- *   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
- * Then build it (after installing Yices 2 from https://github.com/SRI-CSL/yices2, and cJSON:
- * `apt install libcjson-dev`) and run it on the first instance:
- *   cc <problem>.c -o <problem> -lyices -lcjson && ./<problem> <problem>.json
- */
 #include <yices.h>
 #include <cjson/cJSON.h>
 
@@ -164,7 +156,23 @@ context_t *create_model(const cJSON *instance, cJSON *outputs) {
   cJSON_AddItemToObject(outputs, "x", cJSON_CreateIntArray(x, n));
   return ctx;
 }
+```
 
+## Standalone run
+
+The header (the first lines of the file) and the run block (the last):
+
+```c
+/* <problem>: a Yices (C) model from DCP Rosetta.
+ * Download the `<problem>.json` instances from the model's page:
+ *   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+ * Then build it (after installing Yices 2 from https://github.com/SRI-CSL/yices2, and cJSON:
+ * `apt install libcjson-dev`) and run it on the first instance:
+ *   cc <problem>.c -o <problem> -lyices -lcjson && ./<problem> <problem>.json
+ */
+```
+
+```c
 #ifndef DCP_ROSETTA
 #include <inttypes.h>
 #include <stdio.h>
@@ -195,9 +203,7 @@ int main(int argc, char **argv) {
 #endif
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the problem
+Every model carries this header and run block, with `<problem>` replaced by the problem
 id, so a reader can build and run it with Yices 2 and cJSON: the header as the first lines, the run
 block (under `#ifndef DCP_ROSETTA`) as the last, the model between them. The runner compiles with
 `-DDCP_ROSETTA`, so the block is never compiled during evaluation. The block prints each declared

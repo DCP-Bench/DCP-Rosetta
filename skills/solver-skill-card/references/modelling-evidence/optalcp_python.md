@@ -20,3 +20,5 @@ Run: claims.py in the image; API docstrings read from the installed package.
 5. Draft claim "a tight horizon shrinks the search": dropped (not checkable from the API or the statistics); the bullet states the construct and the verified default only.
 6. Lookups (`element` with a bounded index), objective (`max` of ends, `presence() * p`), symmetry and implied bullets: no internals claims; constructs run in final_eff.py. `element` adds an index-range side constraint when the expression is used in a constraint (docstring; run: with index 4 and the expression used, no solution), so the explicit bound is a tight domain, not a requirement.
 Counts: confirmed 4, rewritten 1, dropped 1.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [False, True, True] (with the evaluator's licence binding)`.

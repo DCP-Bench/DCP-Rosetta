@@ -24,3 +24,5 @@ All constructs run in localhost/dcp-eval/ortools_cp_sat_python:v1 via scratch_or
 ## Fix pass
 Changes: removed "not pairwise helper booleans" (unbacked comparison; the r19 evidence is a timeout, not a measured comparison); bounded the element index (`new_int_var(0, len(row)-1, n)`); product bullet now states `a` in 0..K-1 and the linking `q == sum(i * k * bs[i])`; symmetry notes ties allowed (`<=`).
 Verify: combined program fix_ortools_cp_sat_python/t.py (domain, circuit, at_most_one, bounded element, allowed_assignments, automaton, product, inverse, ordering symmetry, no_overlap+cumulative, implied total, decision strategy) run with `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/ortools_cp_sat_python:v1 /w/t.py` -> `OPTIMAL 2 4 14 [2, 0, 1] [1, 2, 0] [0, 2, 4]` (correct: q=14 => a=2, row[4]=5, g inverse of f, y sorted sum 6).
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22.0 [0, 1, 1]`.

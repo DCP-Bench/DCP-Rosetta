@@ -3,12 +3,14 @@
 ## Minimal working example (knapsack)
 ```python
 import mip
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = mip.Model(sense=mip.MAXIMIZE, solver_name="CBC")
+def knapsack(values, weights, capacity):
+    model = mip.Model(sense=mip.MAXIMIZE, solver_name="CBC")
+    x = [model.add_var(name=f"x{i}", var_type=mip.BINARY) for i in range(len(values))]
+    model.add_constr(mip.xsum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.objective = mip.xsum(v * xi for v, xi in zip(values, x))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 model.verbose = 0
-x = [model.add_var(name=f"x{i}", var_type=mip.BINARY) for i in range(3)]
-model.add_constr(mip.xsum(w * xi for w, xi in zip(weights, x)) <= capacity)
-model.objective = mip.xsum(v * xi for v, xi in zip(values, x))
 model.optimize()
 print(round(model.objective_value), [round(xi.x) for xi in x])
 ```

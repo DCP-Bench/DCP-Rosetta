@@ -6,19 +6,22 @@
 #include <iostream>
 #include <vector>
 #include "Highs.h"
-int main() {
-  std::vector<double> values = {6, 10, 12}, weights = {1, 2, 3};
-  double capacity = 5;
-  Highs h;
-  h.setOptionValue("output_flag", false);
-  for (int i = 0; i < 3; i++) {
+void knapsack(Highs& h, const std::vector<double>& values, std::vector<double> weights, double capacity) {
+  HighsInt n = values.size();
+  std::vector<HighsInt> idx;
+  for (HighsInt i = 0; i < n; i++) {
     h.addVar(0, 1);
     h.changeColIntegrality(i, HighsVarType::kInteger);
     h.changeColCost(i, values[i]);
+    idx.push_back(i);
   }
   h.changeObjectiveSense(ObjSense::kMaximize);
-  std::vector<HighsInt> idx = {0, 1, 2};
-  h.addRow(-kHighsInf, capacity, 3, idx.data(), weights.data());
+  h.addRow(-kHighsInf, capacity, n, idx.data(), weights.data());
+}
+int main() {
+  Highs h;
+  h.setOptionValue("output_flag", false);
+  knapsack(h, {6, 10, 12}, {1, 2, 3}, 5);
   h.run();
   const std::vector<double>& x = h.getSolution().col_value;
   std::cout << std::llround(h.getInfo().objective_function_value) << " " << std::llround(x[0]) << std::llround(x[1]) << std::llround(x[2]) << std::endl;

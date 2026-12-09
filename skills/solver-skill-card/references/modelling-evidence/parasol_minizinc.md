@@ -33,3 +33,5 @@ _objective = 22;
 
 22 [false, true, true]
 ```
+
+2026-12-09: the example names its objective `objective` and its output item prints one JSON object of the declared output only. Run in its dcp-eval image: Parasol `x = [false, true, true]; _objective = 22;`, Gecode `{"x": [false, true, true]}`; MiniZinc 2.9.7.

@@ -4,11 +4,13 @@
 ```python
 import gurobipy as gp
 from gurobipy import GRB
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = gp.Model()
-x = model.addVars(3, vtype=GRB.BINARY, name="x")
-model.addConstr(gp.quicksum(weights[i] * x[i] for i in range(3)) <= capacity)
-model.setObjective(gp.quicksum(values[i] * x[i] for i in range(3)), GRB.MAXIMIZE)
+def knapsack(values, weights, capacity):
+    model = gp.Model()
+    x = model.addVars(len(values), vtype=GRB.BINARY, name="x")
+    model.addConstr(gp.quicksum(w * x[i] for i, w in enumerate(weights)) <= capacity)
+    model.setObjective(gp.quicksum(v * x[i] for i, v in enumerate(values)), GRB.MAXIMIZE)
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 model.optimize()
 print(round(model.ObjVal), [round(x[i].X) for i in range(3)])
 ```

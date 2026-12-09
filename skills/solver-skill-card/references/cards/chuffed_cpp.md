@@ -10,15 +10,21 @@
 #include <iostream>
 #include <sstream>
 struct Knapsack : Problem { void print(std::ostream&) override {} };
+IntVar* knapsack(vec<int>& values, vec<int>& weights, int capacity, vec<IntVar*>& x) {
+  int ub = 0;
+  for (int i = 0; i < values.size(); i++) ub += values[i];
+  createVars(x, values.size(), 0, 1);
+  IntVar* total = newIntVar(0, ub);
+  int_linear(weights, x, IRT_LE, capacity);
+  int_linear(values, x, IRT_EQ, total);
+  return total;
+}
 int main() {
-  vec<IntVar*> x;
-  createVars(x, 3, 0, 1);
-  IntVar* total = newIntVar(0, 28);
   vec<int> values, weights;
   values.push(6); values.push(10); values.push(12);
   weights.push(1); weights.push(2); weights.push(3);
-  int_linear(weights, x, IRT_LE, 5);
-  int_linear(values, x, IRT_EQ, total);
+  vec<IntVar*> x;
+  IntVar* total = knapsack(values, weights, 5, x);
   optimize(total, OPT_MAX);
   branch(x, VAR_INORDER, VAL_MAX);
   int best = 0; int sol[3] = {0, 0, 0};

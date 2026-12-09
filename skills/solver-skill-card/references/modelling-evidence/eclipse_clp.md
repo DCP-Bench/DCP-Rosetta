@@ -30,3 +30,5 @@ Scratch: <r-dir>/r20/scratch_eclipse_clp/ (t1/t2/t3.ecl run via eclipse.exe in t
 ## Fix pass
 - Added `:- import alldifferent/1 from ic_global.` (review: ic + ic_global makes alldifferent/1 ambiguous and aborts); moved lib(ic_global) into one statement covering occurrences/ordered/lex_le; added `I :: 1..N` to the element lookup; dropped "(both lib(ic_global))" duplication. No performance claims were present. Minimise form left out (card covers branch_and_bound).
 - Verified combined program fix_eclipse_clp/a.ecl (lib ic, ic_global, ic_mdd, branch_and_bound + import; circuit+element, alldifferent, ordered, occurrences, table, sum, lex_le, element with bounded index, reified product, search first_fail + indomain_split inside minimize) via `podman run --entrypoint sh ... eclipse.exe -f a.ecl -e true`. Output: `[](2, 3, 4, 1) - 11 - 1 - 2 - [1, 2, 3] - [0, 1, 1] - 3 - 0` (optimal tour cost 11 correct).
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1] (eclipse.exe -f file -e main)`.

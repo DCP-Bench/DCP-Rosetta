@@ -33,3 +33,5 @@ Effect claims are standard MIP/LP knowledge (HiGHS is LP-based branch and cut, h
 - Changed: tour idiom now complete (order var bounds [1,n-1] for non-start nodes, M=n-1, rows only for i,j != start); symmetry row now `<= 0` (strict `<= -1` only when values must differ); strict `a < b` marked integers.
 - Verified: fix_highs_cpp/t.cpp in localhost/dcp-eval/highs_cpp:v1 (g++ -I/opt/highs/include/highs t.cpp /opt/highs/lib/libhighs.a). Output: "tour 24 brute 24" (5-node MTZ vs brute force); "z=1 x=33 s1=4 s2=0 obj=3" (AND, x0<=x1 with tie forced 3,3, disjunction big-M M=7, all correct).
 - No performance claims present; none added.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 011 (g++ with /opt/highs/lib/libhighs.a -lpthread)`.

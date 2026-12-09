@@ -4,9 +4,7 @@
 ```c
 #include <stdio.h>
 #include <yices.h>
-int main(void) {
-  yices_init();
-  term_t v[8];
+context_t *send_more_money(term_t v[8]) {
   for (int i = 0; i < 8; i++) v[i] = yices_new_uninterpreted_term(yices_int_type());
   context_t *ctx = yices_new_context(NULL);
   for (int i = 0; i < 8; i++) {
@@ -19,6 +17,12 @@ int main(void) {
   int32_t send[] = {1000, 100, 10, 1, 1000, 100, 10, 1}, money[] = {10000, 1000, 100, 10, 1};
   term_t lhs[] = {v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[1]}, rhs[] = {v[4], v[5], v[2], v[1], v[7]};
   yices_assert_formula(ctx, yices_arith_eq_atom(yices_poly_int32(8, send, lhs), yices_poly_int32(5, money, rhs)));
+  return ctx;
+}
+int main(void) {
+  yices_init();
+  term_t v[8];
+  context_t *ctx = send_more_money(v);
   if (yices_check_context(ctx, NULL) == YICES_STATUS_SAT) {
     model_t *mdl = yices_get_model(ctx, 1);
     int32_t x[8];

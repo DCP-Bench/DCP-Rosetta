@@ -2,15 +2,18 @@
 
 ## Minimal working example (knapsack)
 ```rust
-use huub::model::{Model, expressions::IntLinearExp};
+use huub::model::{Model, View, expressions::IntLinearExp};
 use huub::solver::{Solver, Valuation};
-fn main() {
-    let (values, weights, capacity) = (vec![6, 10, 12], vec![1, 2, 3], 5);
+fn knapsack(values: &[i64], weights: &[i64], capacity: i64) -> (Model, Vec<View<i64>>, View<i64>) {
     let mut m = Model::default();
     let x = m.new_int_decisions(values.len(), 0..=1);
     let profit = m.new_int_decision(0..=values.iter().sum());
-    m.linear(x.iter().zip(&weights).map(|(v, w)| IntLinearExp::from(*v * *w)).sum::<IntLinearExp>()).le(capacity).post().unwrap();
-    m.linear(x.iter().zip(&values).map(|(v, c)| IntLinearExp::from(*v * *c)).sum::<IntLinearExp>()).eq(profit).post().unwrap();
+    m.linear(x.iter().zip(weights).map(|(v, w)| IntLinearExp::from(*v * *w)).sum::<IntLinearExp>()).le(capacity).post().unwrap();
+    m.linear(x.iter().zip(values).map(|(v, c)| IntLinearExp::from(*v * *c)).sum::<IntLinearExp>()).eq(profit).post().unwrap();
+    (m, x, profit)
+}
+fn main() {
+    let (mut m, x, profit) = knapsack(&[6, 10, 12], &[1, 2, 3], 5);
     let (mut solver, map): (Solver, _) = m.lower().to_solver().unwrap();
     let xs: Vec<_> = x.iter().map(|v| map.get(&mut solver, *v)).collect();
     let p = map.get(&mut solver, profit);

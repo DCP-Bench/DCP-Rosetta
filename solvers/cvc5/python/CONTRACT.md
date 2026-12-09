@@ -116,16 +116,9 @@ submission and `request.json` under `/input`. The image's entrypoint is the runn
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says.
+The frame of a submission; the model goes where the comment says.
 
 ```python
-# <problem>: a cvc5 (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install cvc5 numpy`):
-#   python <problem>.py <problem>.json
-
 import cvc5.pythonic as c5
 
 
@@ -136,8 +129,21 @@ def create_model(instance):
     solver = c5.Solver()
     # ... the model: constraints with `solver.add(...)`
     return solver, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a cvc5 (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install cvc5 numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -157,9 +163,7 @@ if __name__ == "__main__":
         print("No solution:", status)
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id, so a reader can run it with cvc5 and numpy: the header as the first lines, the
 run block as the last, the model between them. The runner loads the file as module
 `candidate`, so the block never runs during evaluation.

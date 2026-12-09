@@ -12,3 +12,5 @@ Card written 2026-12-09 from the dcp-yices skill (interfaces/python.md) and veri
 - Bounds, all-different, Booleans for choices, symmetry, implied totals: describe constructs only, no claim about engine internals.
 - "Constant coefficients stay in the default linear context; a product of two variables needs QF_NIA": confirmed by run and by the skill's recorded error (`the context does not support non-linear arithmetic` in a default context).
 - No speed claims were made.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `[9, 5, 6, 7, 1, 0, 8, 2]`.

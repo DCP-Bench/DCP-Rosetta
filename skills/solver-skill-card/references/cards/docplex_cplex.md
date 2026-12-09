@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 from docplex.mp.model import Model
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = Model()
-x = model.binary_var_list(3, name="x")
-model.add_constraint(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
-model.maximize(model.sum(v * xi for v, xi in zip(values, x)))
+def knapsack(values, weights, capacity):
+    model = Model()
+    x = model.binary_var_list(len(values), name="x")
+    model.add_constraint(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.maximize(model.sum(v * xi for v, xi in zip(values, x)))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 sol = model.solve()
 print(round(sol.objective_value), [round(sol[xi]) for xi in x])
 ```

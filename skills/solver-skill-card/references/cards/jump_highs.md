@@ -3,12 +3,16 @@
 ## Minimal working example (knapsack)
 ```julia
 using JuMP, HiGHS
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = Model(HiGHS.Optimizer)
+function knapsack(values, weights, capacity)
+    n = length(values)
+    model = Model(HiGHS.Optimizer)
+    @variable(model, x[1:n], Bin)
+    @constraint(model, sum(weights[i] * x[i] for i in 1:n) <= capacity)
+    @objective(model, Max, sum(values[i] * x[i] for i in 1:n))
+    return model, x
+end
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 set_silent(model)
-@variable(model, x[1:3], Bin)
-@constraint(model, sum(weights[i] * x[i] for i in 1:3) <= capacity)
-@objective(model, Max, sum(values[i] * x[i] for i in 1:3))
 optimize!(model)
 println(round(Int, objective_value(model)), " ", round.(Int, value.(x)))
 ```

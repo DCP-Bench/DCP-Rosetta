@@ -3,15 +3,16 @@
 ## Minimal working example (knapsack)
 ```python
 import hexaly.optimizer as hx
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
+def knapsack(model, values, weights, capacity):
+    x = [model.bool() for _ in values]
+    model.constraint(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    total = model.sum(v * xi for v, xi in zip(values, x))
+    model.maximize(total)
+    return total, x
 with hx.HexalyOptimizer() as optimizer:
     optimizer.param.verbosity = 0
-    model = optimizer.model
-    x = [model.bool() for i in range(3)]
-    model.constraint(model.sum(weights[i] * x[i] for i in range(3)) <= capacity)
-    total = model.sum(values[i] * x[i] for i in range(3))
-    model.maximize(total)
-    model.close()
+    total, x = knapsack(optimizer.model, [6, 10, 12], [1, 2, 3], 5)
+    optimizer.model.close()
     optimizer.solve()
     print(total.value, [v.value for v in x])
 ```

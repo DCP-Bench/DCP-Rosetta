@@ -114,18 +114,11 @@ dcp-eval/z3_python:v1 -c '...'`.
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A satisfaction model returns a `z3.Solver()` instead and sets no
+The frame of an optimisation submission; the model goes where the comment says. A satisfaction model returns a `z3.Solver()` instead and sets no
 objective. A complete submission is the pilot fixture
 [tests/fixtures/model_z3.py](../../../tests/fixtures/model_z3.py), in the older `build` form.
 
 ```python
-# <problem>: a Z3 (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install z3-solver numpy`):
-#   python <problem>.py <problem>.json
-
 import z3
 
 
@@ -137,8 +130,21 @@ def create_model(instance):
     # ... the model: constraints with `solver.add(...)`, and one
     # `solver.minimize(...)` or `solver.maximize(...)`
     return solver, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a Z3 (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install z3-solver numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -158,9 +164,7 @@ if __name__ == "__main__":
         print("No solution:", status)
 ```
 
-## Standalone run
-
-Every model carries the header and the run block of the skeleton, with `<problem>`
+Every model carries this header and run block, with `<problem>`
 replaced by the problem id, so a reader can copy it from the catalogue and run it with Z3
 and numpy. Nothing else goes in either: the header is the first lines of the file, the run
 block the last, and the model sits between them. The runner loads the file as module

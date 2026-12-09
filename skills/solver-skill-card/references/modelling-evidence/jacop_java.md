@@ -31,3 +31,5 @@ Counts: confirmed 3, rewritten 1, dropped 0 (the "one propagator" effect claim r
 - Implied: vague "Alldistinct over Alldifferent when pruning matters" (unevidenced performance claim) -> "`Alldistinct(vars)` for all-different (domain-consistent)"; pigeonhole 3 vars in 1..2 -> consistency false.
 - Combined program F.java (Circuit+Element per row+SumInt total+LinearInt exactly-one+XlteqY+Alldistinct+SimpleSelect SmallestDomain/IndomainMin, labeling minimising tot): `true tot=11 [s0 = 2, s1 = 3, s2 = 4, s3 = 1]` (brute-force optimum 11). Domains bullet wording "also for the objective" (shortened only).
 Command: podman run --rm --network=none --entrypoint sh -v fix_jacop_java:/w:Z localhost/dcp-eval/jacop_java:v1 -c 'cd /w && javac -cp /opt/jacop/jacop.jar F.java; java -cp /opt/jacop/jacop.jar:. F'
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

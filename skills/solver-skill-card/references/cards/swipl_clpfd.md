@@ -3,11 +3,12 @@
 ## Minimal working example (knapsack)
 ```prolog
 :- use_module(library(clpfd)).
-main :-
-    Values = [6, 10, 12], Weights = [1, 2, 3], Capacity = 5,
-    length(Xs, 3), Xs ins 0..1,
+knapsack(Values, Weights, Capacity, Xs, Total) :-
+    length(Values, N), length(Xs, N), Xs ins 0..1,
     scalar_product(Weights, Xs, #=<, Capacity),
-    scalar_product(Values, Xs, #=, Total),
+    scalar_product(Values, Xs, #=, Total).
+main :-
+    knapsack([6, 10, 12], [1, 2, 3], 5, Xs, Total),
     labeling([max(Total)], Xs),
     format("~w ~w~n", [Total, Xs]).
 :- initialization((main, halt)).

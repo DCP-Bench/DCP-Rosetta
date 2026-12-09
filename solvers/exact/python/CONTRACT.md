@@ -111,17 +111,10 @@ dcp-eval/exact:v1 -c '...'`.
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_exact.py](../../../tests/fixtures/model_exact.py).
 
 ```python
-# <problem>: an Exact (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install exact numpy`):
-#   python <problem>.py <problem>.json
-
 from exact import Exact
 
 
@@ -137,8 +130,21 @@ def create_model(instance):
     # ... the model: constraints with `solver.addConstraint(...)`, and for an optimisation
     # `solver.setObjective(terms, minimize=True)` (or `minimize=False`)
     return solver, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: an Exact (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install exact numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -158,9 +164,7 @@ if __name__ == "__main__":
         print("No solution")
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id, so a reader can run it with Exact and numpy: the header as the first lines, the
 run block as the last, the model between them. The runner loads the file as module
 `candidate`, so the block never runs during evaluation.

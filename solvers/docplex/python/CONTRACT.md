@@ -106,18 +106,10 @@ No environment variables of note; the container runs without network. For an ad 
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A complete submission is the pilot fixture
+The frame of an optimisation submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_docplex.py](../../../tests/fixtures/model_docplex.py).
 
 ```python
-# <problem>: a CPLEX (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install docplex cplex`; the CPLEX that comes
-# with pip allows models up to 1000 variables and 1000 constraints):
-#   python <problem>.py <problem>.json
-
 from docplex.mp.model import Model
 
 
@@ -129,8 +121,22 @@ def create_model(instance):
     # ... the model: constraints with `model.add_constraint(...)`, and for an optimisation
     # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a CPLEX (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install docplex cplex`; the CPLEX that comes
+# with pip allows models up to 1000 variables and 1000 constraints):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -156,9 +162,7 @@ if __name__ == "__main__":
         print("No solution:", model.solve_details.status)
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id, so a reader can run it with `docplex` and `cplex`: the header as the first
 lines, the run block as the last, the model between them. The runner loads the file as
 module `candidate`, so the block never runs during evaluation.

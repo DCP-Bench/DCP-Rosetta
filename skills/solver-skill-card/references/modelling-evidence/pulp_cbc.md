@@ -34,3 +34,5 @@ Omitted per brief: runner-specific advice (bounded objective variable, 1-based i
 Changes: Structure tour made complete (o[0]==0, order bounds [0,n-1], order constraint only for arcs with j != 0, M = n-1 explicit; the old text without the j != 0 exclusion would be infeasible on the return arc). Lookups: product needs 0 <= u <= U stated; max/abs marked "when minimising" (one-sided forms). Disjunctions: b declared binary. Symmetry: ties allowed with <=, strict only for distinct values (strict -1 with equal values is infeasible). No performance claims present.
 Verification: scratch fix_pulp_cbc/t2.py, `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/pulp_cbc:v1 /w/t2.py`
 Output: tour Optimal 21.0 21 (brute force); ties Optimal [4.0, 4.0, 4.0] 4.0 4.0 (tie-allowing symmetry, max, product).
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

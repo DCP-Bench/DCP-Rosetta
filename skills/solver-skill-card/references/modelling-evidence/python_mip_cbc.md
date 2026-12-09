@@ -28,3 +28,5 @@ Symmetry/implied bullets verified as part of 1 (ordering) ; implied-total is pla
 Changes: bound/var_type shown in add_var idiom; symmetry made non-strict (ties allowed; dropped vague "fix the first"); AND stated for binaries, abs "when minimising d"; big-M given as explicit per-disjunct formulas; implied-total example made complete (sum(demand)); tour "i != j, both not 0" clarified. No performance claims were present.
 Verify: fix_python_mip_cbc/t.py in podman image python_mip_cbc:v1 (entrypoint python3, from mip import Model, xsum, minimize, BINARY, INTEGER):
 alldiff [1.0, 2.0, 3.0, 4.0]; ties [0.0, 2.0, 2.0] (x[i]<=x[i+1] allows ties); tour 10.0 10 (matches brute force); and 1.0; max 7.0; abs 7.0; disj 2.0 5.0 (M1/M2 formulas, correct); implied 8.0.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

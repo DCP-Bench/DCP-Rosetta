@@ -3,14 +3,16 @@
 ## Minimal working example (SEND+MORE=MONEY)
 ```python
 import cvc5.pythonic as c5
-S, E, N, D, M, O, R, Y = c5.Ints("S E N D M O R Y")
-letters = [S, E, N, D, M, O, R, Y]
-solver = c5.Solver()
-for v in letters:
-    solver.add(v >= 0, v <= 9)
-solver.add(c5.Distinct(*letters), S != 0, M != 0)
-solver.add(1000 * S + 100 * E + 10 * N + D + 1000 * M + 100 * O + 10 * R + E
-           == 10000 * M + 1000 * O + 100 * N + 10 * E + Y)
+def send_more_money():
+    S, E, N, D, M, O, R, Y = letters = c5.Ints("S E N D M O R Y")
+    solver = c5.Solver()
+    for v in letters:
+        solver.add(v >= 0, v <= 9)
+    solver.add(c5.Distinct(*letters), S != 0, M != 0)
+    solver.add(1000 * S + 100 * E + 10 * N + D + 1000 * M + 100 * O + 10 * R + E
+               == 10000 * M + 1000 * O + 100 * N + 10 * E + Y)
+    return solver, letters
+solver, letters = send_more_money()
 if solver.check() == c5.sat:
     m = solver.model()
     print([m.eval(v).as_long() for v in letters])

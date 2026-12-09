@@ -119,18 +119,11 @@ network in the container. For an ad hoc run, `--entrypoint sh` bypasses
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A satisfaction model returns `formula, outputs` with a `CNF`, and
+The frame of an optimisation submission; the model goes where the comment says. A satisfaction model returns `formula, outputs` with a `CNF`, and
 its run block is the one under [Standalone run](#standalone-run). A complete submission is
 the pilot fixture [tests/fixtures/model_pysat.py](../../../tests/fixtures/model_pysat.py).
 
 ```python
-# <problem>: a PySAT (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install "python-sat[pblib]" numpy`):
-#   python <problem>.py <problem>.json
-
 from pysat.formula import IDPool, WCNF
 from pysat.integer import Integer
 
@@ -144,8 +137,21 @@ def create_model(instance):
     # ... the model: hard clauses with `formula.extend(...)`, soft clauses with
     # `formula.append(clause, weight=w)`, and `objective`, the problem's own objective
     return formula, {"x": x}, objective
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a PySAT (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install "python-sat[pblib]" numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -168,9 +174,7 @@ if __name__ == "__main__":
         print("No solution")
 ```
 
-## Standalone run
-
-Every model carries a header and a run block like the skeleton's, with `<problem>` replaced
+Every model carries a header and a run block like these, with `<problem>` replaced
 by the problem id, so a reader can copy it from the catalogue and run it with PySAT and
 numpy. Nothing else goes in either: the header is the first lines of the file, the run block
 the last, and the model sits between them. The runner loads the file as module `candidate`,
@@ -214,6 +218,6 @@ has all its data fixed by the statement. Its header is:
 #   python abbots_puzzle.py
 ```
 
-and its run block is the skeleton's without the file handling: it imports only `numpy` (and
+and its run block is the one above without the file handling: it imports only `numpy` (and
 `Solver` or `RC2Stratified`), calls `create_model({})`, then solves and prints as above
 (for a satisfaction problem, with the `Solver` lines of the solving bullet above).
