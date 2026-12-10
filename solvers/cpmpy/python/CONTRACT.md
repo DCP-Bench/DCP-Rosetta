@@ -65,9 +65,9 @@ declared outputs of that solution, read as for a solution record.
   `any(leaf != value)` over every declared output leaf is added and the model is solved
   again from scratch. The search is exhausted when that solve is `UNSATISFIABLE`.
 - Time: each solve gets the seconds left of `execution_timeout`, measured from the start
-  of the run (including `build`), less a margin of up to 2 s that leaves time to report the
-  best solution; a `SIGALRM` at exactly `execution_timeout` covers
-  import and `build` too, and turns into `timeout`.
+  of the run (including `build`); a `SIGALRM` at `execution_timeout` covers import and `build`
+  and turns into `timeout`; once a solve starts, the alarm moves 5 s later so the best solution
+  found at the limit is still reported.
 
 ## Compilation
 

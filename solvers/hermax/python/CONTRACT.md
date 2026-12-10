@@ -87,7 +87,7 @@ return `objective` too; it is then reported but not checked.
   `objective` and the declared outputs as `values`, then `timeout`. It is checked as an
   improving solution, not accepted as an answer. hermax reports no improving solutions during
   the search, so there are no other incumbents.
-- Time: one deadline from the runner's start; each solve gets the time left less a margin of up to 2 s that leaves time to report the best model, and an
+- Time: one deadline from the runner's start; each solve gets the time left (the best model is reported after it, in the evaluator's slack), and an
   expired deadline before a solve is `timeout`. There is no SIGALRM, so `create_model`
   itself is unbounded until the evaluator stops the container (`execution_timeout`).
 

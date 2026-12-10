@@ -203,7 +203,7 @@ def main():
             return finish("timeout", "the budget ran out before the search finished",
                           solve_seconds=time.monotonic() - started)
         # Stop a little before the deadline, so that the best solution can be reported.
-        result = model.solve(time_limit=max(0.1, left - min(2.0, max(0.3, 0.03 * request["execution_timeout"]))))
+        result = model.solve(time_limit=max(0.1, left))
         spent = time.monotonic() - started
         status = result.status
         if status == "error":

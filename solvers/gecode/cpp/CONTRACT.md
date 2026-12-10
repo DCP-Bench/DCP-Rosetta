@@ -151,10 +151,10 @@ The driver ([driver.cpp](cpp/driver.cpp)) builds the model once by `dcp_make`, t
   (`dcp_make`, an unassigned output, a duplicate name), with its message as detail. A
   propagator still alive at a solution is only noted on stderr ("note: N propagators
   not subsumed at solution").
-- **Time**: the driver's deadline is `max(0.1, execution_timeout - m)` seconds, with `m = clamp(0.03 * execution_timeout, 0.3, 2)`, after
-  the binary starts, so the constructor counts; each search gets what is left. The
-  runner kills the binary at `execution_timeout` (status `timeout`, and then nothing
-  the driver found is printed); a nonzero exit (a crash) is `error` ("C++ process exited
+- **Time**: the driver's deadline is `execution_timeout` seconds (at least 0.1) after
+  the binary starts, so the constructor counts; each search gets what is left, and the
+  best solution is printed after it. The runner kills the binary 5 s after
+  `execution_timeout` (status `timeout`, and then nothing the driver found is printed); a nonzero exit (a crash) is `error` ("C++ process exited
   N"). The evaluator maps `timeout` to `execution_timeout`, `unsat` to `no_solution` and
   `error` to `execution_error`.
 

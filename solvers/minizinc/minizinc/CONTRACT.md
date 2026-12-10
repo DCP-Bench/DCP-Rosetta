@@ -117,9 +117,9 @@ carries the declared outputs of that solution.
   `UNSATISFIABLE` is exhaustion (`complete`, or `unsat` with nothing reported); a stream
   that ends any other way is `timeout`.
 - The time budget is `execution_timeout` from the start of the run: each MiniZinc call
-  gets what is left as its `time_limit`, less a margin of up to 2 s that leaves time to report
-  the best solution, and a timer around the whole run turns an
-  overrun into `timeout`.
+  gets what is left as its `time_limit`, and a timer around the whole run turns an
+  overrun into `timeout`; once a call starts, that timer moves 5 s later so the best solution
+  found at the limit is still reported.
 
 ## Compilation
 

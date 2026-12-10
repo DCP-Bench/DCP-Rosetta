@@ -96,7 +96,7 @@ the `objective` of every solution and of every `incumbent`.
   so solutions are distinct on the outputs, and the search starts again from the root. Under the limit, the
   end of the search gives `complete` (or `unsat` with no solution at all). With no output variable, one
   solution is reported and the status is `complete`.
-- **Time:** the budget counts from JVM start, and the driver stops `clamp(0.03 * budget, 0.5, 2)` s early (never less than 0.1 s of search),
+- **Time:** the budget counts from JVM start, and the driver searches until it is spent (at least 0.1 s) and then reports,
   so the status is its own. A deadline stop is `timeout`. `run.py` kills a JVM that outlives the budget by 15 s.
 - **Protocol:** solutions are written after the search ends, in one batch, followed by one status.
 

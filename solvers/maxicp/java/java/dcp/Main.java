@@ -81,7 +81,7 @@ public final class Main {
         // The budget counts from the start of the JVM; finish a little before
         // the runner's own timer so the status is ours.
         long jvmAgeNanos = (System.currentTimeMillis() - ManagementFactory.getRuntimeMXBean().getStartTime()) * 1_000_000L;
-        long deadline = started - jvmAgeNanos + (long) (Math.max(0.1, budget - Math.min(2.0, Math.max(0.5, 0.03 * budget))) * 1e9);
+        long deadline = started - jvmAgeNanos + (long) (Math.max(0.1, budget) * 1e9);
         Predicate<SearchStatistics> timeUp = stats -> System.nanoTime() >= deadline;
 
         long building = System.nanoTime();
@@ -138,7 +138,7 @@ public final class Main {
                 // Stopped by the deadline: the best solution found is repeated as a final incumbent with its values
                 // (not a solution record, which would claim the proof), so that it can be checked.
                 if (bestOutputs[0] != null && !withValues) incumbent(bestValue[0], bestOutputs[0]);
-                status("timeout", "Candidate optimum was not proven");
+                status("timeout", bestOutputs[0] != null ? "Candidate optimum was not proven" : "No solution found before the deadline");
                 return;
             }
             if (stats.numberOfSolutions() == 0) {

@@ -69,7 +69,7 @@ enumerated after it is pinned to that value, so all report it. The incumbents ar
 - Forced after `create_model` returns, over the submission's own settings: `hideOutput()`,
   `parallel/maxnthreads = 1`, `limits/gap = 0` and `limits/absgap = 0` (so `optimal`
   means proven whatever the submission set), and `limits/time` = the budget left before
-  each solve, less 1 s so that the best solution can be reported. Other parameters the submission sets are kept.
+  each solve (the best solution is reported after it, within the supervisor's 5 s grace). Other parameters the submission sets are kept.
 - Status: `optimal` with a solution is a proven answer; `infeasible` is `unsat`;
   `unbounded` is `error` (objective unbounded); `timelimit` is `timeout`; an unproven
   optimum is not a solution record, but its best solution is reported as a final `incumbent`

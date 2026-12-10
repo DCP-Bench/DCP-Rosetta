@@ -94,7 +94,7 @@ the driver reads it from the solution (Pumpkin neither scales nor negates it, al
   part of it. `Unsatisfiable` from `satisfy` is exhaustion (`complete`, or `unsat` with
   nothing reported); `Unknown` is `timeout`; it stops at `limit` once enough are out.
 - The budget is `execution_timeout`, counted from the binary's start (so `build` spends
-  it); each `optimise`/`satisfy` call gets what is left, less `clamp(0.03 * budget, 0.3, 2)` s so the best solution can be reported, as a `TimeBudget`. The runner
+  it); each `optimise`/`satisfy` call gets what is left, as a `TimeBudget`, and the best solution is reported after it. The runner
   kills a binary still running 15 s after that and reports `timeout`; a nonzero exit (a
   panic) is `error`.
 

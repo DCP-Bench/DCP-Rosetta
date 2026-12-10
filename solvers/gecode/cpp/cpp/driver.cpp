@@ -143,7 +143,7 @@ int main() {
     double budget = request.at("execution_timeout").get<double>();
     // Finish a little before the runner's own timer so the status is ours.
     auto deadline = start + std::chrono::duration_cast<Clock::duration>(
-                                std::chrono::duration<double>(std::max(0.1, budget - std::min(2.0, std::max(0.3, 0.03 * budget)))));
+                                std::chrono::duration<double>(std::max(0.1, budget)));
     bool with_values = request.value("incumbent_values", false);
     int limit = request.at("solution_limit");
     if (limit < 1) throw std::runtime_error("solution_limit must be positive");

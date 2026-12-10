@@ -515,8 +515,7 @@ impl Budget {
 
     fn condition(&self) -> TimeBudget {
         // Stop a little before the limit, so that the best solution can be reported before the run is cut off.
-        let margin = (0.03 * self.total).clamp(0.3, 2.0);
-        TimeBudget::starting_now(Duration::from_secs_f64((self.remaining() - margin).max(0.0)))
+        TimeBudget::starting_now(Duration::from_secs_f64(self.remaining().max(0.0)))
     }
 
     fn spent(&self) -> f64 {

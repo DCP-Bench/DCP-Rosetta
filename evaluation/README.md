@@ -278,8 +278,9 @@ values, and the readiness helper `evaluation.incumbents_with_values` checks that
 
 A search stopped at its limit with a solution it has not proven optimal ends with one more incumbent that
 carries `values` whether or not the request asked for them, then status `timeout`: the best solution found, which
-the evaluator checks like any incumbent but never counts as an answer. Runners stop their search a small margin
-before `execution_timeout` (about 3% of it, 0.3 to 2 s) so that this record is written before the hard limit.
+the evaluator checks like any incumbent but never counts as an answer. Runners search for the whole
+`execution_timeout` and write this record after it, in the slack the evaluator gives every run (10 s); a runner's own
+outer guard sits a few seconds past the limit for the same reason.
 `paramita_python` is the one exception: its MaxSAT solver gives no model before a solve returns.
 
 | Status | Meaning |

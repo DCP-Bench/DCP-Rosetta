@@ -10,10 +10,22 @@ from pathlib import Path
 sys.path.insert(0, "/opt/runner")
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # dcp_convert_mzn.py sits beside this file
 import runtime
+
+GRACE = 5  # seconds the runtime's alarm waits after execution_timeout, to report the best solution
 from dcp_convert_mzn import bind, refusal  # noqa: F401  (generation.brief and next_work import refusal() from here)
 
 # The generation tools load this file on the host with an empty `runtime`, only for refusal().
 solve = getattr(runtime, "minizinc_solver", None)
+
+
+def extend_alarm():
+    """runtime.main arms SIGALRM at execution_timeout; the search gets that whole budget and the alarm becomes the outer guard,
+    GRACE s later, so the best solution found at the limit is still reported (within the engine's own 10 s slack)."""
+    import signal
+    left = signal.getitimer(signal.ITIMER_REAL)[0]
+    if left > 0 and not getattr(extend_alarm, "done", False):
+        signal.setitimer(signal.ITIMER_REAL, left + GRACE)
+        extend_alarm.done = True
 
 
 class Search:
@@ -52,10 +64,7 @@ def reporting_incumbents(solve_instance):
         kwargs = {**kwargs, "intermediate_solutions": True}
         with_values = bool(Search.request.get("incumbent_values"))
         if kwargs.get("time_limit") is not None:
-            # Stop a little before runtime.py's SIGALRM at execution_timeout, so the best solution can be reported.
-            from datetime import timedelta
-            margin = min(2.0, max(0.3, 0.03 * Search.request["execution_timeout"]))
-            kwargs["time_limit"] = max(timedelta(seconds=0.1), kwargs["time_limit"] - timedelta(seconds=margin))
+            extend_alarm()  # the search runs to the limit; the best solution is reported in the grace that follows
 
         async def streamed():
             status, solution, statistics = minizinc.Status.UNKNOWN, None, {}

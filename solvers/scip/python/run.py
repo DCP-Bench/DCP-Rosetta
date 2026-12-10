@@ -60,8 +60,6 @@ TOLERANCE = 1e-6
 # Seconds the supervisor allows the worker beyond the execution budget before it
 # kills the worker: start-up and build time count against the same budget.
 GRACE = 5
-# Seconds before the deadline at which SCIP is told to stop, so that its best solution can be reported.
-MARGIN = 1.0
 
 # Seconds the submission took to build the model (build, then the runner's settings), and from STARTED
 # until the request was read, for benchmarking. The supervisor builds nothing, so its build_seconds is 0.
@@ -295,7 +293,7 @@ def report_incumbents(model, outputs=None, with_values=False):
 
 def attempt(model, deadline):
     """Solve once inside the remaining budget; say what SCIP actually concluded."""
-    left = deadline - time.monotonic() - MARGIN
+    left = deadline - time.monotonic()
     if left <= 0:
         return "timelimit"
     model.setParam("limits/time", left)
@@ -303,7 +301,7 @@ def attempt(model, deadline):
     status = model.getStatus()
     if status == "inforunbd":
         # Presolve stopped before telling infeasible from unbounded; without it SCIP can.
-        left = deadline - time.monotonic() - MARGIN
+        left = deadline - time.monotonic()
         if left <= 0:
             return "timelimit"
         from pyscipopt import SCIP_PARAMSETTING
