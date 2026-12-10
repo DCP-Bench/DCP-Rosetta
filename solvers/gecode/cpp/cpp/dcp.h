@@ -19,6 +19,14 @@ using nlohmann::json;
 
 namespace dcp {
 
+// The request's optional `seed`, which the driver stores before it calls dcp_make. Gecode has no global
+// random generator: randomness comes from the `Rnd` a model hands to a branching, so the seed reaches the
+// search only through a model that builds its `Rnd` from it: `Rnd rnd(dcp::seed(1));`,
+// `branch(*this, x, INT_VAR_NONE(), INT_VAL_RND(rnd))`. `seed(fallback)` is the request's seed, else `fallback`.
+inline bool& seed_given() { static bool given = false; return given; }
+inline unsigned int& seed_value() { static unsigned int value = 0; return value; }
+inline unsigned int seed(unsigned int fallback = 0) { return seed_given() ? seed_value() : fallback; }
+
 // Base class of every submission. The model's constructor registers its
 // outputs and objective; the driver reads them back through the public
 // helpers below.

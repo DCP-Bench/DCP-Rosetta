@@ -334,9 +334,11 @@ def solve_within(solver, deadline):
             return answer
 
 
-def satisfy(clauses, variables, blocked, emitter, deadline):
+def satisfy(clauses, variables, blocked, emitter, deadline, seed=None):
     global BUILD_SECONDS
     solver = SatSolver.from_name(SAT_SOLVER)
+    if seed is not None:  # CaDiCaL's `seed` option; EvalMaxSAT 2022 exposes none, so optimisation ignores the request's seed
+        solver.set("seed", seed)
     solver.add_clauses(clauses)
     BUILD_SECONDS = deadline.spent()
     while not emitter.full():
@@ -459,8 +461,8 @@ def main():
     if isinstance(formula, WcnfFormula):
         if formula.soft_clauses():
             return optimise(formula, variables, blocked, emitter, deadline)
-        return satisfy(formula.hard_clauses(), variables, blocked, emitter, deadline)
-    return satisfy(formula.clauses(), variables, blocked, emitter, deadline)
+        return satisfy(formula.hard_clauses(), variables, blocked, emitter, deadline, request.get("seed"))
+    return satisfy(formula.clauses(), variables, blocked, emitter, deadline, request.get("seed"))
 
 
 if __name__ == "__main__":

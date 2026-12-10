@@ -535,7 +535,18 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
 
     let instance = Instance::new(request["instance"].clone());
     capture_statistics();
-    let mut solver = Solver::default();
+    // An optional integer `seed` in the request seeds Pumpkin's random generator (its default seed is 42, which a
+    // request without a seed keeps); the generator breaks ties and picks values in the default brancher and restarts.
+    let mut solver = match request["seed"].as_i64() {
+        Some(seed) => {
+            use rand::SeedableRng;
+            Solver::with_options(pumpkin_solver::core::options::SolverOptions {
+                random_generator: rand::rngs::SmallRng::seed_from_u64(seed as u64),
+                ..Default::default()
+            })
+        }
+        None => Solver::default(),
+    };
     let building = Instant::now();
     READ_NANOS.store(started.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     let model = build(&instance, &mut solver);

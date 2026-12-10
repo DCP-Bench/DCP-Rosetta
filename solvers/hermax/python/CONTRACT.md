@@ -186,3 +186,7 @@ if __name__ == "__main__":
     else:
         print("No solution:", result.status)
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Not honoured. The solvers hermax 1.3.6 selects here (PySAT's Glucose 4 for hard clauses only, CoreTrail with soft clauses) expose no seed or random option through `Model.solve`, so the request's `seed` is ignored and runs are as deterministic as the solvers are.

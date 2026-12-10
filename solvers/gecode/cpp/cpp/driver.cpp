@@ -143,6 +143,10 @@ int main() {
     int limit = request.at("solution_limit");
     if (limit < 1) throw std::runtime_error("solution_limit must be positive");
 
+    if (request.contains("seed") && request["seed"].is_number_integer()) {
+      dcp::seed_given() = true;
+      dcp::seed_value() = static_cast<unsigned int>(request["seed"].get<long long>());
+    }
     auto building = Clock::now();
     g_read_seconds = Seconds(start);
     std::unique_ptr<dcp::Space> root(dcp_make(request.at("instance")));

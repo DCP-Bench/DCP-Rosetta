@@ -209,3 +209,7 @@ var int: objective = <the problem's objective>;  % an optimisation only
 solve minimize objective;            % or maximize; a satisfaction problem: solve satisfy;
 output ["{\"x\": ", showJSON(x), "}"];  % one JSON object, every declared output
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured, for whatever randomness the search has. The optional `seed` goes to MiniZinc as `-r`/`--random-seed` (minizinc-python's `random_seed`) for every solve and enumeration. Gecode's default search is deterministic, so the seed changes a run only where the model uses a randomised search annotation (for example `indomain_random`); without a seed nothing is passed.

@@ -261,3 +261,7 @@ To turn a standalone program into a submission:
 | `RBS<M, BAB>` with `Search::Cutoff::luby(100)` | `restarts(100)` in the constructor |
 | `int main()` with the search loop, `print()` | none: `output("name", v)` per declared output, then `DCP_MODEL(M)` |
 | copy constructor `M(M& s) : Space(s)`, `Space* copy()` | `M(M& s) : dcp::Space(s)`, `Gecode::Space* copy() override` |
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured only through the model: Gecode has no global random generator, so the driver stores the request's `seed` and a model reads it with `dcp::seed(fallback)` (declared in `dcp.h`; `fallback` when the request has none) to build the `Rnd` of a randomised branching, e.g. `Rnd rnd(dcp::seed(1)); branch(*this, x, INT_VAR_NONE(), INT_VAL_RND(rnd));`. The driver's own searches (DFS/BAB, Luby restarts, `INT_VAR_SIZE_MIN`/`INT_VAL_MIN` fallback) are deterministic and ignore it. A model that never calls `dcp::seed` is unaffected.

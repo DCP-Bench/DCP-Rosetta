@@ -233,3 +233,7 @@ if __name__ == "__main__":
     else:
         print("No solution:", model.getStatus())
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured. The optional `seed` is set as `randomization/randomseedshift`, which SCIP adds to each of its internal random seeds (tie-breaking, heuristics, presolving order). It is applied after the submission's own settings, like the other settings that decide a verdict. Without it SCIP keeps its default (0).

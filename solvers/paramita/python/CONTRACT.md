@@ -224,3 +224,7 @@ them. The runner loads the file as module `candidate`, so the block never runs d
 evaluation. For a problem whose instance file is `[]`, the header drops the download line
 and the file argument (`python <problem>.py`), and the run block calls `create_model({})`
 without reading a file.
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured for satisfaction (CaDiCaL 3.0.0, `solver.set("seed", seed)`), including every re-solve of an enumeration. Not honoured for optimisation: EvalMaxSAT 2022 has no seed (its parameter space is empty) and the runner ignores the request's seed for it. Without a seed CaDiCaL keeps its default.

@@ -158,3 +158,7 @@ public class Submission {
 | `cp.post(c)` | `m.cp().post(c)` |
 | `makeDfs(...)` and `search.optimize(cp.minimize(x))` / `cp.maximize(x)` | `m.minimize(x)` / `m.maximize(x)`; the driver searches |
 | printing in `onSolution` | `out.put("name", v)` per declared output |
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Not honoured. The driver owns the search (`Searches.firstFailBinary` over the model's decision variables, plain DFS or branch and bound), which is deterministic and has no random choice, and MaxiCP's search takes no seed, so the request's `seed` is ignored. A submission cannot change the search.
