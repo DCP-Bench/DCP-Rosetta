@@ -200,7 +200,7 @@ def execute(model_path, instance, metadata, image, *, solution_limit, execution_
         # tells a submission nothing it should not know, and never a solution.
         request = {"instance": instance, "solution_limit": solution_limit,
                    "execution_timeout": execution_timeout, "compilation_timeout": compilation_timeout,
-                   "legacy": legacy, "outputs": list(outputs or [])}
+                   "legacy": legacy, "outputs": list(outputs or []), "memory_mb": memory_mb}
         if incumbent_values:  # only when asked: every other request stays as it was
             request["incumbent_values"] = True
         (staging / "request.json").write_text(json.dumps(request, allow_nan=False), encoding="utf-8")
