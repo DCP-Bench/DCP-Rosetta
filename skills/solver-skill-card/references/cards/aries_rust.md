@@ -3,13 +3,16 @@
 ## Minimal working example (knapsack)
 ```rust
 use aries_solver::prelude::*;
-fn main() {
-    let (values, weights, capacity) = ([6, 10, 12], [1, 2, 3], 5);
+fn knapsack(values: &[i32], weights: &[i32], capacity: i32) -> (Model, Vec<Var>, Var) {
     let mut model = Model::new();
-    let x: Vec<Var> = (0..values.len()).map(|_| model.new_variable(0, 1)).collect();
+    let x: Vec<Var> = values.iter().map(|_| model.new_variable(0, 1)).collect();
     let profit = model.new_variable(0, values.iter().sum());
-    model.enforce(leq(x.iter().zip(weights).map(|(&v, w)| v * w).sum::<LinSum>(), capacity));
-    model.enforce(eq(profit, x.iter().zip(values).map(|(&v, c)| v * c).sum::<LinSum>()));
+    model.enforce(leq(x.iter().zip(weights).map(|(&v, &w)| v * w).sum::<LinSum>(), capacity));
+    model.enforce(eq(profit, x.iter().zip(values).map(|(&v, &c)| v * c).sum::<LinSum>()));
+    (model, x, profit)
+}
+fn main() {
+    let (model, x, profit) = knapsack(&[6, 10, 12], &[1, 2, 3], 5);
     let mut solver = Solver::new(model);
     if let Ok(Some((best, sol))) = solver.maximize(profit, SearchLimit::None) {
         println!("{} {:?}", best, x.iter().map(|&v| sol.eval(v).unwrap()).collect::<Vec<_>>());
@@ -36,6 +39,5 @@ Once the model is correct, these often help Aries (lazy clause generation):
 - **Booleans:** 0/1 `Var`s with `.geq(1)`: `bool2int` reuses the variable. `model.reify(c)` posts both directions, `model.enforce_if(l, c)` only `l ⇒ c`.
 - **Lookups:** `in_table` adds a literal per row, `Element` a selector per option, so both grow with their size; `has_value_in` is one clause per gap.
 - **Makespan:** `eq_max(m, ends)` adds a max propagator; when `m` is minimised, `leq(end, m)` per task gives the same optimum.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/plaans/aries/blob/595fccf/solver/README.md

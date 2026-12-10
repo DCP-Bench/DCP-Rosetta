@@ -71,3 +71,5 @@ IntVar and built-in `abs(e)` a lazy `AbsExpr`; `m.no_overlap(starts, durations)`
 constraint that a bare call does not post (two overlapping starts stayed `sat`);
 `m.cumulative` takes IntVar durations (three tasks, capacity 1, durations ≥ 3: makespan 9).
 A product-and-abs model gave the brute-force optimum (12).
+
+2026-12-09: the example now builds the model in a function (C++: constructor) from its data, then solves and prints. Run in its dcp-eval image: `22 [False, True, True]`.

@@ -30,3 +30,5 @@ Totals: confirmed 3, rewritten 2, dropped 1.
 - Tour: added bounded order vars `o[i]` in [0, n-1] (idiom was missing bounds); product `pr` bounded; symmetry changed from strict `x[i] <= x[i+1]-1` to `<=` (ties allowed), strict only if values must differ; dropped "large domain: keep x[i] alone" and shortened Implied wording to fit 1100 chars. No performance claims were present.
 - Verified: combined program fix_docplex_cplex/t.py (tour with bounded o + indicators, one-hot alldiff with strict order, add_equivalence AND, product via two indicators, disjunction+makespan) via `podman run --rm --network=none --entrypoint python3 -v $PWD:/w:Z localhost/dcp-eval/docplex_cplex:v1 /w/t.py` -> "10.0 [0, 1.0, 2.0, 3.0] [0, 1, 2] 5.0 3.0 0" (tour cost 5 + makespan 5, correct). The `<=` ordering is a relaxation of the verified strict form; not separately run.
 - Final trim kept the one-hot sum==1 (needed for completeness); final wc -m checked.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

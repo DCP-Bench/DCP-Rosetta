@@ -35,3 +35,5 @@ names its objective `objective` and prints one JSON object (`{"objective": 22, "
 true, true]}`). The Search bullet (`solve :: seq_search(...)`) was dropped. An annotated solve
 item cannot be rewritten to enumerate optima, and models copied it against their
 integration's rules. Gecode's default search is used instead.
+
+2026-12-09: the example now builds the model in a function (C++: constructor) from its data, then solves and prints. Run in its dcp-eval image: `{"x": [false, true, true]}`, status OPTIMAL_SOLUTION (minizinc 2.9.3 --solver gecode; --output-objective prints nothing beside an output item).

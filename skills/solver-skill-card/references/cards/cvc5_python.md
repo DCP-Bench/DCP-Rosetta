@@ -3,14 +3,16 @@
 ## Minimal working example (SEND+MORE=MONEY)
 ```python
 import cvc5.pythonic as c5
-S, E, N, D, M, O, R, Y = c5.Ints("S E N D M O R Y")
-letters = [S, E, N, D, M, O, R, Y]
-solver = c5.Solver()
-for v in letters:
-    solver.add(v >= 0, v <= 9)
-solver.add(c5.Distinct(*letters), S != 0, M != 0)
-solver.add(1000 * S + 100 * E + 10 * N + D + 1000 * M + 100 * O + 10 * R + E
-           == 10000 * M + 1000 * O + 100 * N + 10 * E + Y)
+def send_more_money():
+    S, E, N, D, M, O, R, Y = letters = c5.Ints("S E N D M O R Y")
+    solver = c5.Solver()
+    for v in letters:
+        solver.add(v >= 0, v <= 9)
+    solver.add(c5.Distinct(*letters), S != 0, M != 0)
+    solver.add(1000 * S + 100 * E + 10 * N + D + 1000 * M + 100 * O + 10 * R + E
+               == 10000 * M + 1000 * O + 100 * N + 10 * E + Y)
+    return solver, letters
+solver, letters = send_more_money()
 if solver.check() == c5.sat:
     m = solver.model()
     print([m.eval(v).as_long() for v in letters])
@@ -34,6 +36,5 @@ Once the model is correct, these often help cvc5 (SMT):
 - **Lookups:** constant table as `t = c5.Array("t", c5.IntSort(), c5.IntSort())`, `solver.add(t[k] == row[k])`, bounded index, `t[i]`, an alternative to an `Or` of `And` rows; arrays need `c5.Solver()` (`QF_LIA` rejects them).
 - **Symmetry:** for interchangeable objects `x[i] <= x[i + 1]` prunes permuted solutions.
 - **Implied constraints:** redundant totals such as `c5.Sum(xs) == total`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://cvc5.github.io/docs/latest/api/python/pythonic/pythonic.html

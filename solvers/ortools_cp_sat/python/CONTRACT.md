@@ -100,17 +100,10 @@ dcp-eval/ortools_cp_sat_python:v1 -c '...'`.
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_cp_sat.py](../../../tests/fixtures/model_cp_sat.py).
 
 ```python
-# <problem>: an OR-Tools CP-SAT (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install ortools`):
-#   python <problem>.py <problem>.json
-
 from ortools.sat.python import cp_model
 
 
@@ -122,8 +115,21 @@ def create_model(instance):
     # ... the model: constraints with `model.add(...)`, and for an optimisation
     # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: an OR-Tools CP-SAT (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install ortools`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -144,9 +150,7 @@ if __name__ == "__main__":
         print("No solution:", solver.status_name(status))
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id, so a reader can run it with OR-Tools alone: the header as the first lines, the
 run block as the last, the model between them. The runner loads the file as module
 `candidate`, so the block never runs during evaluation.

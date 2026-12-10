@@ -3,21 +3,23 @@
 ## Minimal working example (SEND+MORE=MONEY)
 ```python
 from yices import Context, Model, Status, Terms, Types
-n = Terms.integer
-names = "S E N D M O R Y".split()
-v = {c: Terms.new_uninterpreted_term(Types.int_type(), c) for c in names}
-ctx = Context()
-for t in v.values():
-    ctx.assert_formula(Terms.arith_geq_atom(t, n(0)))
-    ctx.assert_formula(Terms.arith_leq_atom(t, n(9)))
-ctx.assert_formula(Terms.distinct(list(v.values())))
-ctx.assert_formula(Terms.arith_neq_atom(v["S"], n(0)))
-ctx.assert_formula(Terms.arith_neq_atom(v["M"], n(0)))
-word = lambda w: Terms.sum([Terms.mul(n(10 ** (len(w) - 1 - i)), v[c]) for i, c in enumerate(w)])
-ctx.assert_formula(Terms.arith_eq_atom(Terms.add(word("SEND"), word("MORE")), word("MONEY")))
+def send_more_money():
+    n = Terms.integer
+    v = {c: Terms.new_uninterpreted_term(Types.int_type(), c) for c in "SENDMORY"}
+    ctx = Context()
+    for t in v.values():
+        ctx.assert_formula(Terms.arith_geq_atom(t, n(0)))
+        ctx.assert_formula(Terms.arith_leq_atom(t, n(9)))
+    ctx.assert_formula(Terms.distinct(list(v.values())))
+    ctx.assert_formula(Terms.arith_neq_atom(v["S"], n(0)))
+    ctx.assert_formula(Terms.arith_neq_atom(v["M"], n(0)))
+    word = lambda w: Terms.sum([Terms.mul(n(10 ** (len(w) - 1 - i)), v[c]) for i, c in enumerate(w)])
+    ctx.assert_formula(Terms.arith_eq_atom(Terms.add(word("SEND"), word("MORE")), word("MONEY")))
+    return ctx, list(v.values())
+ctx, letters = send_more_money()
 if ctx.check_context() == Status.SAT:
     model = Model.from_context(ctx, 1)
-    print([model.get_value(v[c]) for c in names])
+    print([model.get_value(t) for t in letters])
 ```
 
 ## API
@@ -38,6 +40,5 @@ Once the model is correct, these often help Yices (SMT):
 - **Booleans for choices:** `Types.bool_type()` terms counted with `Terms.ite(b, n(1), n(0))`.
 - **Symmetry:** for interchangeable objects `Terms.arith_leq_atom(x[i], x[i + 1])`.
 - **Implied constraints:** redundant totals such as `Terms.arith_eq_atom(Terms.sum(xs), n(total))`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://yices.csl.sri.com/doc/

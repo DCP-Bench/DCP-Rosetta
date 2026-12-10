@@ -2,10 +2,9 @@
 
 What every model submitted to DCP-Bench Open must do, whatever the solver, language or
 framework. Each integration realises it in its own terms, documented in the
-`CONTRACT.md` of its folder (`solvers/<solver>/<interface>/`). Read this file first, then the integration's contract, then
-the solver skill for the API.
+`CONTRACT.md` of its folder (`solvers/<solver>/<interface>/`). Read this file first, then the integration's contract.
 
-The solver skill says what the solver does; the contracts say what the runner does,
+A solver skill, where one is given, says what the solver does; the contracts say what the runner does,
 including any setting it forces on the solver and every fact about its container (paths,
 environment variables, network, preinstalled packages). The skill's examples are
 standalone programs, not submissions. Where the skill and a contract disagree about a
@@ -34,6 +33,7 @@ outputs and their shapes, the objective direction, and every instance field with
 - The same model is run on **every instance** of the problem. Read every quantity from the
   instance: sizes, data, bounds that depend on data. Fixed mathematical constants are
   fine; a number that happens to be right for the example is not.
+- The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 - **Never embed an answer**, whether computed by running the reference, copied from it, or
   chosen by recognising which instance you were given.
 - An instance may carry extra keys the brief does not list (`name`, `note`). Ignore them.
@@ -62,9 +62,7 @@ outputs and their shapes, the objective direction, and every instance field with
   order, a fixed first element for rotation-invariant arrangements, integer versus
   Boolean. Breaking one is the usual cause of `invalid_solution` with the detail
   "Declared outputs cannot extend to a reference solution"; that detail can also mean a
-  value out of the integration's range or a model that is too loose. Add no ordering or
-  symmetry breaking the description does not ask for: it can exclude the solutions the
-  reference expects.
+  value out of the integration's range or a model that is too loose.
 - **Wide values.** Many solvers hold 32-bit integers. A value that can exceed that (a
   ten-digit number) needs the integration's own mechanism for wide outputs, such as digit
   outputs; its `CONTRACT.md` says which, under `## Outputs`.
@@ -117,7 +115,10 @@ The reference is the specification, and translating its semantics is the work. B
 
 - never execute its solve tail;
 - never carry over a constraint it keeps **commented out** between
-  `<SYMMETRY_BREAKING_CONSTRAINT_START>` and `<SYMMETRY_BREAKING_CONSTRAINT_END>`;
+  `<SYMMETRY_BREAKING_CONSTRAINT_START>` and `<SYMMETRY_BREAKING_CONSTRAINT_END>`, and add
+  no ordering or symmetry breaking the description does not ask for: the evaluator
+  enumerates solutions and compares them with the reference's, and such a constraint
+  excludes some of them (`invalid_solution`, or `no_solution`);
 - a missing or self-contradictory specification is a reference blocker to record, not
   something to work around.
 
@@ -164,7 +165,7 @@ this contract onto the integration, and solver-setup knows what a new runner mus
 | `## Compilation` | Is the submission compiled, and under which budget? |
 | `## Environment` | Image, language and solver versions; edition or licence limits and the error they give; what is available to import (JSON library included); binary paths, environment variables and network inside the container |
 | `## Traps` | What this runner rejects or misreads in a submission that the generic contract does not predict. The solver's own limits (unsupported constraints, integer width, slow encodings) belong in the solver skill |
-| `## Skeleton` | The frame of a submission with the model left out: the entrypoint reading one instance field, a placeholder where the variables and constraints go, the outputs and objective handed back, and the standalone header and run block where `## Standalone run` defines them. No constraint and no decision variable beyond the one output it hands back |
+| `## Skeleton` | The frame of a submission with the model left out: the entrypoint reading one instance field, a placeholder where the variables and constraints go, the call that posts a constraint, and the outputs and objective handed back. No constraint and no decision variable beyond the one output it hands back; the standalone header and run block are `## Standalone run`'s |
 
 `## Standalone run`, where an integration has one, gives the header and run block and the
 variant for a problem whose instance file is `[]`; it holds no model either.

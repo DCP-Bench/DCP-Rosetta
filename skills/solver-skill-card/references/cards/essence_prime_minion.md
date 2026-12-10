@@ -34,6 +34,5 @@ Once the model is correct, these often help Savile Row + Minion:
 - **Symmetry:** `p[1] = 1` on a cyclic tour; `g[i,..] <=lex g[i+1,..]` for identical rows; `c[i] <= c[i+1]` for interchangeable entries.
 - **Implied constraints:** `(sum i : int(1..n) . cap[i]) >= (sum i : int(1..n) . dem[i])`, parenthesised.
 - **Search:** `branching on [p, s]`, `heuristic sdf`, before `minimising`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://savilerow.cs.st-andrews.ac.uk/documentation/

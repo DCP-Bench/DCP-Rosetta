@@ -30,7 +30,7 @@ nested `list`s, 0-based. Convert to NumPy yourself where that helps (`np.array(.
 `outputs` is a non-empty `dict` mapping each declared output name to a CPMpy variable or
 a CPMpy array of variables with the declared shape (`cp.intvar(..., shape=...)`, a slice of
 one, or `cp.cpm_array([...])` for an output assembled from a list). The runner also accepts
-expressions, constants and plain lists, but the run block's `.value()` fails on a list. The runner reads `.value()` from each leaf; a leaf whose value is not an
+expressions, constants and plain lists, but `.value()` fails on a plain list. The runner reads `.value()` from each leaf; a leaf whose value is not an
 integer or Boolean makes the runner raise, which the evaluator reports as
 `execution_error`.
 
@@ -87,24 +87,16 @@ dcp-eval/cpmpy_python:v1 -c '...'`.
 
 - Output variables that appear in no constraint are still registered by the runner, so an
   unconstrained output is enumerated over its whole domain: give every output a domain that
-  matches the problem. The standalone run does not register them, and prints `None` for
-  such a variable.
+  matches the problem.
 - A float anywhere in an expression raises at build time (`TypeError: Multiplication does
   not support float constants`), which surfaces as `execution_error`. Scale to integers.
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_cpmpy.py](../../../tests/fixtures/model_cpmpy.py).
 
 ```python
-# <problem>: a CPMpy model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install cpmpy`):
-#   python <problem>.py <problem>.json
-
 import cpmpy as cp
 
 
@@ -116,8 +108,21 @@ def create_model(instance):
     # ... the model: constraints with `model.add(...)`, and for an optimisation
     # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a CPMpy model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install cpmpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -133,10 +138,8 @@ if __name__ == "__main__":
         print("No solution:", model.status())
 ```
 
-## Standalone run
-
-Every model starts with the header and ends with the run block of the skeleton, with
-`<problem>` replaced by the problem id. The runner loads the file as module `candidate`, so
+Every model starts with this header and ends with this run block, with `<problem>`
+replaced by the problem id, the skeleton between them. The runner loads the file as module `candidate`, so
 the block never runs during evaluation.
 
 For a problem whose instance file is `[]`, the header and run block are:

@@ -30,3 +30,5 @@ All verified in localhost/dcp-eval/z3_python:v1 via `podman run --rm --network=n
 ## Fix pass
 Ran one combined program (Int bounds, Or-values, Distinct + `x[i] <= x[i+1]`, PbEq/AtMost/PbLe, no-overlap + bounded mk + Optimize.minimize, c = total-a-b, Array lookup with bounded idx, tuple Or-table, bounded tot) in localhost/dcp-eval/z3_python:v1 (`podman run --rm --network=none --entrypoint python3 -v fix_z3_python:/w:Z ... /w/t.py`): output `sat`, mk=9, idx=5, all constraints satisfied.
 Changes: bounded lookup index (`0 <= idx < len(row)`); symmetry ordering `<` -> `<=` (ties allowed); objective/makespan variables stated bounded; removed "not Sum(If)" comparison (no evidence for performance claim); shortened Array add to a loop form.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [False, True, True]`.

@@ -110,17 +110,10 @@ e.g. `docker run --rm --network none --entrypoint python dcp-eval/didp_python:v1
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_didp.py](../../../tests/fixtures/model_didp.py).
 
 ```python
-# <problem>: a DIDP model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install didppy`):
-#   python <problem>.py <problem>.json
-
 import didppy as dp
 
 
@@ -136,8 +129,21 @@ def create_model(instance):
         return {"x": x}
 
     return model, decode
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a DIDP model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install didppy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -157,9 +163,7 @@ if __name__ == "__main__":
         print("No solution proven optimal")
 ```
 
-## Standalone run
-
-Every model starts with the skeleton's header and ends with its run block, with
+Every model starts with this header and ends with this run block, with
 `<problem>` replaced by the problem id. The runner loads the file as module `candidate`, so
 the block never runs during evaluation. For example, the header:
 

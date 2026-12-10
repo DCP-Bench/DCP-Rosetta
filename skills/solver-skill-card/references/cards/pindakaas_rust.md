@@ -3,8 +3,7 @@
 ## Minimal working example (SEND+MORE=MONEY)
 ```rust
 use pindakaas::{ClauseDatabaseTools, solver::{Solver, SolveResult, cadical::Cadical}, constraint::linear::{Comparator, LinExp, Linear, LinearEncoder}, decision::integer::IntVar};
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut s = Cadical::default();
+fn send_more_money(s: &mut Cadical) -> Result<Vec<IntVar>, Box<dyn std::error::Error>> {
     let x: Vec<IntVar> = (0..8).map(|_| IntVar::new(0..=9)).collect();
     let coef = [1000, 91, -90, 1, -9000, -900, 10, -1];
     let mut e = LinExp::default();
@@ -12,10 +11,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let enc: LinearEncoder = LinearEncoder::default();
     s.encode(&Linear::new(e, Comparator::Equal, 0), &enc)?;
     for v in 0..=9 {
-        let eq: Vec<_> = x.iter().map(|xi| xi.equals(&mut s, v)).collect::<Result<_, _>>()?;
+        let eq: Vec<_> = x.iter().map(|xi| xi.equals(s, v)).collect::<Result<_, _>>()?;
         for i in 0..8 { for j in i + 1..8 { s.add_clause([!eq[i], !eq[j]])?; } }
     }
-    for i in [0, 4] { let z = x[i].equals(&mut s, 0)?; s.add_clause([!z])?; }
+    for i in [0, 4] { let z = x[i].equals(s, 0)?; s.add_clause([!z])?; }
+    Ok(x)
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut s = Cadical::default();
+    let x = send_more_money(&mut s)?;
     if let SolveResult::Satisfied(sol) = s.solve() {
         println!("{:?}", x.iter().map(|xi| xi.value(&sol)).collect::<Vec<_>>());
     }
@@ -40,6 +44,5 @@ Once the model is correct, these often help Pindakaas (clauses for CaDiCaL):
 - **Lookups:** `r = row[idx]` for data `row`: per `j`, `let a = idx.equals(&mut s, j)?; let b = r.equals(&mut s, row[j])?;` `s.add_clause([!a, b])?`; table: selector `t` per tuple, `Equal 1` over them, `[BoolVal::Lit(!t), x_c = value]` per column.
 - **Symmetry:** for interchangeable items: that `Linear` on `x_a - x_b`, `LessEq`, `0`.
 - **Implied:** extra `Linear` totals (Σ rows = Σ columns).
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.rs/pindakaas/0.6.0/pindakaas/

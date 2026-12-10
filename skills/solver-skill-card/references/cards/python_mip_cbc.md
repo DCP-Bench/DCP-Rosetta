@@ -3,12 +3,14 @@
 ## Minimal working example (knapsack)
 ```python
 import mip
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = mip.Model(sense=mip.MAXIMIZE, solver_name="CBC")
+def knapsack(values, weights, capacity):
+    model = mip.Model(sense=mip.MAXIMIZE, solver_name="CBC")
+    x = [model.add_var(name=f"x{i}", var_type=mip.BINARY) for i in range(len(values))]
+    model.add_constr(mip.xsum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.objective = mip.xsum(v * xi for v, xi in zip(values, x))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 model.verbose = 0
-x = [model.add_var(name=f"x{i}", var_type=mip.BINARY) for i in range(3)]
-model.add_constr(mip.xsum(w * xi for w, xi in zip(weights, x)) <= capacity)
-model.objective = mip.xsum(v * xi for v, xi in zip(values, x))
 model.optimize()
 print(round(model.objective_value), [round(xi.x) for xi in x])
 ```
@@ -27,6 +29,5 @@ Once the model is correct, these often help CBC (LP-based branch and cut):
 - **Symmetry:** for interchangeable objects `x[i] <= x[i + 1]`.
 - **Implied constraints:** redundant totals `xsum(cap) >= sum(demand)` tighten the LP.
 - **Build with `xsum`:** one `LinExpr`; builtin `sum` copies the expression per term (~20x slower on 20000 terms).
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://python-mip.readthedocs.io/

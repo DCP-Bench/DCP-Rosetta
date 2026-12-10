@@ -3,13 +3,15 @@
 ## Minimal working example (knapsack)
 ```python
 from exact import Exact
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-solver = Exact()
-x = [f"x{i}" for i in range(len(values))]
-for v in x:
-    solver.addVariable(v, 0, 1)
-solver.addConstraint(list(zip(weights, x)), False, 0, True, capacity)
-solver.setObjective(list(zip(values, x)), minimize=False)
+def knapsack(values, weights, capacity):
+    solver = Exact()
+    x = [f"x{i}" for i in range(len(values))]
+    for v in x:
+        solver.addVariable(v, 0, 1)
+    solver.addConstraint(list(zip(weights, x)), False, 0, True, capacity)
+    solver.setObjective(list(zip(values, x)), minimize=False)
+    return solver, x
+solver, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 solver.runFull()
 print(solver.getBestSoFar(), solver.getLastSolutionFor(x))
 ```
@@ -28,6 +30,5 @@ Once the model is correct, these often help Exact (pseudo-Boolean solver):
 - **One-way reification:** `addRightReification` / `addLeftReification` add one direction (head implies constraint, or constraint implies head), `addReification` both.
 - **Symmetry:** for interchangeable objects: `addConstraint([(1, b), (-1, a)], True, 0, False, 0)`.
 - **Implied constraints:** redundant totals: `addConstraint([(1, u_i) ...], True, demand, False, 0)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://gitlab.com/nonfiction-software/exact

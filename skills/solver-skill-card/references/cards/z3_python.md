@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 import z3
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-x = [z3.Bool(f"x{i}") for i in range(3)]
-opt = z3.Optimize()
-opt.add(z3.Sum([z3.If(x[i], weights[i], 0) for i in range(3)]) <= capacity)
-obj = opt.maximize(z3.Sum([z3.If(x[i], values[i], 0) for i in range(3)]))
+def knapsack(values, weights, capacity):
+    x = [z3.Bool(f"x{i}") for i in range(len(values))]
+    opt = z3.Optimize()
+    opt.add(z3.Sum([z3.If(xi, w, 0) for w, xi in zip(weights, x)]) <= capacity)
+    obj = opt.maximize(z3.Sum([z3.If(xi, v, 0) for v, xi in zip(values, x)]))
+    return opt, obj, x
+opt, obj, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 opt.check()
 m = opt.model()
 print(obj.value(), [z3.is_true(m.eval(v, model_completion=True)) for v in x])
@@ -32,6 +34,5 @@ Once the model is correct, these often help Z3 (SMT: SAT core plus arithmetic, p
 - **Objective:** `tot == z3.Sum(terms)`, `0 <= tot <= ub`, then `opt.minimize(tot)`.
 - **Lookups:** small constant table as `z3.Or([z3.And(...) ...])`, no arrays needed; large as `z3.Array`, bounded index.
 - **Symmetry, implied:** `x[i] <= x[i + 1]` over interchangeable objects; `z3.Sum(caps) >= z3.Sum(demands)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://z3prover.github.io/api/html/namespacez3py.html

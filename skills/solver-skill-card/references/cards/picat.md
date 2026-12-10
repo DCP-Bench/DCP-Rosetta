@@ -3,12 +3,13 @@
 ## Minimal working example (knapsack)
 ```picat
 import cp.
-main =>
-    Values = [6, 10, 12], Weights = [1, 2, 3], Capacity = 5,
+knapsack(Values, Weights, Capacity, X, Total) =>
     N = len(Values),
     X = new_list(N), X :: 0..1,
     sum([Weights[I] * X[I] : I in 1..N]) #=< Capacity,
-    Total #= sum([Values[I] * X[I] : I in 1..N]),
+    Total #= sum([Values[I] * X[I] : I in 1..N]).
+main =>
+    knapsack([6, 10, 12], [1, 2, 3], 5, X, Total),
     solve([$max(Total)], X),
     println([Total, X]).
 ```
@@ -34,6 +35,5 @@ Once the model is correct, these often help Picat `cp`:
 - **Reification:** `B #<=> (X #= K)` gives a 0/1 variable B per condition.
 - **Symmetry:** `increasing(L)` for interchangeable items; `lex_le(A, B)` for identical rows.
 - **Search:** `solve([ff, $min(Obj)], Vars)`: `ff` takes the smallest domain first; otherwise `Vars` is labelled left to right, so deciding variables can go first.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://picat-lang.org/

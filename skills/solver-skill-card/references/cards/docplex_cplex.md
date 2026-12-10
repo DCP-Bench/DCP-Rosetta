@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 from docplex.mp.model import Model
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = Model()
-x = model.binary_var_list(3, name="x")
-model.add_constraint(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
-model.maximize(model.sum(v * xi for v, xi in zip(values, x)))
+def knapsack(values, weights, capacity):
+    model = Model()
+    x = model.binary_var_list(len(values), name="x")
+    model.add_constraint(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.maximize(model.sum(v * xi for v, xi in zip(values, x)))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 sol = model.solve()
 print(round(sol.objective_value), [round(sol[xi]) for xi in x])
 ```
@@ -26,6 +28,5 @@ Once the model is correct, these often help CPLEX (MILP branch-and-cut):
 - **One-hot:** `x[i] == model.sum(v * y[i, v] for v in V)` with `model.sum(y[i, v] for v in V) == 1` is a sparse linear link.
 - **Symmetry:** for interchangeable items `x[i] <= x[i + 1] for i in range(n - 1)`.
 - **Implied:** `model.sum(cap) >= total_demand`; makespan `mk >= s + p` per task.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://ibmdecisionoptimization.github.io/docplex-doc/mp/index.html

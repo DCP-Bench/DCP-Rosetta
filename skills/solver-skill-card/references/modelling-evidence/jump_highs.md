@@ -25,3 +25,5 @@ All verified in localhost/dcp-eval/jump_highs:v1 with `julia /w/t.jl` (scratch_j
 ## Fix pass
 Verified with `podman run --rm --network=none --entrypoint julia -v fix_jump_highs:/w:Z localhost/dcp-eval/jump_highs:v1 /w/t.jl`; output: "1 OPTIMAL 6.0 [4.0, 3.0, 2.0]", "2 1.0 5.0 3.0 5.0", "3 7.0", "4 21.0", "5 [2.0, 2.0, 2.0]" (all correct).
 Changes: dropped "stronger than" claim (now only states MOI.AllDifferent is bridged); tour order vars bounded `1 <= o[i] <= n`; declared Bin for `b`/`y`/`go`; table cost sum fully indexed; abs form notes it is for minimised `d`; `u` bounded in product; M defined as latest end time; symmetry changed from strict `- 1` to `<=` (ties allowed); order/start variables added to bounds bullet.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

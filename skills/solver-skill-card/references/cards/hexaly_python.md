@@ -3,15 +3,16 @@
 ## Minimal working example (knapsack)
 ```python
 import hexaly.optimizer as hx
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
+def knapsack(model, values, weights, capacity):
+    x = [model.bool() for _ in values]
+    model.constraint(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    total = model.sum(v * xi for v, xi in zip(values, x))
+    model.maximize(total)
+    return total, x
 with hx.HexalyOptimizer() as optimizer:
     optimizer.param.verbosity = 0
-    model = optimizer.model
-    x = [model.bool() for i in range(3)]
-    model.constraint(model.sum(weights[i] * x[i] for i in range(3)) <= capacity)
-    total = model.sum(values[i] * x[i] for i in range(3))
-    model.maximize(total)
-    model.close()
+    total, x = knapsack(optimizer.model, [6, 10, 12], [1, 2, 3], 5)
+    optimizer.model.close()
     optimizer.solve()
     print(total.value, [v.value for v in x])
 ```
@@ -35,6 +36,5 @@ Once the model is correct, these often help Hexaly (local search with bounds):
 - **Direct expressions:** `model.minimize(model.max(loads))`, `model.iif(c, a, b)`, `model.sum(l > 0 for l in loads)` need no linearisation.
 - **Sequences and groups:** `model.list(n)` for orders, `model.set(n)` with `model.partition(a, b)` for groups, intervals with `a < b` for scheduling; their optimum often stays `FEASIBLE`.
 - **Symmetry and implied:** for interchangeable bins `loads[b] >= loads[b + 1]`; redundant `model.sum(loads) == total`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.hexaly.com/docs/last/pythonapi/index.html

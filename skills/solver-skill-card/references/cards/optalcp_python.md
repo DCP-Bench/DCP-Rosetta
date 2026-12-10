@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 import optalcp as cp
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = cp.Model()
-x = [model.bool_var(name=f"x{i}") for i in range(3)]
-model.enforce(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
-model.maximize(model.sum(v * xi for v, xi in zip(values, x)))
+def knapsack(values, weights, capacity):
+    model = cp.Model()
+    x = [model.bool_var(name=f"x{i}") for i in range(len(values))]
+    model.enforce(model.sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.maximize(model.sum(v * xi for v, xi in zip(values, x)))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 result = model.solve({"printLog": False})
 print(int(result.objective), [result.solution.get_value(v) for v in x])
 ```
@@ -31,6 +33,5 @@ Once the model is correct, these often help OptalCP (CP):
 - **Objective:** `model.minimize(model.max([t.end() for t in tasks]))`; profit of optional tasks `t.presence() * p`.
 - **Symmetry, implied:** for identical tasks `a.start_before_start(b)`; a valid lower bound `model.enforce(makespan >= lb)`.
 - **Search:** `searchType` `"FDS"` proves optimality, `"LNS"` finds solutions; default `Auto` mixes both.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://optalcp.com/python-api/api.html

@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 from docplex.cp.model import *
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = CpoModel()
-x = binary_var_list(3, "x")
-model.add(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
-model.add(maximize(sum(v * xi for v, xi in zip(values, x))))
+def knapsack(values, weights, capacity):
+    model = CpoModel()
+    x = binary_var_list(len(values), "x")
+    model.add(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.add(maximize(sum(v * xi for v, xi in zip(values, x))))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 sol = model.solve(LogVerbosity="Quiet")
 print(sol.get_objective_value(), [sol[xi] for xi in x])
 ```
@@ -33,6 +35,5 @@ Once the model is correct, these often help CP Optimizer (propagation and search
 - **Implied:** `pack(loads, where, sizes)`; with per-bin `sum(s * (w[i] == b))` loads, `sum(loads) == sum(sizes)`.
 - **Symmetry:** for interchangeable items `x[i] <= x[i + 1]`; for identical rows `lexicographic(row_a, row_b)`.
 - **Search:** `model.set_search_phases([search_phase(xs, select_smallest(domain_size()), select_smallest(value()))])`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://ibmdecisionoptimization.github.io/docplex-doc/cp/index.html

@@ -114,17 +114,10 @@ dcp-eval/pulp_cbc:v1 -c '...'`.
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A complete submission is the pilot fixture
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_pulp.py](../../../tests/fixtures/model_pulp.py).
 
 ```python
-# <problem>: a PuLP (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install pulp numpy`):
-#   python <problem>.py <problem>.json
-
 import pulp
 
 
@@ -136,8 +129,21 @@ def create_model(instance):
     # ... the model: constraints with `problem += <constraint>`, and for an optimisation
     # the objective with `problem += <expression>`
     return problem, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a PuLP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install pulp numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -157,9 +163,7 @@ if __name__ == "__main__":
         print("No solution:", pulp.LpStatus[problem.status])
 ```
 
-## Standalone run
-
-Every model carries the header and the run block of the skeleton, with `<problem>` replaced
+Every model carries this header and run block, with `<problem>` replaced
 by the problem id, so a reader can copy it from the catalogue and run it with PuLP and
 numpy. Nothing else goes in either: the header is the first lines of the file, the run block
 the last, and the model sits between them. The runner loads the file as module `candidate`,

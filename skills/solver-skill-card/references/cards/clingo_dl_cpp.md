@@ -61,6 +61,5 @@ Once the model is correct, these often help clingo-dl (grounding plus a differen
 - **Edges:** `<=`, `>=`, `<`, `>` add one graph edge, `=` and `!=` two, and a `&diff` atom in a body two.
 - **Objective variable:** `&diff { s(T) - makespan } <= -D :- dur(T,D).` plus the `upper` loop; `#minimize` for counts and weights of atoms.
 - **Sums:** `&diff` has no sums; `#sum` / `#minimize` weigh atoms.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/potassco/clingo-dl

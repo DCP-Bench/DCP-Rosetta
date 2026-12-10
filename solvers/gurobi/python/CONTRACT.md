@@ -113,18 +113,10 @@ above holds without the server, and the result's `licence` says which edition ra
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A complete submission is the pilot fixture
+The frame of an optimisation submission; the model goes where the comment says. A complete submission is the pilot fixture
 [tests/fixtures/model_gurobipy.py](../../../tests/fixtures/model_gurobipy.py).
 
 ```python
-# <problem>: a Gurobi (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install gurobipy numpy`;
-# the licence that comes with pip allows models up to 2000 variables and constraints):
-#   python <problem>.py <problem>.json
-
 import gurobipy as gp
 from gurobipy import GRB
 
@@ -138,8 +130,22 @@ def create_model(instance):
     # ... the model: constraints with `model.addConstr(...)`, and for an optimisation
     # `model.setObjective(expr, GRB.MINIMIZE)` (or `GRB.MAXIMIZE`)
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a Gurobi (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install gurobipy numpy`;
+# the licence that comes with pip allows models up to 2000 variables and constraints):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -163,9 +169,7 @@ if __name__ == "__main__":
         print("No solution, Gurobi status", model.Status)  # 3 infeasible, 4 infeasible or unbounded
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id, so a reader can run it with gurobipy and numpy: the header as the first lines,
 the run block as the last, the model between them. The runner loads the file as module
 `candidate`, so the block never runs during evaluation.

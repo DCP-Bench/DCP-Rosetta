@@ -8,14 +8,16 @@ import org.chocosolver.solver.variables.BoolVar;
 import org.chocosolver.solver.variables.IntVar;
 import java.util.Arrays;
 public class Knapsack {
-  public static void main(String[] args) {
-    int[] values = {6, 10, 12}, weights = {1, 2, 3};
-    int capacity = 5;
-    Model model = new Model("knapsack");
-    BoolVar[] x = model.boolVarArray("x", 3);
-    IntVar total = model.intVar("total", 0, 28);
+  static IntVar knapsack(Model model, BoolVar[] x, int[] values, int[] weights, int capacity) {
+    IntVar total = model.intVar("total", 0, Arrays.stream(values).sum());
     model.scalar(x, weights, "<=", capacity).post();
     model.scalar(x, values, "=", total).post();
+    return total;
+  }
+  public static void main(String[] args) {
+    Model model = new Model("knapsack");
+    BoolVar[] x = model.boolVarArray("x", 3);
+    IntVar total = knapsack(model, x, new int[]{6, 10, 12}, new int[]{1, 2, 3}, 5);
     Solution best = model.getSolver().findOptimalSolution(total, Model.MAXIMIZE);
     System.out.println(best.getIntVal(total) + " " + Arrays.toString(Arrays.stream(x).mapToInt(best::getIntVal).toArray()));
   }
@@ -43,6 +45,5 @@ Once the model is correct, these often help Choco:
 - **Symmetry:** for interchangeable items `model.increasing(xs, 0)`; for identical rows `model.lexLessEq(a, b)`.
 - **Implied constraints:** a redundant `model.sum(bs, "=", k)`.
 - **Search:** `Search.lastConflict(Search.domOverWDegSearch(xs))` favours failing variables; `Search.inputOrderLBSearch(decisions)` follows the given order.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://choco-solver.org/docs/

@@ -330,13 +330,12 @@ variables, so an auxiliary variable the problem does not ask for is named as suc
 
 ## Skeleton
 
-The frame of a submission; the header of [Standalone run](#standalone-run) goes between the
-first line and the givens, and the model where the comment says. A complete submission is
+The frame of a submission; the model goes where the comment says (a catalogue model adds
+the header of [Standalone run](#standalone-run) between the first line and the givens). A complete submission is
 the pilot fixture [tests/fixtures/model_essence.eprime](../../../tests/fixtures/model_essence.eprime).
 
 ```
 language ESSENCE' 1.0
-$ <problem>: an Essence' model from DCP Rosetta. (the header, see Standalone run)
 
 $ F_dim1: <what the size holds> (derived from the data)
 given F_dim1 : int

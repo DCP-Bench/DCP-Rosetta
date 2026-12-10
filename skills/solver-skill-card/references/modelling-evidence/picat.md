@@ -31,3 +31,5 @@ Claims: native globals = cp.pi wraps bp.* built-in constraints (/opt/picat/lib/c
 - Structure: table_in example now concrete with `{..}` tuples (a list of `(1,2)` tuples raised tuple_list_expected).
 - Lookups: element index bounded `Idx :: 1..Len`. Symmetry: "fix the first" removed, `increasing` noted as ties allowed (non-strict).
 - Verified combined program fix_picat/m.pi: `podman run --rm --network=none --entrypoint sh -v fix_picat:/w:Z localhost/dcp-eval/picat:v1 -c 'cd /w; /opt/picat/picat m.pi'` gave `[6,[2,3,4,1]]`, `[9,[6,3,0]]`, `[1,2,1,1,1]` (regular), `[2,3]` (table_in), `[4,20]` (product split), `[1,2,3]`, `ok`, `[[1,2,3],1]`. Final wc -m 1092.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `[22,[0,1,1]]`.

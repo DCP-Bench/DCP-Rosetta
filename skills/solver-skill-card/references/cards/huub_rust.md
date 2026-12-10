@@ -2,15 +2,18 @@
 
 ## Minimal working example (knapsack)
 ```rust
-use huub::model::{Model, expressions::IntLinearExp};
+use huub::model::{Model, View, expressions::IntLinearExp};
 use huub::solver::{Solver, Valuation};
-fn main() {
-    let (values, weights, capacity) = (vec![6, 10, 12], vec![1, 2, 3], 5);
+fn knapsack(values: &[i64], weights: &[i64], capacity: i64) -> (Model, Vec<View<i64>>, View<i64>) {
     let mut m = Model::default();
     let x = m.new_int_decisions(values.len(), 0..=1);
     let profit = m.new_int_decision(0..=values.iter().sum());
-    m.linear(x.iter().zip(&weights).map(|(v, w)| IntLinearExp::from(*v * *w)).sum::<IntLinearExp>()).le(capacity).post().unwrap();
-    m.linear(x.iter().zip(&values).map(|(v, c)| IntLinearExp::from(*v * *c)).sum::<IntLinearExp>()).eq(profit).post().unwrap();
+    m.linear(x.iter().zip(weights).map(|(v, w)| IntLinearExp::from(*v * *w)).sum::<IntLinearExp>()).le(capacity).post().unwrap();
+    m.linear(x.iter().zip(values).map(|(v, c)| IntLinearExp::from(*v * *c)).sum::<IntLinearExp>()).eq(profit).post().unwrap();
+    (m, x, profit)
+}
+fn main() {
+    let (mut m, x, profit) = knapsack(&[6, 10, 12], &[1, 2, 3], 5);
     let (mut solver, map): (Solver, _) = m.lower().to_solver().unwrap();
     let xs: Vec<_> = x.iter().map(|v| map.get(&mut solver, *v)).collect();
     let p = map.get(&mut solver, profit);
@@ -39,6 +42,5 @@ Once the model is correct, these often help Huub:
 - **Tight domains:** tight `lo..=hi` in `new_int_decision(s)`, objective included.
 - **Symmetry:** for interchangeable variables `m.linear(a).le(b).post()` along a chain, or fix the first of a symmetric class.
 - **Implied constraints:** redundant totals, e.g. `m.linear(xs.iter().copied().sum::<IntLinearExp>()).le(total).post()`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://docs.rs/huub/100.1.0/huub/

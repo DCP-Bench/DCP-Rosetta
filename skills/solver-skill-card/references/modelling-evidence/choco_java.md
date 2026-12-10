@@ -34,3 +34,5 @@ Counts: confirmed 3 (AC, lex/increasing as constructs, domOverWDeg), rewritten 4
 - Found while combining bullets: `increasing(xs,1)` is strictly increasing (gap 1); a combined model with a table of non-strict tuples was infeasible (printed "tot -1"). Changed to `increasing(xs,0)` and noted gap 0 allows ties.
 - Added `.post()` to each constraint (completeness), domain `0..n-1` for succ, bounded idx note. No performance claims added; kept existing avoid-advice (no timing claim).
 - Verified: combined program fix_choco_java/T.java (circuit+element+sum+globalCardinality(closed, all values)+table+increasing(xs,0)+lexLessEq+scalar+setSearch with inputOrderLB/lastConflict/domOverWDeg, minimize tot) in localhost/dcp-eval/choco_java:v1 via `sh -c 'javac -cp /opt/java/choco-solver.jar T.java && java -cp ...:. T'` -> "tot 19". With values {0,1} only (closed) -> infeasible ("tot -1"), confirming the issue.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

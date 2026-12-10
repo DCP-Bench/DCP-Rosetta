@@ -32,3 +32,5 @@ Source: pysat/integer.py in localhost/dcp-eval/pysat:v1 (copy in claims_pysat/in
 ## Fix pass
 - Ran fix_pysat/f1.py (podman run --rm --network=none --entrypoint python3 -v fix_pysat:/w:Z localhost/dcp-eval/pysat:v1 /w/f1.py): combines coupled Integers, `>= 0` ordering, bounded lookup, order-encoded sum z, threshold softs, pool.id Booleans with weighted softs, CardEnc.equals (twice, implied), RC2Stratified. Output "7 [3, 3, 3, 3] [1, 1, 1, 1] 4 [1, 3]" = correct optimum (4 + 3).
 - Changes: Symmetry `>= 1` -> `>= 0` (strict order wrongly forbids ties; `>= 1` only when items must differ, as with alldifferent); Lookups: index bounded to `0..len(t)-1` (unbounded index leaves y unconstrained out of range). No performance claims beyond the measured clause counts (t5.py), kept. Other idioms ran unchanged.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

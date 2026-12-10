@@ -3,11 +3,13 @@
 ## Minimal working example (knapsack)
 ```python
 from ortools.sat.python import cp_model
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = cp_model.CpModel()
-x = [model.new_bool_var(f"x{i}") for i in range(3)]
-model.add(sum(weights[i] * x[i] for i in range(3)) <= capacity)
-model.maximize(sum(values[i] * x[i] for i in range(3)))
+def knapsack(values, weights, capacity):
+    model = cp_model.CpModel()
+    x = [model.new_bool_var(f"x{i}") for i in range(len(values))]
+    model.add(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.maximize(sum(v * xi for v, xi in zip(values, x)))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 solver = cp_model.CpSolver()
 status = solver.solve(model)
 print(solver.objective_value, [solver.value(v) for v in x])
@@ -32,6 +34,5 @@ Once the model is correct, these often help OR-Tools CP-SAT:
 - **Symmetry:** for interchangeable items `model.add(x[i] <= x[i + 1])`.
 - **Implied constraints:** redundant totals (Σ capacity ≥ Σ demand); `add_inverse(f, g)` as second view.
 - **Search:** `add_decision_strategy(xs, cp_model.CHOOSE_MIN_DOMAIN_SIZE, cp_model.SELECT_MIN_VALUE)` sets a fixed order, useful when a good order is known.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://developers.google.com/optimization/cp

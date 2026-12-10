@@ -3,12 +3,16 @@
 ## Minimal working example (knapsack)
 ```julia
 using JuMP, HiGHS
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-model = Model(HiGHS.Optimizer)
+function knapsack(values, weights, capacity)
+    n = length(values)
+    model = Model(HiGHS.Optimizer)
+    @variable(model, x[1:n], Bin)
+    @constraint(model, sum(weights[i] * x[i] for i in 1:n) <= capacity)
+    @objective(model, Max, sum(values[i] * x[i] for i in 1:n))
+    return model, x
+end
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 set_silent(model)
-@variable(model, x[1:3], Bin)
-@constraint(model, sum(weights[i] * x[i] for i in 1:3) <= capacity)
-@objective(model, Max, sum(values[i] * x[i] for i in 1:3))
 optimize!(model)
 println(round(Int, objective_value(model)), " ", round.(Int, value.(x)))
 ```
@@ -31,6 +35,5 @@ Once the model is correct, these often help HiGHS (LP-based branch and cut):
 - **Size:** `Bin` variables for just the pairs or values that can occur keep the MIP small.
 - **Symmetry:** `x[i] <= x[i + 1]` for interchangeable objects.
 - **Implied rows:** `sum(cap) >= total_demand` tightens the relaxation.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://jump.dev/JuMP.jl/stable/

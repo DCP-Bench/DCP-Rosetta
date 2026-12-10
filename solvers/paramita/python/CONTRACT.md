@@ -9,10 +9,10 @@ and `finish` from [runner/runtime.py](../../../runner/runtime.py) and does its o
 One Python file, `model.py`, written against `paramita.modelling`, `paramita.containers`
 (paramita 1.2.0) and the standard library; no modelling layer of the integration's own is
 installed beside paramita, and no other file of yours is staged. The runner encodes
-nothing, so the submission hands over a formula it has encoded itself (see the
-[skeleton](#skeleton)). Do not create or call a solver in `create_model`: the runner
-solves. The standalone run block creates its own solver and imports `numpy`, which is
-fine: the runner never executes it.
+nothing, so the submission hands over a formula it has encoded itself (see
+[Objective](#objective)). Do not create or call a solver in `create_model`: the runner
+solves. Code under `if __name__ == "__main__":` never runs in the runner, so it may create
+its own solver and import `numpy`.
 
 ## Entrypoint
 
@@ -70,11 +70,15 @@ inside such a sum counts as 0 or 1.
 ## Objective
 
 The runner optimises the formula, not an expression: a `WcnfFormula` with soft clauses is
-given to EvalMaxSAT, which **maximises** the satisfied soft weight. The skeleton's
+given to EvalMaxSAT, which **maximises** the satisfied soft weight.
 `add_to_weighted_container(objective, subject_to, to_cnf, formula, pool)` puts the
-expression to maximise into the soft clauses and the constraints into the hard ones, so a
-model that minimises passes the negated expression there. A `CnfFormula`, or a
-`WcnfFormula` without soft clauses, is a satisfaction problem.
+expression to maximise into the soft clauses and the constraints (`subject_to`, one
+Boolean expression) into the hard ones, so a model that minimises passes the negated
+expression there. A satisfaction model fills a `CnfFormula` with
+`add_to_container(subject_to, to_cnf, formula, pool)`; a `WcnfFormula` without soft
+clauses is a satisfaction problem too. `CnfFormula` and `WcnfFormula` come from
+`paramita.containers`; `Bool`, `DimacsVariablePool`, `to_cnf`, `add_to_container` and
+`add_to_weighted_container` from `paramita.modelling`.
 
 The third value returned, `objective`, is separate: the problem's own objective in its own
 terms and direction (constant included), as an integer expression over Bools, a Bool (1
@@ -147,23 +151,12 @@ it, e.g. `docker run --rm --network none --entrypoint sh dcp-eval/paramita_pytho
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A satisfaction model returns `(formula, pool), outputs` with a
-`CnfFormula` (`add_to_container(constraints, to_cnf, formula, pool)`), and its run block
-uses `SatSolver.from_name("Cadical300")`, `solver.add_clauses(formula.clauses())` and
-`if solver.solve():`; its header builds `'#sat-solvers/cadical-3.0.0'` instead. A complete
+The frame of an optimisation submission; the model goes where the comment says. A
+satisfaction model returns `(formula, pool), outputs` with a `CnfFormula`
+(`add_to_container(constraints, to_cnf, formula, pool)`). A complete
 submission is the pilot fixture [tests/fixtures/model_paramita.py](../../../tests/fixtures/model_paramita.py).
 
 ```python
-# <problem>: a Paramita (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then install Paramita with its EvalMaxSAT solver (the build needs Linux, git, cmake,
-# a C++ compiler and zlib) and run the model on the first instance:
-#   pip install paramita numpy
-#   paramita plugins build cmake '#maxsat-solvers/mse22-EvalMaxSAT2022'
-#   python <problem>.py <problem>.json
-
 from paramita.containers import WcnfFormula
 from paramita.modelling import Bool, DimacsVariablePool, add_to_weighted_container, to_cnf
 
@@ -176,8 +169,24 @@ def create_model(instance):
     formula, pool = WcnfFormula(), DimacsVariablePool()
     add_to_weighted_container(to_maximise, constraints, to_cnf, formula, pool)
     return (formula, pool), {"x": x}, objective
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a Paramita (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then install Paramita with its EvalMaxSAT solver (the build needs Linux, git, cmake,
+# a C++ compiler and zlib) and run the model on the first instance:
+#   pip install paramita numpy
+#   paramita plugins build cmake '#maxsat-solvers/mse22-EvalMaxSAT2022'
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -207,9 +216,9 @@ if __name__ == "__main__":
         print("No solution")
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block (for a satisfaction model the run block
+uses `SatSolver.from_name("Cadical300")`, `solver.add_clauses(formula.clauses())` and
+`if solver.solve():`, and the header builds `'#sat-solvers/cadical-3.0.0'` instead), with `<problem>` replaced by the
 problem id: the header as the first lines, the run block as the last, the model between
 them. The runner loads the file as module `candidate`, so the block never runs during
 evaluation. For a problem whose instance file is `[]`, the header drops the download line

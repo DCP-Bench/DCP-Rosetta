@@ -30,3 +30,5 @@ Combined model (sched of 5 fixed tasks with precedence `leq(iv0.end, iv1.start)`
 
 Hand check: durations sum to 14 so mk >= 14; modes 3 and 4 give res 5 and 6 (cost 4, 2), best cost 2; with no idle time the last task starts at >= 10, so at least one late task: 14 + 2 + 3 = 19.
 Minimal example (extracted from the card): `22 [0, 1, 1]`. API scratch program (every listed form: variables, literals, sums, or/and/implies, reify, enforce_if, bool2int, eq/neq/leq/geq/lt/gt, eq_mul, eq_max, eq_min, all_different on terms, Element, in_table, has_value_in, Interval::new_fixed_duration/new, no_overlap, Cumulative, minimize/maximize/solve/enumerate, callbacks, SearchLimit::duration_secs, eval) compiled and ran with and without LP.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1]`.

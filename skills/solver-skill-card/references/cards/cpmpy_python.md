@@ -4,11 +4,13 @@
 ```python
 import cpmpy as cp
 import numpy as np
-values, weights, capacity = np.array([6, 10, 12]), np.array([1, 2, 3]), 5
-x = cp.boolvar(shape=3, name="x")
-model = cp.Model()
-model.add(cp.sum(weights * x) <= capacity)
-model.maximize(cp.sum(values * x))
+def knapsack(values, weights, capacity):
+    x = cp.boolvar(shape=len(values), name="x")
+    model = cp.Model()
+    model.add(cp.sum(np.array(weights) * x) <= capacity)
+    model.maximize(cp.sum(np.array(values) * x))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
 model.solve()
 print(model.objective_value(), x.value())
 ```
@@ -29,9 +31,8 @@ print(model.objective_value(), x.value())
 Once the model is correct, these often help OR-Tools CP-SAT:
 - **Native globals:** `cp.AllDifferent`, `cp.Circuit(succ)`, `cp.NoOverlap(start, dur, end)`, `cp.Cumulative(start, dur, end, demand=d, capacity=c)`, `cp.Inverse`, `cp.Table`, `cp.Regular` each post one native CP-SAT call, usually stronger than pairwise reified `|` or `->`.
 - **Linear 0/1:** an assignment as a boolean matrix with `cp.sum(row) == 1` and costs as `cp.sum(w * x)` are linear, used by CP-SAT's LP relaxation; `x * y`, `//`, `%`, `abs` of variables become separate constraints on auxiliary variables.
-- **Tight domains:** tight valid bounds in `cp.intvar(lb, ub)`, also for start, end and objective; `cp.InDomain(succ[i], nbrs)`.
+- **Tight domains:** valid bounds from the data in `cp.intvar(lb, ub)`, also for start, end and objective; `cp.InDomain(succ[i], nbrs)`.
 - **Symmetry:** for items identical in data and role: `cp.Increasing(xs)`, `cp.LexLessEq(row_a, row_b)`.
 - **Implied constraints:** redundant totals: `cp.sum(bs) == k` over a partition, Σ capacity ≥ Σ demand.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://cpmpy.readthedocs.io/

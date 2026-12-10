@@ -6,10 +6,9 @@ C++ expresses it. Runner: [run.py](run.py), which calls `main("cpp")` in
 together with the driver [cpp/driver.cpp](cpp/driver.cpp) and the header
 [cpp/dcp.h](cpp/dcp.h) (the `dcp::Space` base class) using
 [cpp/CMakeLists.txt](cpp/CMakeLists.txt), then runs the binary, which owns `main`,
-solving, enumeration and printing. The solver skill
-([../skills/dcp-gecode/SKILL.md](../skills/dcp-gecode/SKILL.md)) covers the Gecode API with
-standalone programs (own `main`, `DFS`/`BAB`, printing); [Example](#example) below shows
-how one becomes a submission, with a complete optimisation submission (row seating).
+solving, enumeration and printing. A standalone Gecode program has its own `main`,
+`DFS`/`BAB` and printing; a submission has none of these ([Skeleton](#skeleton) shows how
+one becomes the other).
 
 ## Submission file
 
@@ -235,8 +234,9 @@ class Model : public dcp::Space {
     int n = instance.at("n");  // <what the field holds>
     x = IntVarArray(*this, n, 0, n - 1);
 
-    // ... the model: constraints, branching on every decision variable, and for an
-    // optimisation minimize(total) or maximize(total) on an IntVar
+    // ... the model: constraints posted on *this (rel(*this, ...), ...), branching on
+    // every decision variable, and for an optimisation minimize(total) or maximize(total)
+    // on an IntVar
 
     output("x", x);
   }
@@ -250,7 +250,7 @@ DCP_MODEL(Model)
 
 ### From a standalone Gecode program to a submission
 
-The skill's examples are standalone programs. To turn one into a submission:
+To turn a standalone program into a submission:
 
 | Standalone program | Submission |
 |---|---|

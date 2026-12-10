@@ -3,11 +3,12 @@
 ## Minimal working example (knapsack)
 ```prolog
 :- use_module(library(clpfd)).
-main :-
-    Values = [6, 10, 12], Weights = [1, 2, 3], Capacity = 5,
-    length(Xs, 3), Xs ins 0..1,
+knapsack(Values, Weights, Capacity, Xs, Total) :-
+    length(Values, N), length(Xs, N), Xs ins 0..1,
     scalar_product(Weights, Xs, #=<, Capacity),
-    scalar_product(Values, Xs, #=, Total),
+    scalar_product(Values, Xs, #=, Total).
+main :-
+    knapsack([6, 10, 12], [1, 2, 3], 5, Xs, Total),
     labeling([max(Total)], Xs),
     format("~w ~w~n", [Total, Xs]).
 :- initialization((main, halt)).
@@ -34,6 +35,5 @@ Once the model is correct, these often help SWI-Prolog CLP(FD):
 - **Symmetry:** for interchangeable items `chain(Xs, #=<)`; `lex_chain([Row1, Row2])`.
 - **Implied constraints:** redundant `sum(Xs, #=, S)` beside per-group counts.
 - **Search:** `labeling([ff, min(Obj)], Vars)`; `ff` = smallest domain first; `down` tries large values first.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.swi-prolog.org/man/clpfd.html

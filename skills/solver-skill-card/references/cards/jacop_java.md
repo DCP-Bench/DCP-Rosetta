@@ -8,14 +8,18 @@ import org.jacop.core.Store;
 import org.jacop.search.*;
 import java.util.Arrays;
 public class Knapsack {
-  public static void main(String[] args) {
-    Store store = new Store();
-    int[] values = {6, 10, 12}, weights = {1, 2, 3}; int capacity = 5;
-    IntVar[] x = new IntVar[3];
-    for (int i = 0; i < 3; i++) x[i] = new IntVar(store, "x" + i, 0, 1);
-    IntVar total = new IntVar(store, "total", 0, 28), cost = new IntVar(store, "cost", -28, 0);
+  static IntVar knapsack(Store store, IntVar[] x, int[] values, int[] weights, int capacity) {
+    IntVar total = new IntVar(store, "total", 0, Arrays.stream(values).sum());
     store.impose(new LinearInt(x, weights, "<=", capacity));
     store.impose(new LinearInt(x, values, "==", total));
+    return total;
+  }
+  public static void main(String[] args) {
+    Store store = new Store();
+    IntVar[] x = new IntVar[3];
+    for (int i = 0; i < 3; i++) x[i] = new IntVar(store, "x" + i, 0, 1);
+    IntVar total = knapsack(store, x, new int[]{6, 10, 12}, new int[]{1, 2, 3}, 5);
+    IntVar cost = new IntVar(store, "cost", -total.max(), 0);
     store.impose(new LinearInt(new IntVar[]{total, cost}, new int[]{1, 1}, "==", 0));
     DepthFirstSearch<IntVar> search = new DepthFirstSearch<>();
     search.setPrintInfo(false);
@@ -46,6 +50,5 @@ Once the model is correct, these often help JaCoP:
 - **All-different:** `Alldistinct(vars)` is domain-consistent.
 - **Symmetry:** `XlteqY(a[i], a[i + 1])` for interchangeable variables; `LexOrder(rowA, rowB)` for identical rows.
 - **Search:** `SimpleSelect<>(decisionVars, new SmallestDomain<>(), new IndomainMin<>())` over the deciding variables.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://github.com/radsz/jacop

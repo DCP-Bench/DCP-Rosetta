@@ -3,10 +3,12 @@
 ## Minimal working example (knapsack)
 ```python
 from pycsp3 import *
-vals, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-x = VarArray(size=3, dom={0, 1})
-satisfy(Sum(weights[i] * x[i] for i in range(3)) <= capacity)
-maximize(Sum(vals[i] * x[i] for i in range(3)))
+def knapsack(vals, weights, capacity):
+    x = VarArray(size=len(vals), dom={0, 1})
+    satisfy(Sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    maximize(Sum(v * xi for v, xi in zip(vals, x)))
+    return x
+x = knapsack([6, 10, 12], [1, 2, 3], 5)
 if solve() is OPTIMUM:
     print(bound(), values(x))
 ```
@@ -32,6 +34,5 @@ Once the model is correct, these often help ACE (PyCSP3 emits XCSP3):
 - **Tight domains:** `range(lo, hi + 1)` in `Var`/`VarArray`, also for the objective.
 - **Symmetry:** for interchangeable items `Increasing(xs)`; for identical rows `LexIncreasing([r1, r2])`.
 - **Implied:** `Sum(cap) >= sum(demand)`; `Sum(row) == k` per row.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://pycsp.org/documentation/

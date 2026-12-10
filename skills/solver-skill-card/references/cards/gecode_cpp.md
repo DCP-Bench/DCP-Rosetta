@@ -11,8 +11,8 @@ class Knapsack : public IntMaximizeSpace {
 public:
   BoolVarArray x;
   IntVar total;
-  Knapsack() : x(*this, 3, 0, 1), total(*this, 0, 28) {
-    IntArgs values({6, 10, 12}), weights({1, 2, 3}); int capacity = 5;
+  Knapsack(const IntArgs& values, const IntArgs& weights, int capacity)
+      : x(*this, values.size(), 0, 1), total(*this, 0, Int::Limits::max) {
     linear(*this, weights, x, IRT_LQ, capacity);
     linear(*this, values, x, IRT_EQ, total);
     branch(*this, x, BOOL_VAR_NONE(), BOOL_VAL_MAX());
@@ -25,7 +25,7 @@ public:
   IntVar cost() const override { return total; }
 };
 int main() {
-  BAB<Knapsack> e(new Knapsack);
+  BAB<Knapsack> e(new Knapsack(IntArgs({6, 10, 12}), IntArgs({1, 2, 3}), 5));
   Knapsack* best = nullptr;
   while (Knapsack* s = e.next()) { delete best; best = s; }
   std::cout << best->total << " " << best->x << std::endl;
@@ -53,6 +53,5 @@ Once the model is correct, these often help Gecode:
 - **Symmetry:** for items identical in data and role: `rel(*this, xs, IRT_LQ)`; `lex(*this, a, IRT_LQ, b)`.
 - **Implied constraints:** totals Gecode cannot infer: `linear(*this, xs, IRT_EQ, k)` over a partition.
 - **Search:** one `branch` per array, in the order to decide them (often decisions first, objective last); `INT_VAR_SIZE_MIN()` picks the smallest domain.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://www.gecode.org/doc-latest/reference/

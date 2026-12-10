@@ -258,6 +258,15 @@ class Workspaces(unittest.TestCase):
         self.assertIn("exploratory probe scripts", text)
         self.assertNotIn("{", text)
 
+    def test_both_arms_get_the_submission_contracts_self_check(self):
+        # The general modelling hygiene is told to both arms, in the same words as the submission contract (which the
+        # Rosetta campaign and the papers trials read), never only in a skill card.
+        contract = (Path(cli.ROOT) / "solvers" / "CONTRACT.md").read_text(encoding="utf-8")
+        line = next(l[2:] for l in contract.splitlines() if l.startswith("- The model must work for every instance"))
+        self.assertIn(line, workspace.prompt(judge.solver("picat"), 60))
+        cards = Path(cli.ROOT) / "skills" / "solver-skill-card" / "references" / "cards"
+        self.assertFalse([c.name for c in cards.glob("*.md") if "still reports an optimum" in c.read_text(encoding="utf-8")])
+
     def test_instructions_above_a_workspace_are_found(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp).resolve()

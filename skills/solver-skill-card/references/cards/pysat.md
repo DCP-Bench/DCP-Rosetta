@@ -5,15 +5,18 @@
 from pysat.formula import IDPool, WCNF
 from pysat.integer import Integer, IntegerEngine
 from pysat.examples.rc2 import RC2
-values, weights, capacity = [6, 10, 12], [1, 2, 3], 5
-pool = IDPool()
-x = [Integer(f"x{i}", 0, 1, vpool=pool) for i in range(len(values))]
-engine = IntegerEngine(vars=x, vpool=pool)
-engine.add_linear(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
-wcnf = WCNF()
-wcnf.extend(engine.clausify().clauses)
-for v, xi in zip(values, x):
-    wcnf.append([xi.equals(1)], weight=v)
+def knapsack(values, weights, capacity):
+    pool = IDPool()
+    x = [Integer(f"x{i}", 0, 1, vpool=pool) for i in range(len(values))]
+    engine = IntegerEngine(vars=x, vpool=pool)
+    engine.add_linear(sum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    wcnf = WCNF()
+    wcnf.extend(engine.clausify().clauses)
+    for v, xi in zip(values, x):
+        wcnf.append([xi.equals(1)], weight=v)
+    return wcnf, x
+values = [6, 10, 12]
+wcnf, x = knapsack(values, [1, 2, 3], 5)
 solver = RC2(wcnf)
 model = solver.compute()
 print(sum(values) - solver.cost, [xi.decode(model) for xi in x])
@@ -37,6 +40,5 @@ Once the model is correct, these often help PySAT (CDCL SAT, RC2):
 - **Objective:** soft clauses `f.append([-b], weight=c)`; Integer cost `z`: `f.append([-z.ge(v)], weight=1)` per `v`; `RC2Stratified(f)`.
 - **Symmetry:** for interchangeable items `engine.add_linear(x[i + 1] - x[i] >= 0)`.
 - **Implied constraints:** redundant total `CardEnc.equals(lits=cells, bound=n, vpool=pool)`.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://pysathq.github.io/docs/html/

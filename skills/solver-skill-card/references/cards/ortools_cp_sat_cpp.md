@@ -7,14 +7,16 @@
 #include "ortools/sat/cp_model.h"
 #include "ortools/sat/cp_model_solver.h"
 using namespace operations_research::sat;
-int main() {
+CpModelBuilder knapsack(const std::vector<int64_t>& values, const std::vector<int64_t>& weights, int64_t capacity, std::vector<BoolVar>& x) {
   CpModelBuilder model;
-  std::vector<int64_t> values = {6, 10, 12}, weights = {1, 2, 3};
-  int64_t capacity = 5;
-  std::vector<BoolVar> x;
-  for (int i = 0; i < 3; ++i) x.push_back(model.NewBoolVar());
+  for (size_t i = 0; i < values.size(); ++i) x.push_back(model.NewBoolVar());
   model.AddLessOrEqual(LinearExpr::WeightedSum(x, weights), capacity);
   model.Maximize(LinearExpr::WeightedSum(x, values));
+  return model;
+}
+int main() {
+  std::vector<BoolVar> x;
+  CpModelBuilder model = knapsack({6, 10, 12}, {1, 2, 3}, 5, x);
   const CpSolverResponse r = Solve(model.Build());
   std::cout << r.objective_value() << " " << SolutionBooleanValue(r, x[0]) << SolutionBooleanValue(r, x[1]) << SolutionBooleanValue(r, x[2]) << std::endl;
 }
@@ -39,6 +41,5 @@ Once the model is correct, these often help OR-Tools CP-SAT:
 - **Optional parts:** `NewOptionalIntervalVar(start, size, end, present)` is switched off by one literal.
 - **Symmetry:** for interchangeable items `AddLessOrEqual(q[i], q[i + 1])`.
 - **Implied constraints:** redundant totals: `AddEquality(LinearExpr::Sum(bs), k)` Σ capacity ≥ Σ demand.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://developers.google.com/optimization/cp

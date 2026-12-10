@@ -47,8 +47,7 @@ Plain Python values (`int`, `bool`) are not accepted (`execution_error`).
 The cost the solver minimises is the model's `m.obj`: `m.obj += expr`, where `expr` is a
 literal, an `IntVar`, a linear expression or a sum of these. The runner always minimises
 it and reads only whether one exists: a model without soft clauses (`result.cost` is
-None) is a satisfaction problem. How an expression becomes soft clauses, and how to
-encode a maximisation or a penalty, is the solver skill's.
+None) is a satisfaction problem.
 
 That cost is what the solver optimises, not what the runner reports. An optimisation also
 returns the **problem's own objective as the third value, `objective`**: in the problem's
@@ -112,19 +111,11 @@ network in the container. For an ad hoc run, `--entrypoint sh` bypasses
 
 ## Skeleton
 
-The frame of an optimisation submission, header and run block included; the model goes
-where the comment says. A satisfaction model returns `m, outputs`, adds nothing to
-`m.obj`, and its run block unpacks `model, outputs = create_model(...)` and prints no
-objective. A complete submission is the pilot fixture
+The frame of an optimisation submission; the model goes where the comment says. A
+satisfaction model returns `m, outputs` and adds nothing to `m.obj`. A complete submission is the pilot fixture
 [tests/fixtures/model_hermax.py](../../../tests/fixtures/model_hermax.py).
 
 ```python
-# <problem>: a hermax (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install hermax`):
-#   python <problem>.py <problem>.json
-
 from hermax.model import Model
 
 
@@ -135,8 +126,21 @@ def create_model(instance):
     x = [m.int(f"x_{i}", 0, n - 1) for i in range(n)]  # <the declared output>
     # ... the model: constraints with `m &= ...`, the cost to minimise with `m.obj += ...`
     return m, {"x": x}, objective
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a hermax (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install hermax`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -155,10 +159,9 @@ if __name__ == "__main__":
         print("No solution:", result.status)
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
-problem id, so a reader can run it with nothing but `pip install hermax`: the header as the
+Every model carries this header and run block (for a satisfaction model the run block
+unpacks `model, outputs = create_model(...)` and prints no objective), with `<problem>`
+replaced by the problem id, so a reader can run it with nothing but `pip install hermax`: the header as the
 first lines, the run block as the last, the model between them. The runner loads the file
 as module `candidate`, so the block never runs during evaluation.
 

@@ -30,7 +30,8 @@ fn build(inst: &Instance, solver: &mut Solver) -> Model
 ```
 
 `solver` is `pumpkin_solver::Solver` itself; post constraints on it with Pumpkin's own
-constructors. `run` calls `build` once and then solves.
+constructors, `solver.add_constraint(pumpkin_solver::<constraint>(..., tag)).post()` with
+`let tag = solver.new_constraint_tag();`. `run` calls `build` once and then solves.
 
 ## Instance
 
@@ -142,7 +143,8 @@ fn build(inst: &Instance, solver: &mut Solver) -> Model {
     // <the declared output>
     let x: Vec<Var> = (0..n).map(|_| solver.new_bounded_integer(0, n - 1)).collect();
 
-    // ... the model: constraints posted on `solver`
+    // ... the model: constraints posted on `solver`, each with
+    // solver.add_constraint(pumpkin_solver::<constraint>(..., tag)).post()
 
     let mut m = Model::new();
     m.put("x", x);
@@ -150,3 +152,14 @@ fn build(inst: &Instance, solver: &mut Solver) -> Model {
     m
 }
 ```
+
+### From a standalone Pumpkin program to a submission
+
+| Standalone program | Submission |
+|---|---|
+| `fn main` with `let mut solver = Solver::default();` | `fn build(inst: &Instance, solver: &mut Solver) -> Model`, on the `solver` passed in |
+| `use pumpkin_solver::{...}` | the prelude's names need no `use`; anything else as `pumpkin_solver::...` |
+| data inline | data from `inst` |
+| `solver.optimise(..., LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` | `m.minimise(obj)` / `m.maximise(obj)`; the harness solves |
+| `solver.satisfy(...)` | nothing: a `Model` without an objective is solved for satisfaction |
+| `println!` of the values | `m.put("name", v)` per declared output |

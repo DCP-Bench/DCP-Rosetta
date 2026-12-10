@@ -21,3 +21,5 @@ The toy-test programs of two rounds (18/18 each, `generation/runs/didp-setup-202
 
 ## Update: spanning-tree bound
 Dual bound bullet now names `dp.minimum_spanning_tree(unvisited.add(loc).add(0), dist)` (returns an `IntExpr`). Evidence: in the didp-pilot-20261208 campaign a TSP model with only the cheapest-incoming-arc bound timed out (180 s) on a 30-city instance and solved in 0.5 s with this bound added; on 18 random cities 1.86 s → 0.03 s, and 30 cities in 7.6 s (scratchpad lessons.py, in `dcp-eval/didp_python:v1`).
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [False, True, True]`.

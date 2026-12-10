@@ -6,19 +6,22 @@
 #include <iostream>
 #include <vector>
 #include "Highs.h"
-int main() {
-  std::vector<double> values = {6, 10, 12}, weights = {1, 2, 3};
-  double capacity = 5;
-  Highs h;
-  h.setOptionValue("output_flag", false);
-  for (int i = 0; i < 3; i++) {
+void knapsack(Highs& h, const std::vector<double>& values, std::vector<double> weights, double capacity) {
+  HighsInt n = values.size();
+  std::vector<HighsInt> idx;
+  for (HighsInt i = 0; i < n; i++) {
     h.addVar(0, 1);
     h.changeColIntegrality(i, HighsVarType::kInteger);
     h.changeColCost(i, values[i]);
+    idx.push_back(i);
   }
   h.changeObjectiveSense(ObjSense::kMaximize);
-  std::vector<HighsInt> idx = {0, 1, 2};
-  h.addRow(-kHighsInf, capacity, 3, idx.data(), weights.data());
+  h.addRow(-kHighsInf, capacity, n, idx.data(), weights.data());
+}
+int main() {
+  Highs h;
+  h.setOptionValue("output_flag", false);
+  knapsack(h, {6, 10, 12}, {1, 2, 3}, 5);
   h.run();
   const std::vector<double>& x = h.getSolution().col_value;
   std::cout << std::llround(h.getInfo().objective_function_value) << " " << std::llround(x[0]) << std::llround(x[1]) << std::llround(x[2]) << std::endl;
@@ -39,6 +42,5 @@ Once the model is correct, these often help HiGHS (LP-based branch and cut):
 - **Linear objective:** costs by `changeColCost` (table cost `Σ c[i][v]·y[i][v]`) form the LP objective, so the relaxation bound reflects them.
 - **Symmetry:** for interchangeable objects, `x[i] - x[i+1] <= 0` rows forbid permuted copies of a solution.
 - **Implied rows:** `Σ capacity >= Σ demand`; columns for just the values that can occur keep the LP small.
-The model must work for every instance of the problem, not only the ones you test: take all sizes and values from the instance and do not tune it to the test results. Check a found solution against every rule of the problem: a model missing a constraint still reports an optimum.
 
 Docs: https://ergo-code.github.io/HiGHS/stable/interfaces/cpp/

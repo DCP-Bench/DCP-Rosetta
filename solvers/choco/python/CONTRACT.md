@@ -106,16 +106,9 @@ dcp-eval/choco_python:v1 -c '...'`.
 
 ## Skeleton
 
-The frame of a submission, header and run block included; the model goes where the comment
-says. A satisfaction model returns None as the third value.
+The frame of a submission; the model goes where the comment says. A satisfaction model returns None as the third value.
 
 ```python
-# <problem>: a Choco-solver (Python) model from DCP Rosetta.
-# Download the `<problem>.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
-# Then run it on the first instance (after `pip install pychoco numpy`):
-#   python <problem>.py <problem>.json
-
 from pychoco.model import Model
 
 
@@ -127,8 +120,21 @@ def create_model(instance):
     # ... the model: constraints, each with .post(), and for an optimisation the
     # objective as an IntVar
     return model, {"x": x}, {"objective": objective, "maximize": <True or False>}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a Choco-solver (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install pychoco numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -153,9 +159,7 @@ if __name__ == "__main__":
         print("No solution")
 ```
 
-## Standalone run
-
-Every model carries the skeleton's header and run block, with `<problem>` replaced by the
+Every model carries this header and run block, with `<problem>` replaced by the
 problem id, so a reader can run it with Choco-solver and numpy: the header as the first
 lines, the run block as the last, the model between them. The runner loads the file as
 module `candidate`, so the block never runs during evaluation.
@@ -170,5 +174,5 @@ has all its data fixed by the statement. Its header is:
 #   python <problem>.py
 ```
 
-and its run block is the skeleton's without the `json` and `sys` imports and the two
+and its run block is the one above without the `json` and `sys` imports and the two
 instance lines, calling `model, outputs, objective = create_model({})`.

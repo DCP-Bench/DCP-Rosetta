@@ -29,3 +29,5 @@ Counts: confirmed 6 (engine phrase, linear vs distinct/list, pairwise, lookups, 
 
 ## Verification command and output
 `docker run --rm --network=none --entrypoint python3 -v <scratch>:/w:ro <licence binding> dcp-eval/hexaly_python:v1 -u /w/comb.py` -> `OPTIMAL 24 [3, 4, 0, 2, 1] [5, 5, 4]` and the host brute force `brute 24`; card example -> `22 [0, 1, 1]`.
+
+2026-12-09: the example now builds the model in a function (C++/Java: a function taking the solver or store; Prolog/Picat: a predicate) from its data, then solves and prints. Run in its dcp-eval image: `22 [0, 1, 1] (with the evaluator's licence binding)`.
