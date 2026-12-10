@@ -92,7 +92,7 @@ compilation timeout. Any javac error is `compilation_error`; the messages are on
 Image `dcp-eval/choco_java:v1` (`eclipse-temurin:21-jdk-noble`, plus Python 3.12 for the
 runner). Jars at `/opt/java/choco-solver.jar`, `/opt/java/gson.jar`, `/opt/java/dcp.jar`,
 checked against Maven Central's hashes; no Ibex, so `realVar` is unavailable. The JVM runs
-with the serial collector, one processor, `-Xss256m` and a heap of 80% of the run's memory limit less the 256 MB stack (`-Xmx4659m` at 6144 MB, `-Xmx1382m` at 2048 MB), leaving room under the
+with the serial collector, one processor, `-Xss256m` and a heap of the run's memory limit less 640 MB (the 256 MB stack and 384 MB for the rest of the JVM and the runner: `-Xmx5504m` at 6144 MB, `-Xmx1408m` at 2048 MB), leaving room under the
 container limit so an exhausted heap ends as an `OutOfMemoryError` (`execution_error`
 with the message) rather than a kernel kill.
 

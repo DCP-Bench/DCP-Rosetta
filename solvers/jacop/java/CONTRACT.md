@@ -99,7 +99,7 @@ plus Python 3.12 for the runner. Jars at `/opt/jacop/jacop.jar` (JaCoP 4.10.0 fr
 AGPL-3.0, sha256 `4c7b5aa4…5585`), `/opt/jacop/json.jar` (org.json 20250517, sha256 `3ea61b2a…5796`)
 and `/opt/jacop/dcp-jacop.jar` (the driver). JaCoP's Scala wrapper and FlatZinc front end are not on
 the class path (their dependencies are not installed). The JVM runs with the serial collector, 2
-compiler threads, `-Xss256m` and a heap of 80% of the run's memory limit less the 256 MB stack (`-Xmx4659m` at 6144 MB, `-Xmx1382m` at 2048 MB); an exhausted heap is an
+compiler threads, `-Xss256m` and a heap of the run's memory limit less 640 MB (the 256 MB stack and 384 MB for the rest of the JVM and the runner: `-Xmx5504m` at 6144 MB, `-Xmx1408m` at 2048 MB); an exhausted heap is an
 `execution_error` with `OutOfMemoryError` in the detail. Inside the container: no network, a
 read-only filesystem except `/tmp`, unprivileged. No licence key or size limits.
 

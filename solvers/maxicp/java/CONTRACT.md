@@ -107,7 +107,7 @@ Any javac error is `compilation_error`; the messages are on stderr.
 Image `dcp-eval/maxicp_java:v1`: `eclipse-temurin:21-jdk-noble` (digest pinned in the Dockerfile) plus Python
 3.12 for the runner. Jars at `/opt/java/maxicp.jar` (MaxiCP 0.0.3 from Maven Central, sha256 `904df52a…90d6`,
 MIT), `/opt/java/gson.jar` (Gson 2.11.0, sha256 `57928d6e…78b`) and `/opt/java/dcp.jar` (the driver). The JVM
-runs with the serial collector, one processor, `-Xss256m` and a heap of 80% of the run's memory limit less the 256 MB stack (`-Xmx4659m` at 6144 MB, `-Xmx1382m` at 2048 MB); an exhausted heap is an `execution_error`
+runs with the serial collector, one processor, `-Xss256m` and a heap of the run's memory limit less 640 MB (the 256 MB stack and 384 MB for the rest of the JVM and the runner: `-Xmx5504m` at 6144 MB, `-Xmx1408m` at 2048 MB); an exhausted heap is an `execution_error`
 with `OutOfMemoryError` in the detail. Inside the container: no network, a read-only filesystem except `/tmp`,
 unprivileged, under the container's memory limit. No licence key or edition limits.
 

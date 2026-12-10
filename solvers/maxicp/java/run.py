@@ -25,22 +25,24 @@ JAVAC = ["javac", "-J-XX:+UseSerialGC", "-J-XX:ActiveProcessorCount=1", "-J-XX:T
          "-J-XX:-UsePerfData", "-J-Xmx512m", "-encoding", "UTF-8", "-nowarn", "-cp", CLASSPATH,
          "-d", "/tmp/classes", "/tmp/src/Submission.java"]
 STACK_MB = 256
+RESERVE_MB = 384  # metaspace, code cache, GC tables, the Python runner
 RUN = ["java", *JVM, f"-Xss{STACK_MB}m", "-cp", "/tmp/classes:" + CLASSPATH, "dcp.Main"]
 
 
 def heap(request):
     """The -Xmx flag for the run's memory limit (`memory_mb` in the request).
 
-    The heap gets 80% of the limit less the 256 MB thread stack (-Xss), leaving
-    the rest to the stack, metaspace, the JIT's code cache and this Python
-    runner, so an exhausted heap still ends as an OutOfMemoryError the driver
-    reports rather than a kernel kill. A request without the field keeps the
-    1400 MB heap that fitted the former fixed 2 GiB limit.
+    The heap gets the whole limit less a fixed reserve: the 256 MB main-thread
+    stack (-Xss), and 384 MB for metaspace, the JIT's code cache, GC tables and
+    this Python runner. Those do not grow with the heap, so the reserve is fixed
+    rather than a share; without it an exhausted heap would end as a kernel kill
+    instead of the OutOfMemoryError the driver reports. A request without the
+    field keeps the 1400 MB heap that fitted the former fixed 2 GiB limit.
     """
     memory = request.get("memory_mb")
     if not isinstance(memory, int) or isinstance(memory, bool) or memory <= 0:
         return "-Xmx1400m"
-    return f"-Xmx{max(256, memory * 4 // 5 - STACK_MB)}m"
+    return f"-Xmx{max(256, memory - STACK_MB - RESERVE_MB)}m"
 
 
 def main():
