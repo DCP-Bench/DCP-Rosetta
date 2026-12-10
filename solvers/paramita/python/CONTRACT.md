@@ -105,7 +105,11 @@ reported but not checked.
   `limit`, which is not a failure.
 - Optimisation status: only a proven optimum is reported; unsat is `unsat`; an optimum not
   proven by the deadline is `timeout`, with nothing reported (`execution_timeout`). There
-  are no `incumbent` records: EvalMaxSAT does not expose improving solutions.
+  are no `incumbent` records, and no best solution at the limit either: this is the one
+  integration that cannot report it. EvalMaxSAT 2022 accepts no budget or interrupt, so the
+  runner kills the child process that runs it at the deadline, and Paramita exposes a model
+  (`model()`, `cost()`) only from a `solve()` that has returned; a solve that returns
+  `SATISFIABLE` (a model not proven optimal) is not something this solver gives without a budget.
 - Next solution: the runner adds one clause over every Bool named in `outputs`, ruling out
   that combination, and solves again; at the optimum, until the answer is no longer
   optimal. Two assignments that agree on every output count once. Unsat after a blocking

@@ -57,13 +57,17 @@ declared outputs of that solution, read as for a solution record.
 - Status: a solution is reported only when CPMpy's exit status is `OPTIMAL` (optimisation)
   or a solution was found (satisfaction). `UNSATISFIABLE` gives `unsat` on the first solve
   and `complete` after; anything else (a time limit, `FEASIBLE` with an objective) gives
-  `timeout`.
+  `timeout`. A search stopped at the limit with a solution reports its best as a final
+  `incumbent` record with its objective and the declared output `values` (also when the
+  request did not ask for `incumbent_values`), checked as an improving solution and not
+  accepted as an answer.
 - Next solution: the objective is pinned (`objective == best`, objective dropped), then
   `any(leaf != value)` over every declared output leaf is added and the model is solved
   again from scratch. The search is exhausted when that solve is `UNSATISFIABLE`.
 - Time: each solve gets the seconds left of `execution_timeout`, measured from the start
-  of the run (including `build`); a `SIGALRM` at exactly `execution_timeout` covers
-  import and `build` too, and turns into `timeout`.
+  of the run (including `build`); a `SIGALRM` at `execution_timeout` covers import and `build`
+  and turns into `timeout`; once a solve starts, the alarm moves 5 s later so the best solution
+  found at the limit is still reported.
 
 ## Compilation
 

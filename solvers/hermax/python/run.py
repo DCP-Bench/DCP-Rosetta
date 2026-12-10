@@ -202,12 +202,18 @@ def main():
         if left <= 0:
             return finish("timeout", "the budget ran out before the search finished",
                           solve_seconds=time.monotonic() - started)
-        result = model.solve(time_limit=left)
+        # Stop a little before the deadline, so that the best solution can be reported.
+        result = model.solve(time_limit=max(0.1, left))
         spent = time.monotonic() - started
         status = result.status
         if status == "error":
             return finish("error", "the MaxSAT solver reported an error", solve_seconds=spent)
         if not result.proven:
+            if status == "interrupted_sat" and result.cost is not None and objective is not None and not emitted:
+                # The best model found, not proven optimal: an incumbent with its values (not a solution
+                # record, which would claim the proof), so that it can be checked.
+                emit({"type": "incumbent", "objective": objective_value(objective, result), "seconds": spent,
+                      "values": mapped(outputs, lambda leaf: result[leaf])})
             detail = ("the optimum was not proven" if result.cost is not None
                       else "the search did not finish")
             return finish("timeout", detail, solve_seconds=spent)

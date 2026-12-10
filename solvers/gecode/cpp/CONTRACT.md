@@ -133,8 +133,12 @@ The driver ([driver.cpp](cpp/driver.cpp)) builds the model once by `dcp_make`, t
   minimising, `objective > incumbent` when maximising. (Before commit `bd71fbf69` the
   minimisation bound was `objective < incumbent − 1`, which skipped a solution exactly
   one better than the incumbent; readiness check `optimum_one_below_first` covers it.)
-  **Nothing is emitted before the proof**: a search stopped by the time limit is
-  `timeout`, with no solution; a search that ends with no solution is `unsat`;
+  Each improving solution is reported as an `incumbent` (objective, seconds; with the
+  declared outputs as `values` when the request says `incumbent_values`). No `solution` is
+  emitted before the proof: a search stopped by the time limit is `timeout`, with no solution
+  record, but its best solution is repeated as a final `incumbent` with its objective and
+  `values` (also when the request did not ask for them), checked as an improving solution and
+  not accepted as an answer; a search that ends with no solution is `unsat`;
   otherwise the last solution is the proven optimum. With `solution_limit == 1` it is
   printed with status `limit`. Otherwise the driver clones the root, posts
   `objective == optimum`, forbids the optimum with the no-good above, and enumerates
@@ -143,14 +147,14 @@ The driver ([driver.cpp](cpp/driver.cpp)) builds the model once by `dcp_make`, t
   `limit` when the solution limit is reached; `complete` (some solutions) or `unsat`
   (none) when a search ends without being stopped (exhaustion); `timeout` when a search
   was stopped by the time limit or the deadline had passed (solutions found before are
-  still printed, except in the branch and bound phase); `error` for any exception
+  still printed; in the branch and bound phase only the final incumbent); `error` for any exception
   (`dcp_make`, an unassigned output, a duplicate name), with its message as detail. A
   propagator still alive at a solution is only noted on stderr ("note: N propagators
   not subsumed at solution").
-- **Time**: the driver's deadline is `max(0.1, execution_timeout - 0.3)` seconds after
-  the binary starts, so the constructor counts; each search gets what is left. The
-  runner kills the binary at `execution_timeout` (status `timeout`, and then nothing
-  the driver found is printed); a nonzero exit (a crash) is `error` ("C++ process exited
+- **Time**: the driver's deadline is `execution_timeout` seconds (at least 0.1) after
+  the binary starts, so the constructor counts; each search gets what is left, and the
+  best solution is printed after it. The runner kills the binary 5 s after
+  `execution_timeout` (status `timeout`, and then nothing the driver found is printed); a nonzero exit (a crash) is `error` ("C++ process exited
   N"). The evaluator maps `timeout` to `execution_timeout`, `unsat` to `no_solution` and
   `error` to `execution_error`.
 

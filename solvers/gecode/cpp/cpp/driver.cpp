@@ -61,8 +61,12 @@ void Status(const std::string& status, double seconds, const std::string& detail
 // An improving solution found during the optimisation search (anytime evidence, not a result): its objective
 // and the seconds since the search started.
 Clock::time_point g_search_start;
-void Incumbent(long long objective) {
-  Record({{"type", "incumbent"}, {"objective", objective}, {"seconds", Seconds(g_search_start)}});
+// `values`: the declared outputs of the solution; given when the request asks for them (incumbent_values), and
+// for the best solution at the time limit.
+void Incumbent(long long objective, const json& values = nullptr) {
+  json record = {{"type", "incumbent"}, {"objective", objective}, {"seconds", Seconds(g_search_start)}};
+  if (!values.is_null()) record["values"] = values;
+  Record(record);
 }
 
 // A solution; for an optimisation with its objective: the value of the model's objective variable on it, the
@@ -139,7 +143,8 @@ int main() {
     double budget = request.at("execution_timeout").get<double>();
     // Finish a little before the runner's own timer so the status is ours.
     auto deadline = start + std::chrono::duration_cast<Clock::duration>(
-                                std::chrono::duration<double>(std::max(0.1, budget - 0.3)));
+                                std::chrono::duration<double>(std::max(0.1, budget)));
+    bool with_values = request.value("incumbent_values", false);
     int limit = request.at("solution_limit");
     if (limit < 1) throw std::runtime_error("solution_limit must be positive");
 
@@ -178,7 +183,7 @@ int main() {
       while (true) {
         dcp::Space* solution = engine.next();
         if (solution == nullptr) break;
-        Incumbent(solution->objective_value());
+        Incumbent(solution->objective_value(), with_values ? solution->values() : json(nullptr));
         last.reset(solution);
       }
       stopped = engine.stopped();
@@ -193,6 +198,9 @@ int main() {
       improve(engine);
     }
     if (stopped) {
+      // Stopped by the time limit: the best solution found is repeated as a final incumbent with its values (not a
+      // solution record, which would claim the proof), so that it can be checked.
+      if (last && !with_values) Incumbent(last->objective_value(), last->values());
       Status("timeout", Seconds(start));
       return 0;
     }

@@ -285,6 +285,13 @@ given like a solution, except that an improving solution need not be optimal (up
 search); one the reference does not accept is `invalid_incumbent`. `incumbents_with_values` counts those that carried
 values, and the readiness helper `evaluation.incumbents_with_values` checks that every incumbent did.
 
+A search stopped at its limit with a solution it has not proven optimal ends with one more incumbent that
+carries `values` whether or not the request asked for them, then status `timeout`: the best solution found, which
+the evaluator checks like any incumbent but never counts as an answer. Runners search for the whole
+`execution_timeout` and write this record after it, in the slack the evaluator gives every run (10 s); a runner's own
+outer guard sits a few seconds past the limit for the same reason.
+`paramita_python` is the one exception: its MaxSAT solver gives no model before a solve returns.
+
 | Status | Meaning |
 | --- | --- |
 | `limit` | requested solution count reached |
@@ -306,8 +313,8 @@ Zero solutions never pass. Returning fewer than N distinct solutions requires
 `complete`, which is the runner's report that the *submitted* model has no more
 — it is not read as a claim about the reference. Anything less from a runner
 that neither reached the count nor reported exhaustion is `invalid_output`.
-Optimization runners emit only final optimal outputs (and, optionally, incumbent
-records along the way); the evaluator re-derives optimality itself and never trusts a claimed objective.
+Optimization runners emit only final optimal outputs as solutions (incumbent records along the way, and the
+best one with its values when the limit stops the search); the evaluator re-derives optimality itself and never trusts a claimed objective.
 It does check every reported objective against the reference, after the solutions are accepted: a solution's
 `objective` must be the reference's optimum, and the incumbents must improve and end at it. Otherwise the
 run is `objective_mismatch`: the model's objective is scaled, offset or negated, or the runner reports the
