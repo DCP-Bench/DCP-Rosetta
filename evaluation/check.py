@@ -58,7 +58,7 @@ def evaluate(model_path, problem_id, solver_id, *, instance_count=1, instance_id
              solution_limit=1, execution_timeout=60, reference_timeout=60,
              compilation_timeout=120, memory_mb=2048, cpus=1, dataset_dir=None,
              legacy=False, reference_source=None, instances=None,
-             tolerate_inconclusive=False, incumbent_values=False):
+             tolerate_inconclusive=False, incumbent_values=False, seed=None):
     """Return a JSON-compatible result. Optional reference_source is trusted dataset code.
 
     With tolerate_inconclusive, an instance that only times out is recorded and
@@ -69,13 +69,17 @@ def evaluate(model_path, problem_id, solver_id, *, instance_count=1, instance_id
     With incumbent_values, the request asks the runner to give each incumbent its values,
     and each one given is checked like a solution, except that it need not be optimal: one
     the reference does not accept is `invalid_incumbent` (see check_incumbent_values).
+
+    With seed (a nonnegative integer), the request carries `seed` and each integration's runner passes it to its
+    solver where the solver has one (its CONTRACT.md says whether it is honoured); without it nothing changes.
     """
     started = time.perf_counter()
     result = {"accepted": False, "reason": "not_evaluated", "problem_id": problem_id, "solver_id": solver_id,
               "requested": {"instance_count": instance_count, "instance_ids": instance_ids,
                             "solution_limit": solution_limit,
                             "tolerate_inconclusive": tolerate_inconclusive,
-                            **({"incumbent_values": True} if incumbent_values else {})},
+                            **({"incumbent_values": True} if incumbent_values else {}),
+                            **({"seed": seed} if seed is not None else {})},
               "limits": {"execution_timeout": execution_timeout, "reference_timeout": reference_timeout,
                          "compilation_timeout": compilation_timeout, "memory_mb": memory_mb, "cpus": cpus},
               "instances": [], "instances_checked": 0, "solutions_checked": 0,
@@ -87,6 +91,8 @@ def evaluate(model_path, problem_id, solver_id, *, instance_count=1, instance_id
                                            **{name: importlib.metadata.version(name) for name in ("cpmpy", "ortools", "numpy")}}
         except importlib.metadata.PackageNotFoundError as error:
             raise EvaluationError("infrastructure_error", f"Missing reference dependency: {error}") from error
+        if seed is not None and (type(seed) is not int or seed < 0):
+            raise EvaluationError("invalid_request", "seed must be a nonnegative integer")
         for name, value in (("solution_limit", solution_limit), ("memory_mb", memory_mb)):
             if type(value) is not int or value < 1:
                 raise EvaluationError("invalid_request", f"{name} must be a positive integer")
@@ -146,7 +152,7 @@ def evaluate(model_path, problem_id, solver_id, *, instance_count=1, instance_id
                                           solution_limit=solution_limit, execution_timeout=execution_timeout,
                                           compilation_timeout=compilation_timeout, memory_mb=memory_mb,
                                           cpus=cpus, legacy=legacy, model_bytes=model_bytes,
-                                          outputs=session.metadata["outputs"], incumbent_values=incumbent_values)
+                                          outputs=session.metadata["outputs"], incumbent_values=incumbent_values, seed=seed)
                 item.update(timing)
                 solutions, status = validate_records(records)
                 item["runner_status"] = status
@@ -251,6 +257,8 @@ def main():
     parser.add_argument("--legacy", action="store_true")
     parser.add_argument("--incumbent-values", action="store_true",
                         help="ask the runner for each incumbent's values, and check them (they need not be optimal)")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="pass this nonnegative seed to the solver, where the integration honours one (see its CONTRACT.md)")
     args = vars(parser.parse_args())
     args["problem_id"] = args.pop("problem")
     args["solver_id"] = args.pop("solver")

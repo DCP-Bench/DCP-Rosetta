@@ -185,7 +185,7 @@ def container_engine():
 
 
 def execute(model_path, instance, metadata, image, *, solution_limit, execution_timeout,
-            compilation_timeout, memory_mb, cpus, legacy=False, model_bytes=None, outputs=None, incumbent_values=False):
+            compilation_timeout, memory_mb, cpus, legacy=False, model_bytes=None, outputs=None, incumbent_values=False, seed=None):
     started = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="dcp_candidate_") as temp:
         staging = Path(temp)
@@ -203,6 +203,8 @@ def execute(model_path, instance, metadata, image, *, solution_limit, execution_
                    "legacy": legacy, "outputs": list(outputs or []), "memory_mb": memory_mb}
         if incumbent_values:  # only when asked: every other request stays as it was
             request["incumbent_values"] = True
+        if seed is not None:  # only when given: a request without a seed is unchanged and each solver keeps its own default
+            request["seed"] = seed
         (staging / "request.json").write_text(json.dumps(request, allow_nan=False), encoding="utf-8")
         for path in staging.iterdir():
             path.chmod(0o644)

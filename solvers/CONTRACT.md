@@ -99,6 +99,9 @@ The integration's runner, not the submission, does the solving:
   progressed, never a result. When the request asks (`incumbent_values`), each carries the solution's
   declared outputs too, and those must be solutions of the problem (not necessarily optimal). A
   submission does nothing for this.
+- A request may carry an optional integer `seed`; the integration's runner passes it to its solver where the
+  solver has one, and its `CONTRACT.md` says whether it is honoured. A submission does nothing for this
+  either (Gecode's models read it with `dcp::seed()` only to seed a randomised branching).
 
 So a submission **declares a model and nothing else**: it does not call the solver, print to
 stdout, read or write files, take command-line arguments, or define its own `main`. Only the

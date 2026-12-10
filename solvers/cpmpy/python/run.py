@@ -140,6 +140,17 @@ def with_objective(emit):
     return wrapped
 
 
+def seeding(solve):
+    """The request's optional `seed` goes to every solve as CP-SAT's `random_seed` (CPMpy passes it to OR-Tools'
+    solver parameters). Without a seed nothing is added and CP-SAT keeps its default."""
+    def wrapped(model, *args, **kwargs):
+        seed = Search.request.get("seed")
+        if seed is not None:
+            kwargs.setdefault("random_seed", seed)
+        return solve(model, *args, **kwargs)
+    return wrapped
+
+
 def remembering_request(python_solver):
     def wrapped(kind, request):
         Search.request = request
@@ -152,6 +163,6 @@ runtime.python_solver = remembering_request(runtime.python_solver)
 
 if __name__ == "__main__":
     import cpmpy
-    cpmpy.Model.solve = remembering_objective(reporting_incumbents(solve_without_guard_when_no_objective(cpmpy.Model.solve)))
+    cpmpy.Model.solve = seeding(remembering_objective(reporting_incumbents(solve_without_guard_when_no_objective(cpmpy.Model.solve))))
     runtime.emit = with_objective(runtime.emit)
     runtime.main("cpmpy")

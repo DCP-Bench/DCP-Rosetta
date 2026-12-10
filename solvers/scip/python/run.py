@@ -206,9 +206,12 @@ def number_in(solution, value):
     return solution[value]
 
 
-def configure(model):
-    """Settings that decide what a verdict means; they override the submission's."""
+def configure(model, seed=None):
+    """Settings that decide what a verdict means; they override the submission's. An optional request seed
+    shifts SCIP's random seeds (`randomization/randomseedshift`, added to each of its internal generators)."""
     model.hideOutput()
+    if seed is not None:
+        model.setIntParam("randomization/randomseedshift", seed)
     model.setIntParam("parallel/maxnthreads", 1)
     model.setParam("limits/gap", 0)
     model.setParam("limits/absgap", 0)
@@ -349,7 +352,7 @@ def solve(request):
     deadline = time.monotonic() + request["execution_timeout"]
     building = time.monotonic()
     model, outputs = load(request["instance"])
-    configure(model)
+    configure(model, request.get("seed"))
     objective = objective_of(model)
     variables = variables_of(outputs)
     BUILD_SECONDS = time.monotonic() - building

@@ -87,6 +87,20 @@ def remembering_objective(solve_instance):
     return wrapped
 
 
+def seeding(method):
+    """The request's optional `seed` goes to every MiniZinc solve and enumeration as `random_seed` (minizinc's
+    `-r`, which Gecode takes as its random seed). Without a seed nothing is added."""
+    def wrapped(instance, *args, **kwargs):
+        if SEED.value is not None:
+            kwargs.setdefault("random_seed", SEED.value)
+        return method(instance, *args, **kwargs)
+    return wrapped
+
+
+class SEED:
+    value = None
+
+
 def with_objective(emit):
     def wrapped(record):
         if record.get("type") == "solution" and Optimum.value is not None:
@@ -96,6 +110,7 @@ def with_objective(emit):
 
 
 def minizinc_solver(request):
+    SEED.value = request.get("seed")
     if not request["legacy"]:
         request = {**request, "instance": bind(request["instance"])}
     return solve(request)
@@ -107,6 +122,7 @@ runtime.minizinc_solver = minizinc_solver
 
 if __name__ == "__main__":
     import minizinc
-    minizinc.Instance.solve = remembering_objective(reporting_incumbents(minizinc.Instance.solve))
+    minizinc.Instance.solve = seeding(remembering_objective(reporting_incumbents(minizinc.Instance.solve)))
+    minizinc.Instance.solutions = seeding(minizinc.Instance.solutions)
     runtime.emit = with_objective(runtime.emit)
     runtime.main("minizinc")

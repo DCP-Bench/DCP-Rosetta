@@ -160,3 +160,7 @@ if __name__ == "__main__":
     else:
         print("No solution:", model.status())
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured. `request.json`'s optional `seed` (a nonnegative integer) is passed as OR-Tools CP-SAT's `random_seed` in `model.solve(solver="ortools", ..., random_seed=seed)` (one search worker, as always). Without it CP-SAT keeps its default seed and nothing changes. The same applies to every re-solve of an enumeration.

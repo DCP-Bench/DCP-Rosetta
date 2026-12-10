@@ -230,7 +230,7 @@ never mounted. v1 accepts one file.
 
 The image entrypoint receives `/input/model.<ext>` and `/input/request.json`
 (`instance`, `solution_limit`, `execution_timeout`, `compilation_timeout`,
-`legacy`, `outputs`, `memory_mb`) and writes JSONL to stdout, logs to stderr.
+`legacy`, `outputs`, `memory_mb`, and optionally `incumbent_values` and `seed`) and writes JSONL to stdout, logs to stderr.
 `memory_mb` is the run's memory limit, for a runner that must size a heap itself
 (the JVM runners derive `-Xmx` from it, since a JVM may not see a limit the engine
 sets outside the container's own cgroup). `outputs` lists the reference's declared output names, for a runner whose language cannot use
@@ -243,6 +243,13 @@ already in the brief a modeller works from, and no solution is ever included:
 {"type":"solution","values":{"x":0,"y":2},"objective":2}
 {"type":"status","status":"limit","solve_seconds":0.01}
 ```
+
+An optional `seed` (a nonnegative integer below 2^31, which every solver here accepts; `evaluate(..., seed=N)`, `--seed N`, and DCP-Runner's `params["seed"]` or
+`params["options"]["seed"]`) asks the runner to seed its solver's random number generator, so repeated runs of one model
+differ only by the machine's timing. It is never used to choose between solutions. Without it a request is unchanged and
+each solver keeps its own default seed. A solver without a seed, or whose seed does not reach the search, ignores it;
+every integration's `CONTRACT.md` says which (section *Seed*), and the evaluator checks nothing about it. Only the
+integrations that honour it are expected to repeat a trace, and a multi-threaded or time-limited search can still vary.
 
 Solution records are followed by exactly one status. For an optimisation, a solution record carries
 `objective`, the solution's objective value **in the problem's own terms**: the value the problem's

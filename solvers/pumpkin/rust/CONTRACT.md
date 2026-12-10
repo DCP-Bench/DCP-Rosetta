@@ -163,3 +163,7 @@ fn build(inst: &Instance, solver: &mut Solver) -> Model {
 | `solver.optimise(..., LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` | `m.minimise(obj)` / `m.maximise(obj)`; the harness solves |
 | `solver.satisfy(...)` | nothing: a `Model` without an objective is solved for satisfaction |
 | `println!` of the values | `m.put("name", v)` per declared output |
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured. The optional `seed` seeds Pumpkin's random generator: the driver builds the solver with `Solver::with_options(SolverOptions { random_generator: SmallRng::seed_from_u64(seed), .. })`. Without a seed the solver is `Solver::default()`, whose generator Pumpkin seeds with 42, so a request without a seed behaves as before. The generator is used by the default brancher and restarts; a model that branches in a fixed order is unaffected by it.
