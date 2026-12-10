@@ -23,8 +23,8 @@ print(model.objective_value(), x.value())
   - counting: `cp.AllDifferent(xs)`; `cp.Count(xs, v)`; `cp.GlobalCardinalityCount(xs, vals, cnts)`; `cp.NValue(xs)`
   - indexing/extensional: `cp.cpm_array(arr)[idx]` (element, 0-based); `cp.Table(xs, rows)`; `cp.Regular(xs, [(q, v, q2), ...], start, accepting)`
   - ordering: `cp.Increasing(xs)`; `cp.LexLessEq(xs, ys)`
-  - graph: `cp.Circuit(succ)` (0-based; every node is on the circuit, and CPMpy 1.0.0 has no `SubCircuit`)
-  - scheduling: `cp.Cumulative(start, duration, end, demand=d, capacity=c)`; `cp.NoOverlap(start, duration, end)` (`end` variables; without them, variable durations crash CPMpy 1.0.0 when solving); optional tasks: `cp.NoOverlapOptional(start, duration, end, is_present)` (`is_present` a list of Booleans)
+  - graph: `cp.Circuit(succ)` (0-based, one cycle through every node, so no self-loops); there is no `cp.SubCircuit` in 1.1.1 (partial tours need a dummy depot or an explicit model)
+  - scheduling: `cp.Cumulative(start, duration, end, demand=d, capacity=c)`; `cp.NoOverlap(start, duration, end)` (`end` is optional since CPMpy 1.1; zero-duration tasks never overlap and use no resource); optional tasks: `cp.NoOverlapOptional(..., is_present=...)`, `cp.CumulativeOptional`
 - **Objectives and solving:** `model.minimize(e)` / `model.maximize(e)`; `model.solve()` (True if a solution); `x.value()`; `model.objective_value()`
 
 ## Efficient modelling
