@@ -16,15 +16,15 @@ print(model.objective_value(), x.value())
 ```
 
 ## API
-- **Decision variables:** `cp.intvar(lb, ub, shape=(n,), name="x")`; `cp.boolvar(shape=(n,), name="b")`; `shape=(n, m)` gives a numpy-style array: `x[i, j]`, `x[:, j]`; no `shape`, or `shape=1`, gives one variable that cannot be indexed, so write `shape=(n,)` when n may be 1
+- **Decision variables:** two variables created with the same `name` collapse into one variable in the solver (the other gets no value), so give every variable or array a unique name (`a + b == 5` over two `name="x"` variables is solved as `x + x == 5`); `cp.intvar(lb, ub, shape=(n,), name="x")`; `cp.boolvar(shape=(n,), name="b")`; `shape=(n, m)` gives a numpy-style array: `x[i, j]`, `x[:, j]`; no `shape`, or `shape=1`, gives one variable that cannot be indexed, so write `shape=(n,)` when n may be 1
 - **Logic constraints:** `&`, `|`, `~` (not Python `and`/`or`/`not`; parenthesise comparisons: `(x > 2) & (y < 8)`); `a.implies(b)`; `b == (x > 3)` (reification); `cp.any(bs)`; `cp.all(bs)`
 - **Arithmetic constraints:** `==`, `!=`, `<`, `<=`, `>`, `>=`; `cp.sum(xs)`; `cp.sum(w * x)` (w a numpy array); `x * y`; `x // k`; `x % k`; `cp.abs(e)`; `cp.max(xs)`; `cp.min(xs)`
 - **Other constraints:**
   - counting: `cp.AllDifferent(xs)`; `cp.Count(xs, v)`; `cp.GlobalCardinalityCount(xs, vals, cnts)`; `cp.NValue(xs)`
   - indexing/extensional: `cp.cpm_array(arr)[idx]` (element, 0-based); `cp.Table(xs, rows)`; `cp.Regular(xs, [(q, v, q2), ...], start, accepting)`
   - ordering: `cp.Increasing(xs)`; `cp.LexLessEq(xs, ys)`
-  - graph: `cp.Circuit(succ)` (0-based)
-  - scheduling: `cp.Cumulative(start, duration, end, demand=d, capacity=c)`; `cp.NoOverlap(start, duration, end)` (`end` variables; without them, variable durations crash CPMpy 1.0.0 when solving)
+  - graph: `cp.Circuit(succ)` (0-based, one cycle through every node, so no self-loops); there is no `cp.SubCircuit` in 1.1.1 (partial tours need a dummy depot or an explicit model)
+  - scheduling: `cp.Cumulative(start, duration, end, demand=d, capacity=c)`; `cp.NoOverlap(start, duration, end)` (`end` is optional since CPMpy 1.1; zero-duration tasks never overlap and use no resource); optional tasks: `cp.NoOverlapOptional(..., is_present=...)`, `cp.CumulativeOptional`
 - **Objectives and solving:** `model.minimize(e)` / `model.maximize(e)`; `model.solve()` (True if a solution); `x.value()`; `model.objective_value()`
 
 ## Efficient modelling
