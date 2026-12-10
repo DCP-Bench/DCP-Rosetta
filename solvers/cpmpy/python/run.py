@@ -110,6 +110,9 @@ def reporting_incumbents(solve):
                     failed.append(error)
                     self.StopSearch()
 
+        # Stop a little before runtime.py's SIGALRM at execution_timeout, so the best solution can be reported.
+        if time_limit is not None:
+            time_limit = max(0.1, time_limit - min(2.0, max(0.3, 0.03 * Search.request["execution_timeout"])))
         ok = s.solve(time_limit=time_limit, solution_callback=Incumbents(), **kwargs)
         model.cpm_status = s.status()  # as cpmpy.Model.solve does
         if failed:
@@ -119,6 +122,12 @@ def reporting_incumbents(solve):
             value = int(model.objective_value())
             if not last or last[-1] != value:
                 report(value)
+        elif ok and not with_values:
+            # Stopped at the limit with a solution: it holds the best one's values. The last incumbent is repeated
+            # with them, so a checker can validate it even though the request did not ask for values.
+            record = {"type": "incumbent", "objective": int(model.objective_value()),
+                      "seconds": time.monotonic() - started, "values": runtime.mapped(Search.outputs, read)}
+            print(json.dumps(record, allow_nan=False), file=STDOUT, flush=True)
         return ok
     return wrapped
 

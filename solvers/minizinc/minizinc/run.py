@@ -16,6 +16,11 @@ from dcp_convert_mzn import bind, refusal  # noqa: F401  (generation.brief and n
 solve = getattr(runtime, "minizinc_solver", None)
 
 
+class Search:
+    """The request, for the incumbents: does it ask for values, and how long is the run?"""
+    request = {}
+
+
 class Optimum:
     """The objective value of the proven optimum, in the problem's own terms: MiniZinc reports the value of
     the solve item's expression (`_objective`, `Result.objective`), which the contract makes the integer
@@ -34,7 +39,8 @@ def reporting_incumbents(solve_instance):
     and the last solution (the optimum, once the status says so) is returned as `solve` would return it.
     `seconds` is MiniZinc's own solution time (`time`, from the start of the minizinc process) less its
     flattening time (`flatTime`), so it counts from the start of the search, after the model is built; where
-    MiniZinc gives no such time it counts from this call. Incumbents carry no values."""
+    MiniZinc gives no such time it counts from this call. Incumbents carry the declared outputs as `values` only
+    when the request says incumbent_values; a search stopped at the limit repeats its last incumbent with them."""
     def wrapped(instance, *args, **kwargs):
         import asyncio
         import time
@@ -44,6 +50,12 @@ def reporting_incumbents(solve_instance):
             return solve_instance(instance, *args, **kwargs)
         started = time.monotonic()
         kwargs = {**kwargs, "intermediate_solutions": True}
+        with_values = bool(Search.request.get("incumbent_values"))
+        if kwargs.get("time_limit") is not None:
+            # Stop a little before runtime.py's SIGALRM at execution_timeout, so the best solution can be reported.
+            from datetime import timedelta
+            margin = min(2.0, max(0.3, 0.03 * Search.request["execution_timeout"]))
+            kwargs["time_limit"] = max(timedelta(seconds=0.1), kwargs["time_limit"] - timedelta(seconds=margin))
 
         async def streamed():
             status, solution, statistics = minizinc.Status.UNKNOWN, None, {}
@@ -67,8 +79,17 @@ def reporting_incumbents(solve_instance):
                 found = (at.total_seconds() - (flattening or 0.0) if at is not None
                          else time.monotonic() - started)
                 seconds = max(seconds, found, 0.0)
-                runtime.emit({"type": "incumbent", "objective": value, "seconds": seconds})
+                record = {"type": "incumbent", "objective": value, "seconds": seconds}
+                if with_values:
+                    record["values"] = runtime.strict_loads(str(solution))
+                runtime.emit(record)
                 last = value
+            if (last is not None and not with_values
+                    and status not in (minizinc.Status.OPTIMAL_SOLUTION, minizinc.Status.UNSATISFIABLE)):
+                # Stopped at the limit: the last solution is the best found. It is repeated as an incumbent
+                # with its values, so a checker can validate it though the request did not ask for values.
+                runtime.emit({"type": "incumbent", "objective": last, "seconds": seconds,
+                              "values": runtime.strict_loads(str(solution))})
             return minizinc.Result(status, solution, statistics)
 
         return asyncio.run(streamed())
@@ -96,6 +117,7 @@ def with_objective(emit):
 
 
 def minizinc_solver(request):
+    Search.request = request
     if not request["legacy"]:
         request = {**request, "instance": bind(request["instance"])}
     return solve(request)

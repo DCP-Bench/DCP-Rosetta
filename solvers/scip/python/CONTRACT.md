@@ -69,17 +69,22 @@ enumerated after it is pinned to that value, so all report it. The incumbents ar
 - Forced after `create_model` returns, over the submission's own settings: `hideOutput()`,
   `parallel/maxnthreads = 1`, `limits/gap = 0` and `limits/absgap = 0` (so `optimal`
   means proven whatever the submission set), and `limits/time` = the budget left before
-  each solve. Other parameters the submission sets are kept.
+  each solve, less 1 s so that the best solution can be reported. Other parameters the submission sets are kept.
 - Status: `optimal` with a solution is a proven answer; `infeasible` is `unsat`;
-  `unbounded` is `error` (objective unbounded); `timelimit` is `timeout`, with nothing
-  reported for an unproven optimum. On `inforunbd` the runner frees the transform,
+  `unbounded` is `error` (objective unbounded); `timelimit` is `timeout`; an unproven
+  optimum is not a solution record, but its best solution is reported as a final `incumbent`
+  (below). On `inforunbd` the runner frees the transform,
   turns presolve off and solves once more, then maps the new status. Any other SCIP
   status (`nodelimit`, `sollimit`, `gaplimit`, `userinterrupt`, ...) is `error` naming
   it. The final status `limit` means the requested number of solutions was reached: it
   is not a failure.
 - Incumbents: with an objective, an event handler on `BESTSOLFOUND` reports each strictly
   better integral `getSolObjVal` of the first solve as an `incumbent` record (the
-  supervisor relays it at once), `seconds` from right after `build`.
+  supervisor relays it at once), `seconds` from right after `build`. When the request says
+  `incumbent_values`, each carries the declared outputs of that solution. A search stopped by
+  the time limit with a solution repeats the best one as a final `incumbent` with its objective
+  and `values` (also when the request did not ask for them), then `timeout`: it is checked as an
+  improving solution, not accepted as an answer.
 - Enumeration: after the first proven solve, `freeTransform()`, then the objective is
   pinned by two constraints (±0.5 around the optimum when every objective coefficient is
   integral and no objective variable is continuous, a relative 1e-6 otherwise) and

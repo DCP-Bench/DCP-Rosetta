@@ -73,7 +73,8 @@ return `objective` too; it is then reported but not checked.
   to PySAT's Glucose 4 (`g4`).
 - Status: `optimum`, or `sat` without soft clauses, is an answer; `unsat` is `unsat`
   (`complete` once something was emitted); `interrupted`, `interrupted_sat` and `unknown`
-  are `timeout` (an unproven incumbent is never reported); `error` and any other status
+  are `timeout`; `interrupted_sat` with an objective first reports its model as a final
+  `incumbent` (below); `error` and any other status
   are `error`.
 - Enumeration adds one blocking clause per answer over every `Literal` and `IntVar` under
   the declared outputs, including those a `PBExpr`/`Term` output sums (`x != v` per
@@ -81,8 +82,12 @@ return `objective` too; it is then reported but not checked.
   re-solved, not emitted. It stops with `complete` on `unsat`, when nothing is left to
   block, or, for an optimisation, at the first answer whose cost exceeds the first one.
 - Each solution record carries `objective`, `result[objective]` (when one was returned).
-  Only proven optima are reported, so there are no `incumbent` records.
-- Time: one deadline from the runner's start; each solve gets the time left, and an
+  Only proven optima are `solution` records. The one `incumbent` record is the best model
+  found when the time limit interrupts a search (`interrupted_sat`) before the proof: its
+  `objective` and the declared outputs as `values`, then `timeout`. It is checked as an
+  improving solution, not accepted as an answer. hermax reports no improving solutions during
+  the search, so there are no other incumbents.
+- Time: one deadline from the runner's start; each solve gets the time left less a margin of up to 2 s that leaves time to report the best model, and an
   expired deadline before a solve is `timeout`. There is no SIGALRM, so `create_model`
   itself is unbounded until the evaluator stops the container (`execution_timeout`).
 

@@ -85,15 +85,18 @@ the `objective` of every solution and of every `incumbent`.
   with the smallest domain; equal sizes go to the earlier one in the list, that is, registration order
   (`minDomVariableSelector`, tested directly).
 - **Optimisation:** `optimize` with the bound tightened at each improving solution. The last solution is the
-  optimum only when the search is `completed`; a search stopped by the deadline is `timeout` and nothing is
-  emitted ("Candidate optimum was not proven"). A completed search with no solution is `unsat`. Otherwise the
+  optimum only when the search is `completed`; a search stopped by the deadline is `timeout` ("Candidate optimum was not proven") with no
+  `solution` record, but its best solution is repeated as a final `incumbent` with its objective and the
+  declared outputs as `values` (also when the request did not ask for `incumbent_values`), checked as an
+  improving solution and not accepted as an answer. A completed search with no solution is `unsat`. Otherwise the
   driver posts `objective == optimum` at the root and enumerates optima (below). Each improving solution is
-  reported as an `incumbent` (objective, seconds since the model was built).
+  reported as an `incumbent` (objective, seconds since the model was built; the declared outputs as `values` when
+  the request says `incumbent_values`).
 - **Enumeration:** each solution is followed by a no-good on the declared output variables (constants excluded),
   so solutions are distinct on the outputs, and the search starts again from the root. Under the limit, the
   end of the search gives `complete` (or `unsat` with no solution at all). With no output variable, one
   solution is reported and the status is `complete`.
-- **Time:** the budget counts from JVM start, and the driver stops 0.5 s early (never less than 0.1 s of search),
+- **Time:** the budget counts from JVM start, and the driver stops `clamp(0.03 * budget, 0.5, 2)` s early (never less than 0.1 s of search),
   so the status is its own. A deadline stop is `timeout`. `run.py` kills a JVM that outlives the budget by 15 s.
 - **Protocol:** solutions are written after the search ends, in one batch, followed by one status.
 

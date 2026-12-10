@@ -81,7 +81,7 @@ public final class Main {
         // The budget counts from the start of the JVM; finish a little before
         // the runner's own timer so the status is ours.
         long jvmAgeNanos = (System.currentTimeMillis() - ManagementFactory.getRuntimeMXBean().getStartTime()) * 1_000_000L;
-        long deadline = started - jvmAgeNanos + (long) (Math.max(0.1, budget - 0.5) * 1e9);
+        long deadline = started - jvmAgeNanos + (long) (Math.max(0.1, budget - Math.min(2.0, Math.max(0.5, 0.03 * budget))) * 1e9);
         Predicate<SearchStatistics> timeUp = stats -> System.nanoTime() >= deadline;
 
         long building = System.nanoTime();
@@ -126,12 +126,18 @@ public final class Main {
             IntObjective bound = model.minimise() ? cp.minimize(objective) : cp.maximize(objective);
             DFSearch search = CPFactory.makeDfs(cp, branching);
             long[] bestValue = {0};
+            JsonObject[] bestOutputs = {null};
+            boolean withValues = request.has("incumbent_values") && request.get("incumbent_values").getAsBoolean();
             search.onSolution(() -> {
                 bestValue[0] = objective.min();
-                incumbent(bestValue[0]);
+                bestOutputs[0] = out.values();
+                incumbent(bestValue[0], withValues ? bestOutputs[0] : null);
             });
             SearchStatistics stats = search.optimize(bound, timeUp);
             if (!stats.isCompleted()) {
+                // Stopped by the deadline: the best solution found is repeated as a final incumbent with its values
+                // (not a solution record, which would claim the proof), so that it can be checked.
+                if (bestOutputs[0] != null && !withValues) incumbent(bestValue[0], bestOutputs[0]);
                 status("timeout", "Candidate optimum was not proven");
                 return;
             }
@@ -230,11 +236,12 @@ public final class Main {
 
     // An improving solution of the optimisation search (anytime evidence, not a result): its objective and the
     // seconds since the search started, flushed at once so a run cut off at its limit keeps it.
-    private static void incumbent(long objective) {
+    private static void incumbent(long objective, JsonObject values) {
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("type", "incumbent");
         record.put("objective", objective);
         record.put("seconds", (System.nanoTime() - searchStarted) / 1e9);
+        if (values != null) record.put("values", values);
         protocol.println(GSON.toJson(record));
         protocol.flush();
     }

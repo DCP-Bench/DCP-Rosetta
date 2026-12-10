@@ -83,15 +83,18 @@ the driver reads it from the solution (Pumpkin neither scales nor negates it, al
   `default_brancher()` and a `ResolutionResolver`; the model cannot change them.
 - With an objective it calls `optimise` with `LinearSatUnsat`: `Optimal` is the first
   solution, `Unsatisfiable` is `unsat`, and `Satisfiable`, `Stopped` or `Unknown` is
-  `timeout`. It then posts `var == optimum` and enumerates with `satisfy`. `optimise`'s
+  `timeout`; with a solution (`Satisfiable`, `Stopped`) its best is first reported as a final `incumbent`
+  with its objective and the declared outputs as `values` (also when the request did not ask for
+  `incumbent_values`), checked as an improving solution and not accepted as an answer. It then posts `var == optimum` and enumerates with `satisfy`. `optimise`'s
   solution callback reports each improving solution as an `incumbent` (objective,
-  seconds since the model was built).
+  seconds since the model was built; the declared outputs as `values` when the request says
+  `incumbent_values`).
 - After each solution it adds a clause over the `Var` and `Lit` leaves of the model
   (each must differ from its reported value); `i32`/`bool` constant leaves are not
   part of it. `Unsatisfiable` from `satisfy` is exhaustion (`complete`, or `unsat` with
   nothing reported); `Unknown` is `timeout`; it stops at `limit` once enough are out.
 - The budget is `execution_timeout`, counted from the binary's start (so `build` spends
-  it); each `optimise`/`satisfy` call gets what is left as a `TimeBudget`. The runner
+  it); each `optimise`/`satisfy` call gets what is left, less `clamp(0.03 * budget, 0.3, 2)` s so the best solution can be reported, as a `TimeBudget`. The runner
   kills a binary still running 15 s after that and reports `timeout`; a nonzero exit (a
   panic) is `error`.
 
