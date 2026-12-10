@@ -17,7 +17,7 @@ print(r[value], [r[xi] for xi in x])
 
 ## API
 - **Decision variables:** `m.int(name, lb, ub)`; `m.bool()`; `m.int_vector(name, n, lb, ub)`; `m.bool_vector(name, n)`; `m.int_matrix(name, rows, cols, lb, ub)`; `m.bool_matrix(name, rows, cols)` (`x[i][j]`, `x.row(i)`, `x.col(j)`)
-- **Logic constraints:** `~a`; `a | b` (Literals only: `x == v` is a Literal, `x <= y` is not); `m &= a & b` (not nestable); `a.implies(b)`; `c.iff(b)` (b ⇔ c); `m &= c.only_if(b)` (b ⇒ c; a bare call posts nothing)
+- **Logic constraints:** `~a`; `a | b` (Literals only: `x == v` is a Literal, `x <= y` is not); `m &= a & b` (not nestable); `a.implies(b)`; `c.iff(b)` (b ⇔ c); `m &= c.only_if(b)` (b ⇒ c; `b` must be a Literal: a Boolean, `~b`, `x == v`, `x <= k`; a conjunction `b1 & b2` raises `TypeError`, so make a Boolean `a` with `m &= a.implies(b1)`, `m &= a.implies(b2)`, `m &= (a | ~b1 | ~b2)`; a bare call posts nothing)
 - **Arithmetic constraints:** `m &= e` with `==`, `!=`, `<`, `<=`, `>`, `>=` on linear sums `sum(k * x[i] for i in ...)` (constant `k` only); `m.product(x, y)` → IntVar x·y (also a Boolean times an integer); `m.abs(e)` → IntVar (or `abs(e)`); `m.max(xs, name=...)`; `m.min(xs, name=...)`; `m.modulo(x, k)`
 - **Other constraints:**
   - counting: `m &= xs.all_different()`; `m &= bs.exactly_one()`; `m &= bs.at_most_one()` (a bare call posts nothing)
@@ -31,7 +31,7 @@ Once the model is correct, these often help hermax (SAT/MaxSAT):
 - **Domains:** `m.int(name, lb, ub)` has one literal per value below 64 values and a binary encoding from 64 on (`m.set_integer_binary_threshold(k)` moves the switch); windows from the data keep either small.
 - **Booleans for choices:** `m.bool_matrix` with `row.exactly_one()` and `m.obj += sum(w * xi ...)` give one literal per option and weighted soft clauses.
 - **Built-in globals:** `xs.all_different()`, `m.table([x, y], allowed=rows)`, `m.cumulative(starts, durs, dems, cap)` pick their encoding from the sizes, usually smaller than pairwise `|` clauses.
-- **Conditional constraints:** `m &= (s[i] + p[i] <= s[j]).only_if(b)` holds when `b` does, without big-M terms.
+- **Conditional constraints:** `m &= (s[i] + p[i] <= s[j]).only_if(b)` holds when `b` does, without big-M terms; for optional tasks, one option is a presence Boolean per task (and machine) used as the `only_if` condition of the ordering of each pair.
 - **Symmetry:** for items identical in data and role: `m &= xs.increasing()`.
 - **Implied constraints:** `m &= sum(cap) >= total_demand`; Booleans for just the pairs that can occur keep the encoding small.
 

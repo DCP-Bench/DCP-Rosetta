@@ -48,3 +48,5 @@ Verified by running (Java 21 image, MaxiCP 0.0.3):
 - `firstFailBinary` ties: `minDomVariableSelector(x1, x0)` picks `x1` (the first argument), so the first argument wins.
 - The examples' expected outputs, the inline Quick start (copied from this file) and the examples' runs with
   only `maxicp-0.0.3.jar` on `CLASSPATH`.
+
+- Verified by running (maxicp_java image, MaxiCP 0.0.3, 2026-12-10): no `subcircuit` in `CPFactory` (`circuit` only; a `CPSeqVar` exists). `makeIntervalVar(cp, true, d)` is optional, `iv.status()` is its presence `CPBoolVar`, `noOverlap` and `le(sum(pulse(...)), cap)` ignore absent intervals, `alternative(main, alts)` picks one optional alternative. `mul(x, c)` or `sum(a, b)` whose bounds pass `Integer.MAX_VALUE` throws `IntOverFlowException` (not silent).

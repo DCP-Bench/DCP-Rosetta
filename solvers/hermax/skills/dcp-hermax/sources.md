@@ -131,3 +131,5 @@ The README cross-cutting failures ("only instances with name/note keys fail", "e
 no useful message") did not occur in the tester's runs; the tester read only the named keys.
 
 Refactored from an earlier integration skill; examples verified inside the same image.
+
+- Verified by running (hermax image, 2026-12-10): the condition of `only_if`/`implies`/`iff` must be a Literal (a Boolean, `~b`, `x == v`, `x <= k` all accepted); `b1 & b2` raises `TypeError: Conditions for only_if()/implies()/iff() must be a Literal`. `a.iff(b1 & b2)` fails the same way; `a.implies(b1)`, `a.implies(b2)` and `(a | ~b1 | ~b2)` give the conjunction.

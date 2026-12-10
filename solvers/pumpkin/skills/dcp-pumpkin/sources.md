@@ -131,3 +131,5 @@ as tested with those harness steps. Result: **18/18 instances passed**, zero mod
 
 Totals: 18/18 passed.
 The tester's findings (install without network, no git in the image, no JSON reading, one model file outside `src/`, graph colouring count, time budget) are each addressed in the skill: [Install](interfaces/rust.md#install), [Offline builds](interfaces/rust.md#offline-builds), [Modelling](SKILL.md#modelling), [Solving](SKILL.md#solving) and [Common issues](interfaces/rust.md#common-issues).
+
+- Checked (pumpkin_rust image, 2026-12-10): linear `equals` whose true sums pass `i32` (1.5e9 + 1.5e9, or 1e9 * a) were still decided correctly (unsat where the true sum is out of range, no wraparound seen), so no card note; variables themselves are `i32`.
