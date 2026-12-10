@@ -230,8 +230,10 @@ never mounted. v1 accepts one file.
 
 The image entrypoint receives `/input/model.<ext>` and `/input/request.json`
 (`instance`, `solution_limit`, `execution_timeout`, `compilation_timeout`,
-`legacy`, `outputs`) and writes JSONL to stdout, logs to stderr. `outputs` lists
-the reference's declared output names, for a runner whose language cannot use
+`legacy`, `outputs`, `memory_mb`) and writes JSONL to stdout, logs to stderr.
+`memory_mb` is the run's memory limit, for a runner that must size a heap itself
+(the JVM runners derive `-Xmx` from it, since a JVM may not see a limit the engine
+sets outside the container's own cgroup). `outputs` lists the reference's declared output names, for a runner whose language cannot use
 them verbatim — an ASP predicate cannot start with a capital, so `clingo_asp`
 maps each key to the predicate with its first letter after any leading underscores
 lowered. The names are

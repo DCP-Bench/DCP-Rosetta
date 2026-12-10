@@ -16,14 +16,31 @@ sys.path.insert(0, "/opt/runner")
 from runtime import finish
 
 CLASSPATH = "/opt/java/dcp.jar:/opt/java/choco-solver.jar:/opt/java/gson.jar"
-# One CPU, 2 GiB and 128 processes in the container: a single-threaded JVM
-# with a serial collector, and heap left below the limit so an exhausted heap
-# ends as an OutOfMemoryError the driver reports rather than a kernel kill.
+# One CPU and 128 processes in the container: a single-threaded JVM with a
+# serial collector. The heap is sized from the run's memory limit by heap():
+# the JVM cannot be trusted to detect the limit itself, since an engine may
+# bound the run from outside the container's own cgroup.
 JVM = ["-XX:+UseSerialGC", "-XX:ActiveProcessorCount=1", "-XX:-UsePerfData", "-Xshare:auto"]
 JAVAC = ["javac", "-J-XX:+UseSerialGC", "-J-XX:ActiveProcessorCount=1", "-J-XX:TieredStopAtLevel=1",
          "-J-XX:-UsePerfData", "-J-Xmx512m", "-encoding", "UTF-8", "-nowarn", "-cp", CLASSPATH,
          "-d", "/tmp/classes", "/tmp/src/Submission.java"]
-RUN = ["java", *JVM, "-Xmx1400m", "-Xss256m", "-cp", "/tmp/classes:" + CLASSPATH, "dcp.Main"]
+STACK_MB = 256
+RUN = ["java", *JVM, f"-Xss{STACK_MB}m", "-cp", "/tmp/classes:" + CLASSPATH, "dcp.Main"]
+
+
+def heap(request):
+    """The -Xmx flag for the run's memory limit (`memory_mb` in the request).
+
+    The heap gets 80% of the limit less the 256 MB thread stack (-Xss), leaving
+    the rest to the stack, metaspace, the JIT's code cache and this Python
+    runner, so an exhausted heap still ends as an OutOfMemoryError the driver
+    reports rather than a kernel kill. A request without the field keeps the
+    1400 MB heap that fitted the former fixed 2 GiB limit.
+    """
+    memory = request.get("memory_mb")
+    if not isinstance(memory, int) or isinstance(memory, bool) or memory <= 0:
+        return "-Xmx1400m"
+    return f"-Xmx{max(256, memory * 4 // 5 - STACK_MB)}m"
 
 
 def main():
@@ -49,7 +66,7 @@ def main():
     # The driver owns the solution/status protocol and its own deadline; the
     # timeout here is the outer guard for a process that ignores it.
     try:
-        result = subprocess.run(RUN, input=json.dumps(request), text=True,
+        result = subprocess.run([*RUN[:1], heap(request), *RUN[1:]], input=json.dumps(request), text=True,
                                 timeout=request["execution_timeout"] + 15)
     except subprocess.TimeoutExpired:
         return finish("timeout", "Java execution exceeded limit")

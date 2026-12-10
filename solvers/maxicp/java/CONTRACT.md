@@ -107,7 +107,7 @@ Any javac error is `compilation_error`; the messages are on stderr.
 Image `dcp-eval/maxicp_java:v1`: `eclipse-temurin:21-jdk-noble` (digest pinned in the Dockerfile) plus Python
 3.12 for the runner. Jars at `/opt/java/maxicp.jar` (MaxiCP 0.0.3 from Maven Central, sha256 `904df52a…90d6`,
 MIT), `/opt/java/gson.jar` (Gson 2.11.0, sha256 `57928d6e…78b`) and `/opt/java/dcp.jar` (the driver). The JVM
-runs with the serial collector, one processor, `-Xmx1400m -Xss256m`; an exhausted heap is an `execution_error`
+runs with the serial collector, one processor, `-Xss256m` and a heap of 80% of the run's memory limit less the 256 MB stack (`-Xmx4659m` at 6144 MB, `-Xmx1382m` at 2048 MB); an exhausted heap is an `execution_error`
 with `OutOfMemoryError` in the detail. Inside the container: no network, a read-only filesystem except `/tmp`,
 unprivileged, under the container's memory limit. No licence key or edition limits.
 
@@ -119,7 +119,7 @@ unprivileged, under the container's memory limit. No licence key or edition limi
 - **Printing** is harmless: the driver points `System.out` at stderr and writes the protocol itself.
 - **An exception in `build`**, such as `InvalidParameterException` from an empty domain, is `execution_error`
   with the Java message in `detail`.
-- **Domains count against the heap** (`-Xmx1400m`): a model over very large domains can exhaust it, an
+- **Domains count against the heap** (sized from the memory limit, see Environment): a model over very large domains can exhaust it, an
   `execution_error` with `OutOfMemoryError` in the detail.
 
 ## Skeleton

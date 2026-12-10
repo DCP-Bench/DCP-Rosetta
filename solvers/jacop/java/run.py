@@ -18,12 +18,29 @@ from runtime import finish
 CLASSPATH = "/opt/jacop/jacop.jar:/opt/jacop/json.jar:/opt/jacop/dcp-jacop.jar"
 # One CPU, a 128-process cap and a read-only root: a serial collector, few JIT
 # threads and no perf-data file under /tmp keep the JVM inside all three. The
-# heap is fixed below the 2 GiB container limit rather than a share of the
-# memory the JVM detects: where the engine bounds the run from outside the
-# container's own cgroup, the JVM sees the host's memory, and an exhausted heap
-# would end as a kernel kill instead of an OutOfMemoryError.
-JVM = ["-XX:+UseSerialGC", "-XX:CICompilerCount=2", "-XX:-UsePerfData", "-Xmx1400m",
-       "-Xss256m", "-Djava.io.tmpdir=/tmp"]
+# heap is sized by heap() from the run's memory limit in the request rather
+# than as a share of the memory the JVM detects: where the engine bounds the
+# run from outside the container's own cgroup, the JVM sees the host's memory,
+# and an exhausted heap would end as a kernel kill instead of an
+# OutOfMemoryError.
+STACK_MB = 256
+JVM = ["-XX:+UseSerialGC", "-XX:CICompilerCount=2", "-XX:-UsePerfData",
+       f"-Xss{STACK_MB}m", "-Djava.io.tmpdir=/tmp"]
+
+
+def heap(request):
+    """The -Xmx flag for the run's memory limit (`memory_mb` in the request).
+
+    The heap gets 80% of the limit less the 256 MB thread stack (-Xss), leaving
+    the rest to the stack, metaspace, the JIT's code cache and this Python
+    runner, so an exhausted heap still ends as an OutOfMemoryError the driver
+    reports rather than a kernel kill. A request without the field keeps the
+    1400 MB heap that fitted the former fixed 2 GiB limit.
+    """
+    memory = request.get("memory_mb")
+    if not isinstance(memory, int) or isinstance(memory, bool) or memory <= 0:
+        return "-Xmx1400m"
+    return f"-Xmx{max(256, memory * 4 // 5 - STACK_MB)}m"
 
 
 def main():
@@ -55,7 +72,7 @@ def main():
     # The runner owns the solution/status protocol and its own solve budget; the
     # timeout here is the outer guard for a search that ignores it.
     try:
-        result = subprocess.run(["java", *JVM, "-cp", f"/tmp/classes:{CLASSPATH}", "dcp.jacop.Runner"],
+        result = subprocess.run(["java", *JVM, heap(request), "-cp", f"/tmp/classes:{CLASSPATH}", "dcp.jacop.Runner"],
                                 input=json.dumps(request), text=True,
                                 timeout=request["execution_timeout"] + 5)
     except subprocess.TimeoutExpired:
