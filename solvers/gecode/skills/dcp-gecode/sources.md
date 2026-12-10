@@ -55,3 +55,5 @@ Documentation and sources:
 - The modelling and search lessons (branching styles, implied prefix bounds, partial
   sums over grids, products, restarts against in-order search, timings) come from
   a few hundred Gecode models written for a benchmark of constraint problems.
+
+- Verified by running (gecode_cpp image, 2026-12-10): `unary(home, s, IntArgs p, BoolVarArgs m)` and `cumulative(home, c, s, IntArgs w, IntArgs u, BoolVarArgs m)` are the optional-task forms (maximising the number present gave 2 of 3 in a tight horizon); `subcircuit` does not compile (not declared); `rel(*this, a >= 3000000000LL)` narrows the constant to `int` without warning (vacuous), `IntVar(*this, 0, 3000000000LL)` throws "empty domain".

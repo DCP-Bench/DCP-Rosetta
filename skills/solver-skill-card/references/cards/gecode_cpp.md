@@ -40,9 +40,10 @@ int main() {
   - counting: `distinct(*this, xs)`; `count(*this, xs, v, IRT_EQ, c)`
   - indexing/extensional: `element(*this, IntArgs(arr), idx, res)` (res = arr[idx], 0-based); `TupleSet ts(arity); ts.add(IntArgs({...})); ts.finalize(); extensional(*this, xs, ts)` (a `TupleSet` made without `arity` throws on `add`)
   - ordering: `rel(*this, xs, IRT_LQ)` (non-decreasing); `lex(*this, xs, IRT_LQ, ys)`
-  - graph: `circuit(*this, succ)`
-  - scheduling: `cumulative(*this, cap, starts, IntArgs(dur), IntArgs(use))`; `unary(*this, starts, IntArgs(dur))` (each start a distinct variable)
+  - graph: `circuit(*this, succ)` (all nodes are on the circuit; Gecode has no `subcircuit`)
+  - scheduling: `cumulative(*this, cap, starts, IntArgs(dur), IntArgs(use))`; `unary(*this, starts, IntArgs(dur))` (each start a distinct variable); optional tasks, `BoolVarArgs pres` true when the task runs: `unary(*this, starts, IntArgs(dur), pres)`, `cumulative(*this, cap, starts, IntArgs(dur), IntArgs(use), pres)`
 - **Objectives and solving:** derive from `IntMaximizeSpace` / `IntMinimizeSpace` with `IntVar cost() const override`; `BAB<M> e(new M)` (last `e.next()` is optimal); satisfaction: derive from `Space`, `DFS<M> e(new M); M* s = e.next();`; values: `s->x.val()`, `std::cout << s->xs`; link `-lgecodesearch -lgecodeminimodel -lgecodeint -lgecodekernel -lgecodesupport`
+- **Integer limit:** `IntVar` values are `int` (±2147483646); a `long long` constant beyond that is narrowed silently (`rel(*this, a >= 3000000000LL)` came out vacuous; `IntVar(*this, 0, 3000000000LL)` threw "empty domain"), so keep constants and sums in range.
 
 ## Efficient modelling
 Once the model is correct, these often help Gecode:

@@ -30,9 +30,10 @@ public class Knapsack {
 - **Other constraints:**
   - counting: `cp.post(allDifferent(xs))`
   - indexing/extensional: `element(arr, idx)` → `CPIntVar` (0-based; `arr` is `int[]` or `CPIntVar[]`); `cp.post(table(xs, rows))`
-  - graph: `cp.post(circuit(succ))`
-  - scheduling: `makeIntervalVar(cp, false, d)`; `start(iv)`; `end(iv)`; `cp.post(endBeforeStart(a, b))`; `cp.post(noOverlap(ivs))`; `makespan(ivs)`; `cp.post(le(sum(pulse(iv, h), ...), cap))` (cumulative)
+  - graph: `cp.post(circuit(succ))` (all nodes are on the circuit; MaxiCP 0.0.3 has no `subcircuit`)
+  - scheduling: `makeIntervalVar(cp, false, d)`; `start(iv)`; `end(iv)`; `cp.post(endBeforeStart(a, b))`; `cp.post(noOverlap(ivs))`; `makespan(ivs)`; optional task: `makeIntervalVar(cp, true, d)`, its presence is the `CPBoolVar` `iv.status()` (`cp.post(eq(iv.status(), b))`), and `noOverlap` and `pulse` skip absent ones; one of several machines: `cp.post(alternative(task, alts))` with `alts` optional intervals; `cp.post(le(sum(pulse(iv, h), ...), cap))` (cumulative)
 - **Objectives and solving:** `DFSearch s = makeDfs(cp, Searches.firstFailBinary(xs))`; `s.onSolution(() -> ...)` (read `x.min()` there; the last call is the optimum); `s.optimize(cp.minimize(obj))` or `cp.maximize(obj)`; satisfaction: `s.solve(st -> st.numberOfSolutions() >= 1)`
+- **Integer limit:** values are `int`; a `mul`/`sum` whose bounds would pass `Integer.MAX_VALUE` throws `IntOverFlowException`: keep sums and products within ±2147483646.
 
 ## Efficient modelling
 Once the model is correct, these often help MaxiCP:

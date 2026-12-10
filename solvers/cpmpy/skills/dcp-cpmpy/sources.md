@@ -49,3 +49,5 @@ Gaps the tester reported, and where they are now covered: no NoOverlap example (
 Naming paragraph); distinct-value objectives (Scheduling and objectives); job-order
 precedences (Scheduling and objectives); the eval assertion on built-in `sum` (fixed in
 `evals/evals.json`); solveAll with expression-valued constraints (All solutions).
+
+- Verified by running (cpmpy_python image, CPMpy 1.0.0, 2026-12-10): two variables created with the same `name="v"` make a satisfiable model report `unsat`; `cp.SubCircuit` does not exist (`cp.Circuit` only); `cp.NoOverlapOptional(start, duration, end, is_present)` exists and works under `Cumulative` with `demand=[d*p ...]` too (a Boolean times an int).
