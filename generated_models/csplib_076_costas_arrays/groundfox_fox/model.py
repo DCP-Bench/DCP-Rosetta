@@ -18,7 +18,7 @@
 # Print the Costas array (costas) as a list of n integers, 1-based indexing.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_076_costas_arrays.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_076_costas_arrays.json --check
@@ -32,7 +32,21 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    # Position indices 0..n-1, values 1..n; difference v-w is shifted by n-1 to stay non-negative.
+    structure = structure_block({
+        "Pos": list(range(n)),
+        "Val": list(range(1, n + 1)),
+        "Dv": list(range(0, 2 * n - 1)),
+        "Sub": [(v, w, v - w + n - 1) for v in range(1, n + 1) for w in range(1, n + 1) if v != w],
+        "Ps": [(l, i) for l in range(1, n) for i in range(0, n - l)],
+        "Pl": [(l, i, i + l) for l in range(1, n) for i in range(0, n - l)],
+    })
+    return """
 invocabulary { Pos/1 Val/1 Dv/1 Sub/3 Ps/2 Pl/3 }
 outvocabulary { costas/2 Dd/3 }
 theory {
@@ -45,17 +59,4 @@ theory {
     ! l : ! i : ! j [Pl(l,i,j)] : ! v [Val(v)] : ! w [Val(w)] : ! d [Sub(v,w,d)] : ~costas(i,v) | ~costas(j,w) | Dd(l,i,d).
     ! l : ! i [Ps(l,i)] : ! k [Ps(l,k) & i ~= k] : ! d [Dv(d)] : ~Dd(l,i,d) | ~Dd(l,k,d).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    # Position indices 0..n-1, values 1..n; difference v-w is shifted by n-1 to stay non-negative.
-    return {
-        "Pos": list(range(n)),
-        "Val": list(range(1, n + 1)),
-        "Dv": list(range(0, 2 * n - 1)),
-        "Sub": [(v, w, v - w + n - 1) for v in range(1, n + 1) for w in range(1, n + 1) if v != w],
-        "Ps": [(l, i) for l in range(1, n) for i in range(0, n - l)],
-        "Pl": [(l, i, i + l) for l in range(1, n) for i in range(0, n - l)],
-    }
+""" + structure

@@ -30,7 +30,7 @@
 # the grid holds 0. Every other cell holds a digit of an answer, and that digit may also be 0.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_021_crossfigures.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_021_crossfigures.json --check
@@ -308,12 +308,8 @@ _outputs = ["M/3"]
 for _key in KEYS:
     _outputs += [f"h{WID[_key]}/1", f"l{WID[_key]}/1"]
 
-FOX = (
-    "invocabulary { " + " ".join(_inputs) + " }\n"
-    "outvocabulary { " + " ".join(_outputs) + " }\n"
-    "theory {\n" + _theory() + "\n}\n"
-)
-FLAGS = []
+from dcp_fox import structure_block
+
 
 
 def _forbidden_pairs(key):
@@ -323,7 +319,7 @@ def _forbidden_pairs(key):
     return [(h, l) for h in _hi_values(length) for l in _lo_values(length) if (h, l) not in allowed]
 
 
-def structure(instance):
+def fox(instance):
     s = {"domain": range(100), "Digit": range(10), "Zero": [0],
          "Hi2": _hi_values(2), "Hi3": _hi_values(3), "Hi4": _hi_values(4),
          "Lo": _lo_values(3), "Lo2": _lo_values(2)}
@@ -344,4 +340,10 @@ def structure(instance):
             s[f"rh{j}"] = sorted({(*_pair(x), *_pair(z), _pair(y)[0]) for x, z, y in tuples})
             s[f"rl{j}"] = sorted({(*_pair(x), *_pair(z), _pair(y)[1]) for x, z, y in tuples})
             s[f"n{j}"] = sorted({(*_pair(x), *_pair(z)) for x, z in UNSUP[j]})
-    return s
+    FOX = (
+        "invocabulary { " + " ".join(_inputs) + " }\n"
+        "outvocabulary { " + " ".join(_outputs) + " }\n"
+        "theory {\n" + _theory() + "\n}\n"
+    )
+    structure = structure_block(s)
+    return FOX + structure

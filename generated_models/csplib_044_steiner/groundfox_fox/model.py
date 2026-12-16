@@ -13,7 +13,7 @@
 # element j is part of triple i, and false otherwise.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_044_steiner.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_044_steiner.json --check
@@ -27,7 +27,19 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    T = n * (n - 1) // 6
+    structure = structure_block({
+        "domain": list(range(max(n, T, 3))),
+        "Row": list(range(T)),
+        "Col": list(range(n)),
+        "K": [0, 1, 2],
+    })
+    return """
 invocabulary { Row/1 Col/1 K/1 }
 outvocabulary { sets/3 pick/3 }
 theory {
@@ -42,15 +54,4 @@ theory {
     ! r [Row(r)] : ! k [K(k)] : ! a [Col(a)] : ! b [Col(b) & a ~= b] : ~pick(r,k,a) | ~pick(r,k,b).
     ! r [Row(r)] : ! s [Row(s) & r ~= s] : ! a [Col(a)] : ! b [Col(b) & a ~= b] : ~sets(r,a,1) | ~sets(r,b,1) | ~sets(s,a,1) | ~sets(s,b,1).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    T = n * (n - 1) // 6
-    return {
-        "domain": list(range(max(n, T, 3))),
-        "Row": list(range(T)),
-        "Col": list(range(n)),
-        "K": [0, 1, 2],
-    }
+""" + structure

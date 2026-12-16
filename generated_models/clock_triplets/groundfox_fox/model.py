@@ -7,7 +7,7 @@
 # from 1 to 12.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/clock_triplets.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py clock_triplets.json --check
@@ -24,7 +24,14 @@ _lines = []
 for (p, q, r) in _triples:
     _lines.append("    ! a : ! b : ! c [Bad(a, b, c)] : ~x(%d, a) | ~x(%d, b) | ~x(%d, c)." % (p, q, r))
 
-FOX = """
+from dcp_fox import structure_block
+
+
+
+def fox(instance):
+    vals = range(1, FACE + 1)
+    bad = [(a, b, c) for a in vals for b in vals for c in vals if a + b + c > LIMIT]
+    FOX = """
 invocabulary { Pos/1 Val/1 Bad/3 }
 outvocabulary { x/2 }
 theory {
@@ -34,9 +41,5 @@ theory {
 %s
 }
 """ % "\n".join(_lines)
-
-
-def structure(instance):
-    vals = range(1, FACE + 1)
-    bad = [(a, b, c) for a in vals for b in vals for c in vals if a + b + c > LIMIT]
-    return {"Pos": range(FACE), "Val": vals, "Bad": bad}
+    structure = structure_block({"Pos": range(FACE), "Val": vals, "Bad": bad})
+    return FOX + structure

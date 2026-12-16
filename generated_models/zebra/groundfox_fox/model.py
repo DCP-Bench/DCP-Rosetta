@@ -19,7 +19,7 @@
 # nations, jobs, pets, drinks). The same number represents the same house.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/zebra.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py zebra.json --check
@@ -80,20 +80,23 @@ CLUES = (
     + "! h [House(h)] : ~nations(0, h) | colors(1, h) | colors(2, h) | colors(3, h).\n"
 )
 
-FOX = (
-    "invocabulary { House/1 Val/1 Next/2 Adj/2 }\n"
-    "outvocabulary { " + " ".join(f"{a}/2" for a in ATTRS) + " }\n"
-    "theory {\n"
-    + "".join(_bijection(a) for a in ATTRS)
-    + CLUES
-    + "}\n"
-)
+from dcp_fox import structure_block
 
 
-def structure(instance):
-    return {
+
+def fox(instance):
+    FOX = (
+        "invocabulary { House/1 Val/1 Next/2 Adj/2 }\n"
+        "outvocabulary { " + " ".join(f"{a}/2" for a in ATTRS) + " }\n"
+        "theory {\n"
+        + "".join(_bijection(a) for a in ATTRS)
+        + CLUES
+        + "}\n"
+    )
+    structure = structure_block({
         "House": range(5),
         "Val": range(5),
         "Next": [(h, h + 1) for h in range(4)],
         "Adj": [(h, g) for h in range(5) for g in range(5) if abs(h - g) == 1],
-    }
+    })
+    return FOX + structure

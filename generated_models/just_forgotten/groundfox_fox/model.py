@@ -10,7 +10,7 @@
 # Print Joe's account number (x) as a list of n integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/just_forgotten.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py just_forgotten.json --check
@@ -45,14 +45,16 @@ def _theory():
     )
 
 
-FOX = _theory()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     sets = instance["sets"]
     target = instance["num_correct_digits"]
     n = len(sets[0])
-    return {
+    FOX = _theory()
+    structure = structure_block({
         "domain": range(0, n + 1),
         "Pos": range(n),
         "Digit": range(n),
@@ -63,4 +65,5 @@ def structure(instance):
         "Layer": range(n + 1),
         "Last": [n],
         "Target": [target],
-    }
+    })
+    return FOX + structure

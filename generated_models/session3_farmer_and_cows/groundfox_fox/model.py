@@ -10,7 +10,7 @@
 # that cow 1 goes to son 0, cow 2 to son 1, cow 3 to son 0, and cow 4 to son 2.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session3_farmer_and_cows.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session3_farmer_and_cows.json --check
@@ -25,35 +25,7 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
-invocabulary { Cow/1 Lay/1 Last/1 Son/1 Share/1 Next/2 WL/2 Take/4 TakeBan/2 Skip/3 SkipBan/2 CS/2 CInc/3 CTop/2 }
-outvocabulary { cow_assignments/2 mil/3 cc/3 }
-theory {
-    ! c [Cow(c)] : ? s [Son(s)] : cow_assignments(c, s).
-    ! c [Cow(c)] : ! s [Son(s)] : ! t [Son(t) & s ~= t] : ~cow_assignments(c, s) | ~cow_assignments(c, t).
-
-    ! s [Son(s)] : mil(0, s, 0).
-    ! c [Lay(c)] : ! s [Son(s)] : ? m [WL(c, m)] : mil(c, s, m).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! m [WL(c, m)] : ! m2 [Take(c, d, m, m2)] : ! s [Son(s)] : ~mil(c, s, m) | ~cow_assignments(c, s) | mil(d, s, m2).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! m [Skip(c, d, m)] : ! s [Son(s)] : ~mil(c, s, m) | cow_assignments(c, s) | mil(d, s, m).
-    ! c [Cow(c)] : ! m [TakeBan(c, m)] : ! s [Son(s)] : ~mil(c, s, m) | ~cow_assignments(c, s).
-    ! c [Cow(c)] : ! m [SkipBan(c, m)] : ! s [Son(s)] : ~mil(c, s, m) | cow_assignments(c, s).
-    ! c [Last(c)] : ! m [Share(m)] : ! s [Son(s)] : mil(c, s, m).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! m2 [WL(d, m2)] : ! m [Take(c, d, m, m2)] : ! s [Son(s)] : ~mil(d, s, m2) | ~cow_assignments(c, s) | mil(c, s, m).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! m2 [Skip(c, d, m2)] : ! s [Son(s)] : ~mil(d, s, m2) | cow_assignments(c, s) | mil(c, s, m2).
-
-    ! s [Son(s)] : cc(0, s, 0).
-    ! c [Lay(c)] : ! s [Son(s)] : ? j [CS(s, j)] : cc(c, s, j).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j2 [CS(s, j2)] : ! j [CInc(s, j, j2)] : ~cc(d, s, j2) | ~cow_assignments(c, s) | cc(c, s, j).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j2 [CS(s, j2)] : ~cc(d, s, j2) | cow_assignments(c, s) | cc(c, s, j2).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j [CS(s, j)] : ! j2 [CInc(s, j, j2)] : ~cc(c, s, j) | ~cow_assignments(c, s) | cc(d, s, j2).
-    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j [CS(s, j)] : ~cc(c, s, j) | cow_assignments(c, s) | cc(d, s, j).
-    ! c [Cow(c)] : ! s [Son(s)] : ! j [CTop(s, j)] : ~cc(c, s, j) | ~cow_assignments(c, s).
-    ! c [Last(c)] : ! s [Son(s)] : ! j [CTop(s, j)] : cc(c, s, j).
-}
-"""
-
-FLAGS = []
+from dcp_fox import structure_block
 
 
 def _windows(n, total_share):
@@ -76,7 +48,7 @@ def _windows(n, total_share):
     return windows
 
 
-def structure(instance):
+def fox(instance):
     n = instance["num_cows"]
     k = instance["num_sons"]
     cps = instance["cows_per_son"]
@@ -109,7 +81,7 @@ def structure(instance):
 
     wl = [(c, m) for c in layers for m in sorted(W[c])]
     domain = set(range(max(n, k, max(cps) if cps else 0, max(T, 0)) + 1))
-    return {
+    structure = structure_block({
         "domain": sorted(domain),
         "Cow": cows,
         "Lay": layers,
@@ -125,4 +97,31 @@ def structure(instance):
         "CS": cs,
         "CInc": cinc,
         "CTop": ctop,
-    }
+    })
+    return """
+invocabulary { Cow/1 Lay/1 Last/1 Son/1 Share/1 Next/2 WL/2 Take/4 TakeBan/2 Skip/3 SkipBan/2 CS/2 CInc/3 CTop/2 }
+outvocabulary { cow_assignments/2 mil/3 cc/3 }
+theory {
+    ! c [Cow(c)] : ? s [Son(s)] : cow_assignments(c, s).
+    ! c [Cow(c)] : ! s [Son(s)] : ! t [Son(t) & s ~= t] : ~cow_assignments(c, s) | ~cow_assignments(c, t).
+
+    ! s [Son(s)] : mil(0, s, 0).
+    ! c [Lay(c)] : ! s [Son(s)] : ? m [WL(c, m)] : mil(c, s, m).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! m [WL(c, m)] : ! m2 [Take(c, d, m, m2)] : ! s [Son(s)] : ~mil(c, s, m) | ~cow_assignments(c, s) | mil(d, s, m2).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! m [Skip(c, d, m)] : ! s [Son(s)] : ~mil(c, s, m) | cow_assignments(c, s) | mil(d, s, m).
+    ! c [Cow(c)] : ! m [TakeBan(c, m)] : ! s [Son(s)] : ~mil(c, s, m) | ~cow_assignments(c, s).
+    ! c [Cow(c)] : ! m [SkipBan(c, m)] : ! s [Son(s)] : ~mil(c, s, m) | cow_assignments(c, s).
+    ! c [Last(c)] : ! m [Share(m)] : ! s [Son(s)] : mil(c, s, m).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! m2 [WL(d, m2)] : ! m [Take(c, d, m, m2)] : ! s [Son(s)] : ~mil(d, s, m2) | ~cow_assignments(c, s) | mil(c, s, m).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! m2 [Skip(c, d, m2)] : ! s [Son(s)] : ~mil(d, s, m2) | cow_assignments(c, s) | mil(c, s, m2).
+
+    ! s [Son(s)] : cc(0, s, 0).
+    ! c [Lay(c)] : ! s [Son(s)] : ? j [CS(s, j)] : cc(c, s, j).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j2 [CS(s, j2)] : ! j [CInc(s, j, j2)] : ~cc(d, s, j2) | ~cow_assignments(c, s) | cc(c, s, j).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j2 [CS(s, j2)] : ~cc(d, s, j2) | cow_assignments(c, s) | cc(c, s, j2).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j [CS(s, j)] : ! j2 [CInc(s, j, j2)] : ~cc(c, s, j) | ~cow_assignments(c, s) | cc(d, s, j2).
+    ! c [Cow(c)] : ! d [Next(c, d)] : ! s [Son(s)] : ! j [CS(s, j)] : ~cc(c, s, j) | cow_assignments(c, s) | cc(d, s, j).
+    ! c [Cow(c)] : ! s [Son(s)] : ! j [CTop(s, j)] : ~cc(c, s, j) | ~cow_assignments(c, s).
+    ! c [Last(c)] : ! s [Son(s)] : ! j [CTop(s, j)] : cc(c, s, j).
+}
+""" + structure

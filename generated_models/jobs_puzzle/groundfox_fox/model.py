@@ -13,7 +13,7 @@
 # police_officer, teacher, actor, boxer).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/jobs_puzzle.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py jobs_puzzle.json --check
@@ -51,8 +51,11 @@ _lines += [
     "    ! p [Per(p)] : ~chef(p) | ~police_officer(p).",
     "}",
 ]
-FOX = "\n".join(_lines) + "\n"
+from dcp_fox import structure_block
 
 
-def structure(instance):
-    return {"Per": range(4), "Zero": [0], "Three": [3]}
+
+def fox(instance):
+    FOX = "\n".join(_lines) + "\n"
+    structure = structure_block({"Per": range(4), "Zero": [0], "Three": [3]})
+    return FOX + structure

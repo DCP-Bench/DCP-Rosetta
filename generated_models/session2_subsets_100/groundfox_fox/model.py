@@ -10,7 +10,7 @@
 # not.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session2_subsets_100.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session2_subsets_100.json --check
@@ -54,10 +54,11 @@ def _theory():
     )
 
 
-FOX = _theory()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     a = instance["A"]
     n = len(a)
     m = sum(abs(x) for x in a)  # every partial difference lies in [-m, m]
@@ -67,7 +68,8 @@ def structure(instance):
     sub_t = [(i, d, d - a[i]) for i in range(n) for d in diffs if 0 <= d - a[i] <= top]
     ok_s = [(i, d) for i in range(n) for d in diffs if 0 <= d + a[i] <= top]
     ok_t = [(i, d) for i in range(n) for d in diffs if 0 <= d - a[i] <= top]
-    return {
+    FOX = _theory()
+    structure = structure_block({
         "domain": range(0, max(top, n, 3) + 1),
         "Elem": range(n),
         "Layer": range(n + 1),
@@ -80,4 +82,5 @@ def structure(instance):
         "SubT": sub_t,
         "OkS": ok_s,
         "OkT": ok_t,
-    }
+    })
+    return FOX + structure

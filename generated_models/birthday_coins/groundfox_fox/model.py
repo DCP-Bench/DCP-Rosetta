@@ -13,7 +13,7 @@
 # Print the number of half-crowns he was given (half_crowns).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/birthday_coins.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py birthday_coins.json --check
@@ -29,7 +29,41 @@
 # Money is counted in sixpences: a half-crown is 5 units, a shilling 2, a sixpence 1; the
 # total is 306 pence = 51 units; the coin count is 15. Two layered chains of partial sums
 # (units and coins) are walked backwards from the final state, one layer per coin kind.
-FOX = """
+from dcp_fox import structure_block
+
+
+
+def fox(instance):
+    cnt = list(range(16))          # coins of one kind: 0..15
+    ubad, cbad = 52, 16            # sentinel states for "sum overflowed or went negative"
+    us = list(range(52)) + [ubad]  # unit sums 0..51 (+ sentinel)
+    cs = list(range(16)) + [cbad]  # coin counts 0..15 (+ sentinel)
+
+    def table(weight, states, bad):
+        rows = []
+        for y in states:
+            if y == bad:
+                continue
+            for c in cnt:
+                x = y - weight * c
+                rows.append((y, c, x if x >= 0 else bad))
+        return rows
+    structure = structure_block({
+        "domain": list(range(0, 60)),
+        "Cnt": cnt,
+        "US": us,
+        "UBad": [ubad],
+        "CS": cs,
+        "CBad": [cbad],
+        "Zero": [0],
+        "UTarget": [51],
+        "CTarget": [15],
+        "Us0": table(5, us, ubad),   # half-crown = 30d = 5 units
+        "Us1": table(2, us, ubad),   # shilling = 12d = 2 units
+        "Us2": table(1, us, ubad),   # sixpence = 6d = 1 unit
+        "Cs": table(1, cs, cbad),
+    })
+    return """
 invocabulary { Cnt/1 US/1 UBad/1 CS/1 CBad/1 Zero/1 UTarget/1 CTarget/1 Us0/3 Us1/3 Us2/3 Cs/3 }
 outvocabulary { half_crowns/1 shilling/1 sixpence/1 UC/2 NC/2 }
 theory {
@@ -66,37 +100,4 @@ theory {
     ! y [CS(y) & ~CTarget(y)] : ~NC(3,y).
     ? y [CTarget(y)] : NC(3,y).
 }
-"""
-
-
-def structure(instance):
-    cnt = list(range(16))          # coins of one kind: 0..15
-    ubad, cbad = 52, 16            # sentinel states for "sum overflowed or went negative"
-    us = list(range(52)) + [ubad]  # unit sums 0..51 (+ sentinel)
-    cs = list(range(16)) + [cbad]  # coin counts 0..15 (+ sentinel)
-
-    def table(weight, states, bad):
-        rows = []
-        for y in states:
-            if y == bad:
-                continue
-            for c in cnt:
-                x = y - weight * c
-                rows.append((y, c, x if x >= 0 else bad))
-        return rows
-
-    return {
-        "domain": list(range(0, 60)),
-        "Cnt": cnt,
-        "US": us,
-        "UBad": [ubad],
-        "CS": cs,
-        "CBad": [cbad],
-        "Zero": [0],
-        "UTarget": [51],
-        "CTarget": [15],
-        "Us0": table(5, us, ubad),   # half-crown = 30d = 5 units
-        "Us1": table(2, us, ubad),   # shilling = 12d = 2 units
-        "Us2": table(1, us, ubad),   # sixpence = 6d = 1 unit
-        "Cs": table(1, cs, cbad),
-    }
+""" + structure

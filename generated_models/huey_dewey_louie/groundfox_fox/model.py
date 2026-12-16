@@ -10,7 +10,7 @@
 # Print whether Huey, Dewey, and Louie (huey, dewey, louie) are guilty or not.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/huey_dewey_louie.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py huey_dewey_louie.json --check
@@ -23,7 +23,16 @@
 #   Louie: Dewey and Louie are not both guilty.
 # Output whether each of huey, dewey, louie is guilty (1) or not (0).
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    structure = structure_block({
+        "domain": [0, 1],
+        "Bit": [0, 1],
+        "One": [1],
+    })
+    return """
 invocabulary { Bit/1 One/1 }
 outvocabulary { huey/1 dewey/1 louie/1 }
 theory {
@@ -38,12 +47,4 @@ theory {
     ! x [One(x)] : ~huey(x) | dewey(x).
     ! x [One(x)] : ~dewey(x) | ~louie(x).
 }
-"""
-
-
-def structure(instance):
-    return {
-        "domain": [0, 1],
-        "Bit": [0, 1],
-        "One": [1],
-    }
+""" + structure

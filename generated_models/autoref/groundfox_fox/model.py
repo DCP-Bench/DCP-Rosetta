@@ -7,7 +7,7 @@
 # Print the series S (s).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/autoref.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py autoref.json --check
@@ -20,7 +20,26 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    m = instance["m"]
+    top = max(n + 2, m)
+    structure = structure_block({
+        "domain": range(top + 1),
+        "Pq": range(n + 2),
+        "Val": range(n + 1),
+        "Nx": [(j, j + 1) for j in range(n + 2)],
+        "Ns": [(k, k + 1) for k in range(n)],
+        "Zr": [0],
+        "Ls": [n + 2],
+        "Fx": [(n + 1, m)],
+        "Hs": list(range(n)),
+        "Hp": list(range(1, n + 1)),
+    })
+    return """
 invocabulary { Pq/1 Val/1 Nx/2 Ns/2 Zr/1 Ls/1 Fx/2 Hs/1 Hp/1 }
 outvocabulary { s/2 Cn/3 }
 theory {
@@ -37,22 +56,4 @@ theory {
     ! l [Ls(l)] : ! i [Val(i)] : ! k [Val(k)] : ~s(i, k) | Cn(l, i, k).
     ! p : ! v [Fx(p, v)] : s(p, v).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    m = instance["m"]
-    top = max(n + 2, m)
-    return {
-        "domain": range(top + 1),
-        "Pq": range(n + 2),
-        "Val": range(n + 1),
-        "Nx": [(j, j + 1) for j in range(n + 2)],
-        "Ns": [(k, k + 1) for k in range(n)],
-        "Zr": [0],
-        "Ls": [n + 2],
-        "Fx": [(n + 1, m)],
-        "Hs": list(range(n)),
-        "Hp": list(range(1, n + 1)),
-    }
+""" + structure

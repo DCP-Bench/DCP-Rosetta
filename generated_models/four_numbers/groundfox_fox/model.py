@@ -10,42 +10,63 @@
 # Print the list of three integers (x) that satisfies the above conditions.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/four_numbers.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py four_numbers.json --check
+# Model: x(j, v) says that the j-th of the three chosen numbers is v. P(m, t) says that the
+# subset sum for subset mask m (bit 1 = first number, 2 = second, 4 = third) is t. Hit(i, m)
+# says that the subset with mask m produces the i-th input number.
+# Data: the positions, values, the sums table Add (u + w = t up to 30) and the input numbers
+# (Eq). The theory chooses the three numbers.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    numbers = instance["numbers"]
+    # Add(u, w, u+w): two sums u and w give u+w, kept within 1..30 (hand-derived: 3 numbers of at most 10).
+    add = [(u, w, u + w) for u in range(1, 31) for w in range(1, 31) if u + w <= 30]
+    structure = structure_block({
+        # domain: the numbers used, 0..30.
+        "domain": range(31),
+        # Pos: the three chosen numbers (0, 1, 2).
+        "Pos": range(3),
+        # Val: the allowed values 1..10 for each chosen number.
+        "Val": range(1, 11),
+        # Tv: the possible subset sums 1..30.
+        "Tv": range(1, 31),
+        # Idx: the indexes of the input numbers.
+        "Idx": range(len(numbers)),
+        # Mask: the non-empty subsets of the three numbers, as bit masks 1..7.
+        "Mask": range(1, 8),
+        # Add: see above.
+        "Add": add,
+        # Eq(i, n): input number i has the value n.
+        "Eq": [(i, n) for i, n in enumerate(numbers)],
+    })
+    return """
 invocabulary { Pos/1 Val/1 Tv/1 Idx/1 Mask/1 Add/3 Eq/2 }
 outvocabulary { x/2 P/2 Hit/2 }
 theory {
+    // Each of the three chosen numbers has exactly one value between 1 and 10.
     ! j [Pos(j)] : ? v [Val(v)] : x(j, v).
     ! j [Pos(j)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~x(j, v) | ~x(j, w).
+
+    // The subset sums for the single numbers are the numbers themselves.
     ! u [Val(u)] : ~x(0, u) | P(1, u).
     ! u [Val(u)] : ~x(1, u) | P(2, u).
     ! u [Val(u)] : ~x(2, u) | P(4, u).
+
+    // The subset sums for pairs and for all three numbers add the chosen numbers.
     ! u [Val(u)] : ! w [Val(w)] : ! t [Add(u, w, t)] : ~x(0, u) | ~x(1, w) | P(3, t).
     ! u [Val(u)] : ! w [Val(w)] : ! t [Add(u, w, t)] : ~x(0, u) | ~x(2, w) | P(5, t).
     ! u [Val(u)] : ! w [Val(w)] : ! t [Add(u, w, t)] : ~x(1, u) | ~x(2, w) | P(6, t).
     ! u [Tv(u)] : ! w [Val(w)] : ! t [Add(u, w, t)] : ~P(3, u) | ~x(2, w) | P(7, t).
+
+    // Each input number is produced by some subset sum (Hit names the subset).
     ! i [Idx(i)] : ? m [Mask(m)] : Hit(i, m).
+    // A subset that produces input number i has a sum equal to that number.
     ! i [Idx(i)] : ! m [Mask(m)] : ! t [Tv(t) & ~Eq(i, t)] : ~Hit(i, m) | ~P(m, t).
 }
-"""
-
-FLAGS = []
-
-
-def structure(instance):
-    numbers = instance["numbers"]
-    add = [(u, w, u + w) for u in range(1, 31) for w in range(1, 31) if u + w <= 30]
-    return {
-        "domain": range(31),
-        "Pos": range(3),
-        "Val": range(1, 11),
-        "Tv": range(1, 31),
-        "Idx": range(len(numbers)),
-        "Mask": range(1, 8),
-        "Add": add,
-        "Eq": [(i, n) for i, n in enumerate(numbers)],
-    }
+""" + structure

@@ -13,7 +13,7 @@
 # Print the solution (grid) as a list of lists of integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_014_solitaire_battleships.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_014_solitaire_battleships.json --check
@@ -176,10 +176,11 @@ def _build_fox():
     return "\n".join(lines) + "\n"
 
 
-FOX = _build_fox()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     R = instance["rows"]
     C = instance["cols"]
     rowsum = instance["rowsum"]
@@ -252,4 +253,6 @@ def structure(instance):
             out["Sd%d_%d" % (q, k)] = [(i, j, i + k, j) for i, j in cells if nb(i, j, k, 0)]
         out["NoH%d" % q] = [(i, j) for i, j in cells if not nb(i, j, 0, q - 1)]
         out["NoV%d" % q] = [(i, j) for i, j in cells if not nb(i, j, q - 1, 0)]
-    return out
+    FOX = _build_fox()
+    structure = structure_block(out)
+    return FOX + structure

@@ -17,7 +17,7 @@
 # Print the completed grid (x) as a list of lists of integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/calvin_puzzle.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py calvin_puzzle.json --check
@@ -31,7 +31,27 @@
 # Mv(i, j) marks the cells that have at least one outgoing move; the others cannot hold a
 # number that has a successor.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    N = n * n
+    # Type I: exactly three squares apart horizontally or vertically.
+    # Type II: exactly two squares apart diagonally.
+    steps = {(0, 3), (3, 0), (2, 2)}
+    moves = [(i, j, k, l)
+             for i in range(n) for j in range(n) for k in range(n) for l in range(n)
+             if (abs(i - k), abs(j - l)) in steps]
+    has_move = sorted({(i, j) for i, j, _, _ in moves})
+    structure = structure_block({
+        "Idx": range(n),
+        "Val": range(1, N + 1),
+        "Succ": [(v, v + 1) for v in range(1, N)],
+        "Move": moves,
+        "Mv": has_move,
+    })
+    return """
 invocabulary { Idx/1 Val/1 Succ/2 Move/4 Mv/2 }
 outvocabulary { x/3 }
 theory {
@@ -42,23 +62,4 @@ theory {
     ! i [Idx(i)] : ! j [Mv(i, j)] : ! v [Val(v)] : ! w [Succ(v, w)] : ? k [Idx(k)] : ? l [Move(i, j, k, l)] : x(k, l, w) | ~x(i, j, v).
     ! i [Idx(i)] : ! j [Idx(j) & ~Mv(i, j)] : ! v [Val(v)] : ! w [Succ(v, w)] : ~x(i, j, v).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    N = n * n
-    # Type I: exactly three squares apart horizontally or vertically.
-    # Type II: exactly two squares apart diagonally.
-    steps = {(0, 3), (3, 0), (2, 2)}
-    moves = [(i, j, k, l)
-             for i in range(n) for j in range(n) for k in range(n) for l in range(n)
-             if (abs(i - k), abs(j - l)) in steps]
-    has_move = sorted({(i, j) for i, j, _, _ in moves})
-    return {
-        "Idx": range(n),
-        "Val": range(1, N + 1),
-        "Succ": [(v, v + 1) for v in range(1, N)],
-        "Move": moves,
-        "Mv": has_move,
-    }
+""" + structure

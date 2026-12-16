@@ -17,7 +17,7 @@
 # Print the weights (a, b, c, d, e, f, g, h, i, j, k, l, m) that satisfy the conditions above.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/hanging_weights.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py hanging_weights.json --check
@@ -27,7 +27,35 @@
 # arithmetic data relations; sums of weights are auxiliary outputs defined by sentences.
 # structure() only supplies the arithmetic tables (addition, scaling, equality), never values.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    top = 104
+    num = list(range(0, top + 1))
+    val = list(range(1, 14))
+    structure = structure_block({
+        "Val": val,
+        "Num": num,
+        "Sr": list(range(2, 27)),
+        # sums: x + y = s over the numeric domain
+        "Add": [(x, y, s) for x in num for y in num for s in [x + y] if s <= top],
+        # 3x + 2y = s  (x a sum, y a weight)
+        "Lin32": [(x, y, 3 * x + 2 * y) for x in num for y in val if 3 * x + 2 * y <= top],
+        # 2x + y = s  (x a sum, y a weight)
+        "Lin21": [(x, y, 2 * x + y) for x in num for y in val if 2 * x + y <= top],
+        # s = l + 4m  (x = m, y = l)
+        "Lin4": [(x, y, y + 4 * x) for x in val for y in val if y + 4 * x <= top],
+        # scalar relations between two values
+        "T4": [(x, 4 * x) for x in val if 4 * x in val],
+        "T5": [(x, 5 * x) for x in val if 5 * x in val],
+        "T32": [(x, y) for x in num for y in num if 3 * x == 2 * y],
+        "T43": [(x, y) for x in num for y in num if 4 * x == 3 * y],
+        "Id": [(x, x) for x in num],
+        # 3x = 2r + 3y : allowed (h, R, i) triples of the bar balance
+        "Ok6": [(x, r, y) for x in val for r in range(2, 27) for y in val if 3 * x == 2 * r + 3 * y],
+    })
+    return """
 invocabulary { Val/1 Num/1 Sr/1 Add/3 Lin32/3 Lin21/3 Lin4/3 T4/2 T5/2 T32/2 T43/2 Id/2 Ok6/3 }
 outvocabulary { a/1 b/1 c/1 d/1 e/1 f/1 g/1 h/1 i/1 j/1 k/1 l/1 m/1
                 P/1 Q/1 R/1 H/1 A/1 JK/1 G/1 JKG/1 JKGP/1 W1/1 W2/1 S4/1 Lhs/1 Rhs/1 Tl/1 }
@@ -167,31 +195,4 @@ theory {
     ! x [Num(x)] : ! y [Num(y)] : ! s [Add(x, y, s)] : ~JKGP(x) | ~Q(y) | W2(s).
     ! x [Num(x)] : ! y [Num(y) & ~T43(x, y)] : ~W1(x) | ~W2(y).
 }
-"""
-
-
-def structure(instance):
-    top = 104
-    num = list(range(0, top + 1))
-    val = list(range(1, 14))
-    return {
-        "Val": val,
-        "Num": num,
-        "Sr": list(range(2, 27)),
-        # sums: x + y = s over the numeric domain
-        "Add": [(x, y, s) for x in num for y in num for s in [x + y] if s <= top],
-        # 3x + 2y = s  (x a sum, y a weight)
-        "Lin32": [(x, y, 3 * x + 2 * y) for x in num for y in val if 3 * x + 2 * y <= top],
-        # 2x + y = s  (x a sum, y a weight)
-        "Lin21": [(x, y, 2 * x + y) for x in num for y in val if 2 * x + y <= top],
-        # s = l + 4m  (x = m, y = l)
-        "Lin4": [(x, y, y + 4 * x) for x in val for y in val if y + 4 * x <= top],
-        # scalar relations between two values
-        "T4": [(x, 4 * x) for x in val if 4 * x in val],
-        "T5": [(x, 5 * x) for x in val if 5 * x in val],
-        "T32": [(x, y) for x in num for y in num if 3 * x == 2 * y],
-        "T43": [(x, y) for x in num for y in num if 4 * x == 3 * y],
-        "Id": [(x, x) for x in num],
-        # 3x = 2r + 3y : allowed (h, R, i) triples of the bar balance
-        "Ok6": [(x, r, y) for x in val for r in range(2, 27) for y in val if 3 * x == 2 * r + 3 * y],
-    }
+""" + structure

@@ -18,7 +18,7 @@
 # the team playing home in week w and period p. The teams are numbered from 1 to n.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_026_sports_tournament_scheduling.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_026_sports_tournament_scheduling.json --check
@@ -32,7 +32,18 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n_teams"]
+    structure = structure_block({
+        "domain": range(n + 1),
+        "Wk": range(n - 1),
+        "Pr": range(n // 2),
+        "Tm": range(1, n + 1),
+    })
+    return """
 invocabulary { Wk/1 Pr/1 Tm/1 }
 outvocabulary { home/3 away/3 pl/3 g/4 h/3 }
 theory {
@@ -55,14 +66,4 @@ theory {
     ! t [Tm(t)] : ! u [Tm(u) & ~(t = u)] : ! w [Wk(w)] : ! w2 [Wk(w2) & ~(w = w2)] : ! p [Pr(p)] : ! p2 [Pr(p2)] : ~g(w, p, t, u) | ~g(w2, p2, t, u).
     ! t [Tm(t)] : ! u [Tm(u) & ~(t = u)] : ! w [Wk(w)] : ! p [Pr(p)] : ! p2 [Pr(p2) & ~(p = p2)] : ~g(w, p, t, u) | ~g(w, p2, t, u).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n_teams"]
-    return {
-        "domain": range(n + 1),
-        "Wk": range(n - 1),
-        "Pr": range(n // 2),
-        "Tm": range(1, n + 1),
-    }
+""" + structure

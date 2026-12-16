@@ -22,7 +22,7 @@
 # Print the solved grid (x) as a list of lists of integers ranging from 1 to 6.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/kenken.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py kenken.json --check
@@ -34,27 +34,7 @@
 # product or exact quotient is the result for two cells, and the tuples whose sum or product is the
 # result for three to five cells. The cells of cage k are the slots Sl0..Sl4 of k.
 
-FOX = """
-invocabulary { Row/1 Col/1 Val/1 Cell/1 Rw/2 Cl/2 Ar1/1 Ar2/1 Ar3/1 Ar4/1 Ar5/1 Sl0/2 Sl1/2 Sl2/2 Sl3/2 Sl4/2 A1/2 A2/3 A3/4 A4/5 A5/6 }
-outvocabulary { x/3 }
-theory {
-    ! r [Row(r)] : ! c [Col(c)] : ? v [Val(v)] : x(r, c, v).
-    ! r [Row(r)] : ! c [Col(c)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~x(r, c, v) | ~x(r, c, w).
-    ! r [Row(r)] : ! v [Val(v)] : ? c [Col(c)] : x(r, c, v).
-    ! r [Row(r)] : ! v [Val(v)] : ! c [Col(c)] : ! d [Col(d) & c ~= d] : ~x(r, c, v) | ~x(r, d, v).
-    ! c [Col(c)] : ! v [Val(v)] : ? r [Row(r)] : x(r, c, v).
-    ! c [Col(c)] : ! v [Val(v)] : ! r [Row(r)] : ! s [Row(s) & r ~= s] : ~x(r, c, v) | ~x(s, c, v).
-
-    ! k [Ar1(k)] : ! v [Val(v) & ~A1(k, v)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ~x(r, c, v).
-
-    ! k [Ar2(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2) & ~A2(k, v1, v2)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ~x(r, c, v1) | ~x(s, d, v2).
-
-    ! k [Ar3(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2)] : ! v3 [Val(v3) & ~A3(k, v1, v2, v3)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ! t [Sl2(k, t)] : ! u [Rw(t, u)] : ! e [Cl(t, e)] : ~x(r, c, v1) | ~x(s, d, v2) | ~x(u, e, v3).
-
-    ! k [Ar4(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2)] : ! v3 [Val(v3)] : ! v4 [Val(v4) & ~A4(k, v1, v2, v3, v4)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ! t [Sl2(k, t)] : ! u [Rw(t, u)] : ! e [Cl(t, e)] : ! q [Sl3(k, q)] : ! w [Rw(q, w)] : ! f [Cl(q, f)] : ~x(r, c, v1) | ~x(s, d, v2) | ~x(u, e, v3) | ~x(w, f, v4).
-    ! k [Ar5(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2)] : ! v3 [Val(v3)] : ! v4 [Val(v4)] : ! v5 [Val(v5) & ~A5(k, v1, v2, v3, v4, v5)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ! t [Sl2(k, t)] : ! u [Rw(t, u)] : ! e [Cl(t, e)] : ! q [Sl3(k, q)] : ! w [Rw(q, w)] : ! f [Cl(q, f)] : ! y [Sl4(k, y)] : ! z [Rw(y, z)] : ! g [Cl(y, g)] : ~x(r, c, v1) | ~x(s, d, v2) | ~x(u, e, v3) | ~x(w, f, v4) | ~x(z, g, v5).
-}
-"""
+from dcp_fox import structure_block
 
 
 def _is_cell(node):
@@ -118,7 +98,7 @@ def _allowed(n, result, size):
     return out
 
 
-def structure(instance):
+def fox(instance):
     n = instance["n"]
     cages = _parse_cages(instance["problem"])
     cell_id = lambda r, c: r * n + c
@@ -139,4 +119,25 @@ def structure(instance):
             rel["Sl%d" % slot].append((k, cell_id(r, c)))
         for vals in _allowed(n, result, size):
             rel["A%d" % size].append((k,) + vals)
-    return rel
+    structure = structure_block(rel)
+    return """
+invocabulary { Row/1 Col/1 Val/1 Cell/1 Rw/2 Cl/2 Ar1/1 Ar2/1 Ar3/1 Ar4/1 Ar5/1 Sl0/2 Sl1/2 Sl2/2 Sl3/2 Sl4/2 A1/2 A2/3 A3/4 A4/5 A5/6 }
+outvocabulary { x/3 }
+theory {
+    ! r [Row(r)] : ! c [Col(c)] : ? v [Val(v)] : x(r, c, v).
+    ! r [Row(r)] : ! c [Col(c)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~x(r, c, v) | ~x(r, c, w).
+    ! r [Row(r)] : ! v [Val(v)] : ? c [Col(c)] : x(r, c, v).
+    ! r [Row(r)] : ! v [Val(v)] : ! c [Col(c)] : ! d [Col(d) & c ~= d] : ~x(r, c, v) | ~x(r, d, v).
+    ! c [Col(c)] : ! v [Val(v)] : ? r [Row(r)] : x(r, c, v).
+    ! c [Col(c)] : ! v [Val(v)] : ! r [Row(r)] : ! s [Row(s) & r ~= s] : ~x(r, c, v) | ~x(s, c, v).
+
+    ! k [Ar1(k)] : ! v [Val(v) & ~A1(k, v)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ~x(r, c, v).
+
+    ! k [Ar2(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2) & ~A2(k, v1, v2)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ~x(r, c, v1) | ~x(s, d, v2).
+
+    ! k [Ar3(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2)] : ! v3 [Val(v3) & ~A3(k, v1, v2, v3)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ! t [Sl2(k, t)] : ! u [Rw(t, u)] : ! e [Cl(t, e)] : ~x(r, c, v1) | ~x(s, d, v2) | ~x(u, e, v3).
+
+    ! k [Ar4(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2)] : ! v3 [Val(v3)] : ! v4 [Val(v4) & ~A4(k, v1, v2, v3, v4)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ! t [Sl2(k, t)] : ! u [Rw(t, u)] : ! e [Cl(t, e)] : ! q [Sl3(k, q)] : ! w [Rw(q, w)] : ! f [Cl(q, f)] : ~x(r, c, v1) | ~x(s, d, v2) | ~x(u, e, v3) | ~x(w, f, v4).
+    ! k [Ar5(k)] : ! v1 [Val(v1)] : ! v2 [Val(v2)] : ! v3 [Val(v3)] : ! v4 [Val(v4)] : ! v5 [Val(v5) & ~A5(k, v1, v2, v3, v4, v5)] : ! i [Sl0(k, i)] : ! r [Rw(i, r)] : ! c [Cl(i, c)] : ! j [Sl1(k, j)] : ! s [Rw(j, s)] : ! d [Cl(j, d)] : ! t [Sl2(k, t)] : ! u [Rw(t, u)] : ! e [Cl(t, e)] : ! q [Sl3(k, q)] : ! w [Rw(q, w)] : ! f [Cl(q, f)] : ! y [Sl4(k, y)] : ! z [Rw(y, z)] : ! g [Cl(y, g)] : ~x(r, c, v1) | ~x(s, d, v2) | ~x(u, e, v3) | ~x(w, f, v4) | ~x(z, g, v5).
+}
+""" + structure

@@ -30,28 +30,20 @@
 # Print the 0-based indices of the winning set of cards (winning_cards).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/set_game.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py set_game.json --check
+# Model: winning_cards(p, a) says that card a is the p-th of the three chosen cards (p = 0, 1, 2).
+# Data: the cards and, for each feature f, the tables Same(f, a, b) (cards a and b agree on f) and
+# Diff(f, a, b) (they differ). The theory chooses three different cards that form a set.
 
 # set_game: a FOX model for GroundFOX from DCP Rosetta.
 
-FOX = """
-invocabulary { Card/1 Pos/1 Feat/1 Lt/2 Same/3 Diff/3 }
-outvocabulary { winning_cards/2 }
-theory {
-    ! p [Pos(p)] : ? a [Card(a)] : winning_cards(p, a).
-    ! p [Pos(p)] : ! a [Card(a)] : ! b [Card(b) & a ~= b] : ~winning_cards(p, a) | ~winning_cards(p, b).
-    ! p [Pos(p)] : ! q [Pos(q) & Lt(p, q)] : ! a [Card(a)] : ~winning_cards(p, a) | ~winning_cards(q, a).
-    ! f [Feat(f)] : ! b [Card(b)] : ! c [Card(c) & Same(f, b, c)] : ! a [Card(a) & Diff(f, a, b)] : ~winning_cards(0, a) | ~winning_cards(1, b) | ~winning_cards(2, c).
-    ! f [Feat(f)] : ! a [Card(a)] : ! c [Card(c) & Same(f, a, c)] : ! b [Card(b) & Diff(f, a, b)] : ~winning_cards(0, a) | ~winning_cards(1, b) | ~winning_cards(2, c).
-    ! f [Feat(f)] : ! a [Card(a)] : ! b [Card(b) & Same(f, a, b)] : ! c [Card(c) & Diff(f, a, c)] : ~winning_cards(0, a) | ~winning_cards(1, b) | ~winning_cards(2, c).
-}
-"""
+from dcp_fox import structure_block
 
 
-def structure(instance):
+def fox(instance):
     cards = instance["cards_data"]
     n = len(cards)
     # Per feature: which card pairs agree on that feature, which differ.
@@ -59,11 +51,32 @@ def structure(instance):
             if cards[a][f] == cards[b][f]]
     diff = [(f, a, b) for f in range(4) for a in range(n) for b in range(n)
             if cards[a][f] != cards[b][f]]
-    return {
+    structure = structure_block({
+        # Card: the cards 0..n-1 of the input.
         "Card": range(n),
+        # Pos: the three positions 0, 1, 2 of the set.
         "Pos": range(3),
+        # Feat: the four features 0..3 (number, shading, color, shape, in the input order).
         "Feat": range(4),
+        # Lt: the position order 0 < 1 < 2.
         "Lt": [(0, 1), (0, 2), (1, 2)],
+        # Same(f, a, b): cards a and b have the same value of feature f (includes a = b).
         "Same": same,
+        # Diff(f, a, b): cards a and b have different values of feature f.
         "Diff": diff,
-    }
+    })
+    return """
+invocabulary { Card/1 Pos/1 Feat/1 Lt/2 Same/3 Diff/3 }
+outvocabulary { winning_cards/2 }
+theory {
+    // Each of the three positions holds exactly one card.
+    ! p [Pos(p)] : ? a [Card(a)] : winning_cards(p, a).
+    ! p [Pos(p)] : ! a [Card(a)] : ! b [Card(b) & a ~= b] : ~winning_cards(p, a) | ~winning_cards(p, b).
+    // The three cards are different.
+    ! p [Pos(p)] : ! q [Pos(q) & Lt(p, q)] : ! a [Card(a)] : ~winning_cards(p, a) | ~winning_cards(q, a).
+    // For each feature the three cards are all the same or all different: never two alike and one different.
+    ! f [Feat(f)] : ! b [Card(b)] : ! c [Card(c) & Same(f, b, c)] : ! a [Card(a) & Diff(f, a, b)] : ~winning_cards(0, a) | ~winning_cards(1, b) | ~winning_cards(2, c).
+    ! f [Feat(f)] : ! a [Card(a)] : ! c [Card(c) & Same(f, a, c)] : ! b [Card(b) & Diff(f, a, b)] : ~winning_cards(0, a) | ~winning_cards(1, b) | ~winning_cards(2, c).
+    ! f [Feat(f)] : ! a [Card(a)] : ! b [Card(b) & Same(f, a, b)] : ! c [Card(c) & Diff(f, a, c)] : ~winning_cards(0, a) | ~winning_cards(1, b) | ~winning_cards(2, c).
+}
+""" + structure

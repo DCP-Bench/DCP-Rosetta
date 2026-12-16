@@ -7,7 +7,7 @@
 # Print the values (A, B, C, D, E, F, G, H, I) that satisfy the equation above.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_041_n_fractions.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_041_n_fractions.json --check
@@ -21,6 +21,7 @@
 #   python dcp_fox.py model.py <instance>.json
 
 from fractions import Fraction
+from dcp_fox import structure_block
 
 DIGITS = list(range(1, 10))
 LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"]
@@ -64,16 +65,17 @@ def _theory():
 
 
 _INVOC = ["Row/1", "Dig/1"] + [_pred(L, d) + "/1" for L in LETTERS for d in DIGITS]
-FOX = (
-    "invocabulary { " + " ".join(_INVOC) + " }\n"
-    "outvocabulary { A/1 B/1 C/1 D/1 E/1 F/1 G/1 H/1 I/1 sel/1 }\n"
-    "theory {\n" + _theory() + "\n}\n"
-)
 
 
-def structure(instance):
+def fox(instance):
     s = {"Row": list(range(len(ROWS))), "Dig": DIGITS}
     for col, letter in enumerate(LETTERS):
         for d in DIGITS:
             s[_pred(letter, d)] = [k for k, row in enumerate(ROWS) if row[col] == d]
-    return s
+    FOX = (
+        "invocabulary { " + " ".join(_INVOC) + " }\n"
+        "outvocabulary { A/1 B/1 C/1 D/1 E/1 F/1 G/1 H/1 I/1 sel/1 }\n"
+        "theory {\n" + _theory() + "\n}\n"
+    )
+    structure = structure_block(s)
+    return FOX + structure

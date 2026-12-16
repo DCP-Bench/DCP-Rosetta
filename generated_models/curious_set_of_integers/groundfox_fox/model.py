@@ -7,7 +7,7 @@
 # Print this number (number).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/curious_set_of_integers.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py curious_set_of_integers.json --check
@@ -20,8 +20,27 @@
 # rather than a pairwise at-most-one, which is quadratic in max_val.
 
 import math
+from dcp_fox import structure_block
 
-FOX = """
+
+ELEMENTS = [1, 3, 8, 120]
+
+
+def fox(instance):
+    max_val = instance["max_val"]
+    ok = []
+    for a in ELEMENTS:
+        for x in range(max_val + 1):
+            r = a * x + 1
+            if math.isqrt(r) ** 2 == r:
+                ok.append((a, x))
+    structure = structure_block({
+        "Val": list(range(max_val + 1)),
+        "Elem": ELEMENTS,
+        "Ok": ok,
+        "Next": [(x, x + 1) for x in range(max_val)],
+    })
+    return """
 invocabulary { Val/1 Elem/1 Ok/2 Next/2 }
 outvocabulary { number/1 seen/1 }
 theory {
@@ -31,22 +50,4 @@ theory {
     ! x [Val(x)] : ! y [Next(x, y)] : ~seen(x) | seen(y).
     ! x [Val(x)] : ! y [Next(x, y)] : ~seen(x) | ~number(y).
 }
-"""
-
-ELEMENTS = [1, 3, 8, 120]
-
-
-def structure(instance):
-    max_val = instance["max_val"]
-    ok = []
-    for a in ELEMENTS:
-        for x in range(max_val + 1):
-            r = a * x + 1
-            if math.isqrt(r) ** 2 == r:
-                ok.append((a, x))
-    return {
-        "Val": list(range(max_val + 1)),
-        "Elem": ELEMENTS,
-        "Ok": ok,
-        "Next": [(x, x + 1) for x in range(max_val)],
-    }
+""" + structure

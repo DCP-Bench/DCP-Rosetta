@@ -11,7 +11,7 @@
 # (A, B, C, D, E).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/five_brigands.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py five_brigands.json --check
@@ -127,8 +127,10 @@ def _build():
     return fox, data
 
 
-FOX, _DATA = _build()
+from dcp_fox import structure_block
 
 
-def structure(instance):
-    return dict(_DATA)
+def fox(instance):
+    FOX, _DATA = _build()
+    structure = structure_block(dict(_DATA))
+    return FOX + structure

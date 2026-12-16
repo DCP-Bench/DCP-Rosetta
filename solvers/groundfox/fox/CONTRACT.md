@@ -2,41 +2,41 @@
 
 Read [the submission contract](../../CONTRACT.md) first; this file only says how FOX
 (first-order model expansion, grounded by GroundFOX and solved by CaDiCaL 3.0.0) expresses it.
-Runner: [run.py](run.py), which does everything through [dcp_fox.py](dcp_fox.py): it calls
-the submission's `structure(instance)`, writes the FOX `structure` block, grounds the
-whole with `groundfox` into DIMACS CNF, solves it with CaDiCaL 3.0.0 (python-sat) and reads
-the declared outputs back from the out-predicates of the same name.
+Runner: [run.py](run.py), which does everything through [dcp_fox.py](dcp_fox.py): it calls the
+submission's `fox(instance)`, grounds the FOX text it returns with `groundfox` into DIMACS CNF,
+checks the proof with `checkfox`, solves the CNF with CaDiCaL 3.0.0 (python-sat) and reads the
+declared outputs back from the out-predicates of the same name.
 
 **Satisfaction problems only.** FOX has no arithmetic, no aggregates and no objective:
 an optimisation problem cannot be expressed.
 
 ## Submission file
 
-One Python file, `model.py`, defining:
+One Python file, `model.py`, with one function:
 
-- `FOX`: a string with the `invocabulary`, `outvocabulary` and `theory` blocks, in the
-  default (certified) fragment: every sentence in grounding normal form (GNF), quantifier
-  guards over input symbols only, no function symbols. **No `structure` block**: the runner
-  writes it.
-- `structure(instance)`: a function returning the interpretation of every input symbol.
-- optionally `FLAGS`: a list of groundfox options from `--nested-guards`, `--functions`,
-  `--arbitrary-fol`, passed to groundfox when the theory needs them (they leave the
-  certified fragment; avoid them).
+- `fox(instance)`: returns the complete FOX text for that instance: the `invocabulary`,
+  `outvocabulary` and `theory` (the default, certified fragment: every sentence in grounding
+  normal form (GNF), quantifier guards over input symbols only, no function symbols) followed by
+  the `structure` block, which `structure_block` writes from your data.
+- `output(atoms)` (optional): decodes the declared outputs when they are not plain
+  `pred(indices..., value)` atoms, see [Outputs](#outputs).
 
-The file may import the standard library only (`json`, `itertools`, `math`). It must not
-search: `structure` computes data relations (orderings, sums of data, allowed tuples), never
-an answer.
+The file may import the standard library and `dcp_fox` (`from dcp_fox import structure_block`).
+It must not search: `fox` computes data relations (orderings, sums of data, allowed tuples),
+never an answer, and `output` only decodes.
 
 ## Entrypoint
 
-The runner imports `model.py` (with stdout redirected to stderr), reads `FOX`, calls
-`structure(request["instance"])` once, and appends the generated structure to `FOX`.
+The runner imports `model.py` (with stdout redirected to stderr), calls
+`fox(request["instance"])` once and grounds the text it returns. The out-predicates are the
+names in its `outvocabulary`.
 
 ## Instance
 
-The instance arrives in `structure(instance)` as the parsed JSON object (`int`, `bool`,
-`str`, nested lists), exactly as the brief lists it, 0-based like the JSON. The function
-returns a `dict`:
+The instance arrives in `fox(instance)` as the parsed JSON object (`int`, `bool`, `str`, nested
+lists), exactly as the brief lists it, 0-based like the JSON. The model prepares the relations
+its theory needs in Python and writes them with `structure_block(data)`, a dict from symbol to
+data:
 
 | Key | Value | Written as |
 | --- | --- | --- |
@@ -45,12 +45,12 @@ returns a `dict`:
 | unary `Row/1` | iterable of elements | `Row = { 0 ; 1 ; 2 }` |
 | `Edge/2`, `Clue/3`, ... | iterable of tuples (or lists) | `Edge = { (0,1) ; (1,2) }` |
 
-- **Elements** are integers or identifiers (`[A-Za-z][A-Za-z0-9_'"-]*`). FOX numbers have
-  no sign, so a negative integer `-k` is written as the identifier element `negk` (`-1` is
-  `neg1`); write it the same way where the theory names it as a constant. A Boolean or any
-  other string is an error naming the symbol: map strings to their index.
-- Every symbol of the `invocabulary` must be a key (an empty list is fine); a key that is
-  not declared is an error. Arity is checked tuple by tuple.
+- **Elements** are non-negative integers or identifiers (`[A-Za-z][A-Za-z0-9_'"-]*`). FOX numbers
+  have no sign, so a negative number, a Boolean or any other string is an error naming the
+  symbol: give it a name yourself (`"neg1"` for -1, an index for a word) and decode it in
+  `output`, see [Outputs](#outputs).
+- Every symbol of the `invocabulary` needs an entry (an empty list is fine); groundfox reports a
+  symbol without an interpretation. Tuples of one symbol must have one length.
 - **The domain** is the `"domain"` entry plus every element of every interpretation. Every
   value an output can take must be in it: list the output values in a unary input symbol
   (`Val = range(1, n + 1)`) and guard with it.
@@ -70,22 +70,21 @@ is its last argument**, after the 0-based indices:
 | `grid: [n][m]int` | `grid/3` | exactly one `grid(i, j, v)` per cell |
 | `used: [n]bool` | `used/2` | exactly one `used(i, b)`, `b` in `{0, 1}` (a Boolean is given as 0/1) |
 
-- Indices and values must be integer elements; values beyond 32 bits (a 10-digit integer) work, as elements are written as text.
-  A value element `negk` reads back as `-k`: an output that can be negative (a `-1`/`+1`
-  matrix) takes its values from a data symbol such as `Val = [-1, 1]`. The runner reads the atoms true in the SAT
+- Indices and values are non-negative integers. The runner reads the atoms true in the SAT
   model; indices must cover `0..len-1` at each level. Two true values at one index is an
   error ("has two true values"); no true atom at all is an error.
-- **Wide integers as digits**: an integer output `x` may instead be declared as
-  `x_digits/(k+2)` with atoms `x_digits(i..., p, d)`: exactly one digit `d` in `0..9` per
-  position `p` (0 = units) and index tuple; the runner reads `x = Σ d·10^p`. Use it when the
-  value is too large to be a domain element of its own (a sum near millions); compute the
-  digits with carry chains over a digit addition table.
 - **State exactly-one yourself** for every index: "at least one" (`? v [Val(v)] : x(i, v)`)
   and "at most one" (`~x(i, v1) | ~x(i, v2)` for `v1 ~= v2`). Missing at-most-one gives the
   error above; missing at-least-one gives a gap in the indices.
 - An atom that no sentence mentions is not in the grounding and reads as false, so out
   atoms outside the guards (an index beyond `n`) never appear.
 - Other out-predicates are auxiliary and never reported.
+- **`output(atoms)` for other encodings.** When an answer is not a plain non-negative integer
+  per index, define `output(atoms)`: it receives `{out_predicate: [tuple of element strings]}`
+  for every atom true in the solution and returns `{declared output: value}` for exactly the
+  declared outputs; it replaces the default reading. Examples: `result(i, v)` with `v` the
+  element `neg5` gives `-5`; `res_digits(p, d)` (digit `d` at position `p`) gives
+  `sum(d * 10**p)` for an integer too large for a domain element. It decodes only.
 
 ## Objective
 
@@ -93,8 +92,7 @@ None. FOX has no objective; every model is a satisfaction model.
 
 ## Solving
 
-- groundfox runs with `-i model.fox -o model.cnf -p model.cfx -t model_symbols.txt` plus
-  `FLAGS`. A groundfox error (a parse error, a sentence not in GNF, a guard over an output
+- groundfox runs with `-i model.fox -o model.cnf -p model.cfx -t model_symbols.txt`. A groundfox error (a parse error, a sentence not in GNF, a guard over an output
   symbol) is `error` with its message.
 - **Every grounding is certified**: checkfox then checks the CertiFOX proof log against the
   `.fox` input and the CNF, before any solving. A rejected (or unreadable) proof is `error`
@@ -112,12 +110,12 @@ None. FOX has no objective; every model is a satisfaction model.
 - **Time**: the deadline is `execution_timeout` from the start of solving. groundfox gets the
   time left as a subprocess timeout; each SAT call is interrupted at the deadline
   (`timeout`). A `SIGALRM` at `execution_timeout + 5` s also gives `timeout`.
-- Any other exception (a missing `FOX` or `structure`, a bad element, an output that is not
+- Any other exception (a missing `fox`, a bad element, an output that is not
   an out-predicate) is `error` with its message.
 
 ## Compilation
 
-None. `structure`, grounding and solving all run inside the execution budget.
+None. `fox`, grounding and solving all run inside the execution budget.
 
 ## Environment
 
@@ -156,10 +154,11 @@ python-sat 1.9.dev25. No network, read-only root, `/tmp` writable, user 65534, 1
 
 ## Standalone run
 
-`dcp_fox.py` is also the reader's driver: with `groundfox` on `PATH` and
-`pip install python-sat`, `python dcp_fox.py model.py instance.json` grounds the model on
-the instance (one object, or the first of a list) and prints one solution as JSON
-(`--solutions N` for more). A model opens with a header comment:
+`dcp_fox.py` is also the reader's driver, and the one extra file a model needs (it imports
+`structure_block` from it): with `dcp_fox.py` next to the model, `groundfox` and `checkfox` on
+`PATH` and `pip install python-sat`, `python dcp_fox.py model.py instance.json` grounds the model
+on the instance (one object, or the first of a list) and prints one solution as JSON
+(`--solutions N` for more, `--check` to check the proof). A model opens with a header comment:
 
 ```
 # <problem>: a FOX model for GroundFOX from DCP Rosetta.
@@ -176,7 +175,16 @@ The pilot fixture [tests/fixtures/model_groundfox.py](../../../tests/fixtures/mo
 (instance fields `n`, `optimize`; outputs `x`, `y`; satisfaction instance only):
 
 ```python
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    structure = structure_block({
+        "Val": range(n + 1),
+        "Sum": [(a, b) for a in range(n + 1) for b in range(n + 1) if a + b == n],
+    })
+    return """
 invocabulary { Val/1 Sum/2 }
 outvocabulary { x/1 y/1 }
 theory {
@@ -186,10 +194,5 @@ theory {
     ! a [Val(a)] : ! b [Val(b) & ~(a = b)] : ~y(a) | ~y(b).
     ! a : ! b [Val(a) & Val(b) & ~Sum(a, b)] : ~x(a) | ~y(b).
 }
-"""
-
-def structure(instance):
-    n = instance["n"]
-    return {"Val": range(n + 1),
-            "Sum": [(a, b) for a in range(n + 1) for b in range(n + 1) if a + b == n]}
+""" + structure
 ```

@@ -29,7 +29,7 @@
 # attraction = [resort_hotel, ice_skating_rink, jai_alai_stadium, koala_preserve].
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/four_islands.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py four_islands.json --check
@@ -38,7 +38,21 @@
 # island(k, p), export(e, p), attraction(t, p): entity k / export e / attraction t sits at map position p.
 # Geometry on the 2x2 map is data: South(x, y) means x is due south of y, and so on.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    structure = structure_block({
+        "Pos": range(4),
+        "Ent": range(4),
+        "South": [(2, 0), (3, 1)],
+        "West": [(0, 1), (2, 3)],
+        "East": [(1, 0), (3, 2)],
+        "NS": [(0, 2), (2, 0), (1, 3), (3, 1)],
+        "EW": [(0, 1), (1, 0), (2, 3), (3, 2)],
+        "Adj": [(0, 1), (1, 0), (2, 3), (3, 2), (0, 2), (2, 0), (1, 3), (3, 1)],
+    })
+    return """
 invocabulary { Pos/1 Ent/1 South/2 West/2 East/2 NS/2 EW/2 Adj/2 }
 outvocabulary { island/2 export/2 attraction/2 }
 theory {
@@ -61,17 +75,4 @@ theory {
     ! r [Pos(r)] : ! e [Pos(e) & ~EW(r, e)] : ~island(2, r) | ~export(1, e).
     ! i [Pos(i)] : ! j [Adj(i, j)] : ~attraction(1, i) | ~attraction(2, j).
 }
-"""
-
-
-def structure(instance):
-    return {
-        "Pos": range(4),
-        "Ent": range(4),
-        "South": [(2, 0), (3, 1)],
-        "West": [(0, 1), (2, 3)],
-        "East": [(1, 0), (3, 2)],
-        "NS": [(0, 2), (2, 0), (1, 3), (3, 1)],
-        "EW": [(0, 1), (1, 0), (2, 3), (3, 2)],
-        "Adj": [(0, 1), (1, 0), (2, 3), (3, 2), (0, 2), (2, 0), (1, 3), (3, 1)],
-    }
+""" + structure

@@ -18,7 +18,7 @@
 # to TIE.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/crossword.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py crossword.json --check
@@ -65,20 +65,10 @@ def _slots(grid):
     return slots
 
 
-FOX = """
-invocabulary { Slot/1 Word/1 Fit/2 Pair/2 Ok/4 }
-outvocabulary { E/2 }
-theory {
-    ! i [Slot(i)] : ? w [Word(w)] : E(i, w).
-    ! i [Slot(i)] : ! w [Word(w)] : ! v [Word(v) & ~(w = v)] : ~E(i, w) | ~E(i, v).
-    ! i [Slot(i)] : ! w [Word(w) & ~Fit(i, w)] : ~E(i, w).
-    ! w [Word(w)] : ! i [Slot(i)] : ! j [Slot(j) & ~(i = j)] : ~E(i, w) | ~E(j, w).
-    ! i [Slot(i)] : ! j [Pair(i, j)] : ! a [Word(a)] : ! b [Word(b) & ~Ok(i, j, a, b)] : ~E(i, a) | ~E(j, b).
-}
-"""
+from dcp_fox import structure_block
 
 
-def structure(instance):
+def fox(instance):
     slots = _slots(GRID)
     n = len(WORDS)
     fit = [(i, w) for i in range(len(slots)) for w in range(n) if len(WORDS[w]) == len(slots[i])]
@@ -95,10 +85,21 @@ def structure(instance):
                         continue
                     if all(WORDS[a][p] == WORDS[b][q] for p, q in crossings):
                         ok.append((i, j, a, b))
-    return {
+    structure = structure_block({
         "Slot": list(range(len(slots))),
         "Word": list(range(n)),
         "Fit": fit,
         "Pair": pair,
         "Ok": ok,
-    }
+    })
+    return """
+invocabulary { Slot/1 Word/1 Fit/2 Pair/2 Ok/4 }
+outvocabulary { E/2 }
+theory {
+    ! i [Slot(i)] : ? w [Word(w)] : E(i, w).
+    ! i [Slot(i)] : ! w [Word(w)] : ! v [Word(v) & ~(w = v)] : ~E(i, w) | ~E(i, v).
+    ! i [Slot(i)] : ! w [Word(w) & ~Fit(i, w)] : ~E(i, w).
+    ! w [Word(w)] : ! i [Slot(i)] : ! j [Slot(j) & ~(i = j)] : ~E(i, w) | ~E(j, w).
+    ! i [Slot(i)] : ! j [Pair(i, j)] : ! a [Word(a)] : ! b [Word(b) & ~Ok(i, j, a, b)] : ~E(i, a) | ~E(j, b).
+}
+""" + structure

@@ -11,33 +11,46 @@
 # the i-th row.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_054_n_queens.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_054_n_queens.json --check
+# Model: queens(i, v) says that the queen in row i is in column v.
+# Data: the rows, the columns 1..n, and the table Diag of pairs of squares on one diagonal.
+# The theory chooses one column per row.
 
-FOX = """
-invocabulary { Row/1 Val/1 Diag/4 }
-outvocabulary { queens/2 }
-theory {
-    ! i [Row(i)] : ? v [Val(v)] : queens(i, v).
-    ! i [Row(i)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~queens(i, v) | ~queens(i, w).
-    ! v [Val(v)] : ! i [Row(i)] : ! j [Row(j) & i ~= j] : ~queens(i, v) | ~queens(j, v).
-    ! i [Row(i)] : ! v [Val(v)] : ! j [Row(j)] : ! w [Val(w)] : ~queens(i, v) | ~queens(j, w) | ~Diag(i, v, j, w).
-}
-"""
+from dcp_fox import structure_block
 
 
-def structure(instance):
+def fox(instance):
     n = instance["n"]
+    # Row: the rows 0..n-1.
     rows = list(range(n))
+    # Val: the columns 1..n.
     vals = list(range(1, n + 1))
     # Pairs of squares on one diagonal (rows i < j, columns v, w with |v - w| = j - i).
+    # Diag(i, v, j, w): the square (row i, column v) and the square (row j, column w) lie on one diagonal.
     diag = [(i, v, j, w) for i in rows for j in rows if i < j
             for v in vals for w in vals if abs(v - w) == j - i]
-    return {
+    structure = structure_block({
+        # domain: the numbers used, 0..n.
         "domain": list(range(n + 1)),
         "Row": rows,
         "Val": vals,
         "Diag": diag,
-    }
+    })
+    return """
+invocabulary { Row/1 Val/1 Diag/4 }
+outvocabulary { queens/2 }
+theory {
+    // Each row has exactly one queen.
+    ! i [Row(i)] : ? v [Val(v)] : queens(i, v).
+    ! i [Row(i)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~queens(i, v) | ~queens(i, w).
+
+    // No two queens share a column.
+    ! v [Val(v)] : ! i [Row(i)] : ! j [Row(j) & i ~= j] : ~queens(i, v) | ~queens(j, v).
+
+    // No two queens share a diagonal.
+    ! i [Row(i)] : ! v [Val(v)] : ! j [Row(j)] : ! w [Val(w)] : ~queens(i, v) | ~queens(j, w) | ~Diag(i, v, j, w).
+}
+""" + structure

@@ -10,7 +10,7 @@
 # Print the digits of the number from left to right (digits) as a list of 10 integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/divisible_by_1_through_9.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py divisible_by_1_through_9.json --check
@@ -41,7 +41,20 @@ def _table():
     return rows
 
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    structure = structure_block({
+        "domain": list(range(LENGTH + 1)),
+        "Mod": list(range(1, LENGTH + 1)),
+        "Pos": list(range(LENGTH)),
+        "Nxt": [(i, i + 1) for i in range(LENGTH)],
+        "Res": list(range(LENGTH)),
+        "Dig": list(range(10)),
+        "Tr": _table(),
+    })
+    return """
 invocabulary { Mod/1 Pos/1 Nxt/2 Res/1 Dig/1 Tr/5 }
 outvocabulary { digits/2 acc/3 }
 theory {
@@ -54,16 +67,4 @@ theory {
     ! n [Mod(n)] : ! i [Pos(i)] : ! j [Nxt(i, j)] : ! s [Res(s)] : ! v [Dig(v)] : ! t [Tr(n, i, s, v, t)] : ~acc(n, i, s) | ~digits(i, v) | acc(n, j, t).
     ! n [Mod(n)] : ! s [Res(s) & ~(s = 0)] : ~acc(n, n, s).
 }
-"""
-
-
-def structure(instance):
-    return {
-        "domain": list(range(LENGTH + 1)),
-        "Mod": list(range(1, LENGTH + 1)),
-        "Pos": list(range(LENGTH)),
-        "Nxt": [(i, i + 1) for i in range(LENGTH)],
-        "Res": list(range(LENGTH)),
-        "Dig": list(range(10)),
-        "Tr": _table(),
-    }
+""" + structure

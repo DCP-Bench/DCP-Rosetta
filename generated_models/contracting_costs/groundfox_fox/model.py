@@ -12,7 +12,7 @@
 # carpenter, mason) in dollars.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/contracting_costs.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py contracting_costs.json --check
@@ -75,15 +75,11 @@ _IN += [f"Cap_{p}/1" for p in PEOPLE]
 for _i in range(len(PAIRS)):
     _IN += [f"Ok{_i}/5", f"Bad{_i}/4"]
 
-FOX = (
-    "invocabulary { " + " ".join(_IN) + " }\n"
-    "outvocabulary { " + " ".join(_OUT) + " }\n"
-    "theory {\n" + _theory() + "\n}\n"
-)
-FLAGS = []
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     s = {
         "domain": range(max(TOP, BASE - 1) + 1),
         "Val": range(1, TOP + 1),
@@ -112,4 +108,10 @@ def structure(instance):
                             bad.append((q, x, y, k))
         s[f"Ok{i}"] = ok
         s[f"Bad{i}"] = bad
-    return s
+    FOX = (
+        "invocabulary { " + " ".join(_IN) + " }\n"
+        "outvocabulary { " + " ".join(_OUT) + " }\n"
+        "theory {\n" + _theory() + "\n}\n"
+    )
+    structure = structure_block(s)
+    return FOX + structure

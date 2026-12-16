@@ -13,7 +13,7 @@
 # Print the assignment of balls to boxes (balls) as a list of n integers from 1 to 3.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_015_schurs_lemma.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_015_schurs_lemma.json --check
@@ -39,17 +39,20 @@ def _theory():
     )
 
 
-FOX = _theory()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     n = instance["n"]
     c = instance["c"]
     # labels x+1, y+1 with (x+1)+(y+1) = z+1, i.e. z = x + y + 1 on indices
     tri = [(x, y, x + y + 1) for x in range(n) for y in range(n) if x + y + 1 < n]
-    return {
+    FOX = _theory()
+    structure = structure_block({
         "domain": range(0, max(n, c + 1)),
         "Ball": range(n),
         "Box": range(1, c + 1),
         "Tri": tri,
-    }
+    })
+    return FOX + structure

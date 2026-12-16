@@ -17,7 +17,7 @@
 # values, where crew[f][p] is 1 if person p is assigned to flight f, and 0 otherwise.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/crew.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py crew.json --check
@@ -30,23 +30,10 @@
 # cnt(f, a, p, k): after the persons before p, k assigned persons count for kind a.
 # The forward rules force the true counts; the last layer must satisfy the requirement.
 
-FOX = """
-invocabulary { Flight/1 Person/1 Pos/1 Count/1 Kind/1 Bit/1 Succ/2 Inc/2 Last/1 Yes/2 Ok/3 Near/2 }
-outvocabulary { crew/3 cnt/4 }
-theory {
-    ! f [Flight(f)] : ! p [Person(p)] : ? b [Bit(b)] : crew(f, p, b).
-    ! f [Flight(f)] : ! p [Person(p)] : ! b [Bit(b)] : ! c [Bit(c) & b ~= c] : ~crew(f, p, b) | ~crew(f, p, c).
-    ! f [Flight(f)] : ! a [Kind(a)] : cnt(f, a, 0, 0).
-    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Last(p)] : ! k [Count(k) & ~Ok(f, a, k)] : ~cnt(f, a, p, k).
-    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Person(p) & Yes(a, p)] : ! q [Succ(p, q)] : ! k [Count(k)] : ! k2 [Inc(k, k2)] : ~cnt(f, a, p, k) | ~crew(f, p, 1) | cnt(f, a, q, k2).
-    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Person(p) & Yes(a, p)] : ! q [Succ(p, q)] : ! k [Count(k)] : ~cnt(f, a, p, k) | ~crew(f, p, 0) | cnt(f, a, q, k).
-    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Person(p) & ~Yes(a, p)] : ! q [Succ(p, q)] : ! k [Count(k)] : ~cnt(f, a, p, k) | cnt(f, a, q, k).
-    ! p [Person(p)] : ! f [Flight(f)] : ! g [Near(f, g)] : ~crew(f, p, 1) | ~crew(g, p, 1).
-}
-"""
+from dcp_fox import structure_block
 
 
-def structure(instance):
+def fox(instance):
     attrs = instance["attributes"]
     req = instance["required_crew"]
     n_flights = len(req)
@@ -62,7 +49,7 @@ def structure(instance):
             for a in range(1, 6):
                 if k >= r[a]:
                     ok.append((f, a, k))
-    return {
+    structure = structure_block({
         "Flight": list(range(n_flights)),
         "Person": list(range(n_people)),
         "Pos": list(range(n_people + 1)),
@@ -76,4 +63,18 @@ def structure(instance):
         "Ok": ok,
         "Near": [(f, g) for f in range(n_flights) for g in range(n_flights)
                  if 0 < abs(f - g) <= 2],
-    }
+    })
+    return """
+invocabulary { Flight/1 Person/1 Pos/1 Count/1 Kind/1 Bit/1 Succ/2 Inc/2 Last/1 Yes/2 Ok/3 Near/2 }
+outvocabulary { crew/3 cnt/4 }
+theory {
+    ! f [Flight(f)] : ! p [Person(p)] : ? b [Bit(b)] : crew(f, p, b).
+    ! f [Flight(f)] : ! p [Person(p)] : ! b [Bit(b)] : ! c [Bit(c) & b ~= c] : ~crew(f, p, b) | ~crew(f, p, c).
+    ! f [Flight(f)] : ! a [Kind(a)] : cnt(f, a, 0, 0).
+    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Last(p)] : ! k [Count(k) & ~Ok(f, a, k)] : ~cnt(f, a, p, k).
+    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Person(p) & Yes(a, p)] : ! q [Succ(p, q)] : ! k [Count(k)] : ! k2 [Inc(k, k2)] : ~cnt(f, a, p, k) | ~crew(f, p, 1) | cnt(f, a, q, k2).
+    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Person(p) & Yes(a, p)] : ! q [Succ(p, q)] : ! k [Count(k)] : ~cnt(f, a, p, k) | ~crew(f, p, 0) | cnt(f, a, q, k).
+    ! f [Flight(f)] : ! a [Kind(a)] : ! p [Person(p) & ~Yes(a, p)] : ! q [Succ(p, q)] : ! k [Count(k)] : ~cnt(f, a, p, k) | cnt(f, a, q, k).
+    ! p [Person(p)] : ! f [Flight(f)] : ! g [Near(f, g)] : ~crew(f, p, 1) | ~crew(g, p, 1).
+}
+""" + structure

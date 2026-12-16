@@ -14,7 +14,7 @@
 # represents a blank cell.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/kakuro.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py kakuro.json --check
@@ -28,24 +28,7 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
-invocabulary { Coord/1 Wht/2 Blk/2 Dig/1 Dig0/1 Sum/1 SNext/2 Add/3 Pos/1 First/1 Last/1 Nxt/2 CellOf/3 Peer/4 TgtAt/2 }
-outvocabulary { x/3 St/2 Seen/2 }
-theory {
-    ! r [Coord(r)] : ! c [Blk(r,c)] : x(r,c,0).
-    ! r [Coord(r)] : ! c [Wht(r,c)] : ~x(r,c,0).
-    ! r [Coord(r)] : ! c [Wht(r,c)] : ? v [Dig(v)] : x(r,c,v).
-    ! r [Coord(r)] : ! c [Coord(c)] : ! v [Dig0(v)] : ! w [Dig0(w) & ~(v = w)] : ~x(r,c,v) | ~x(r,c,w).
-    ! r1 [Coord(r1)] : ! c1 [Coord(c1)] : ! r2 [Coord(r2)] : ! c2 [Peer(r1,c1,r2,c2)] : ! v [Dig(v)] : ~x(r1,c1,v) | ~x(r2,c2,v).
-    ! q [Pos(q)] : ? s [Sum(s)] : St(q,s).
-    ! q [Pos(q)] : ! s [Sum(s)] : ~St(q,s) | Seen(q,s).
-    ! q [Pos(q)] : ! s [Sum(s)] : ! t [SNext(s,t)] : ~Seen(q,s) | Seen(q,t).
-    ! q [Pos(q)] : ! s [Sum(s)] : ! t [SNext(s,t)] : ~Seen(q,s) | ~St(q,t).
-    ! q [First(q)] : ! r [Coord(r)] : ! c [CellOf(q,r,c)] : ! v [Dig(v)] : ~x(r,c,v) | St(q,v).
-    ! p [Pos(p)] : ! q [Nxt(p,q)] : ! r [Coord(r)] : ! c [CellOf(q,r,c)] : ! s [Sum(s)] : ! v [Dig(v)] : ! t [Add(s,v,t)] : ~St(p,s) | ~x(r,c,v) | St(q,t).
-    ! q [Last(q)] : ! s [Sum(s) & ~TgtAt(q,s)] : ~St(q,s).
-}
-"""
+from dcp_fox import structure_block
 
 
 def _runs(instance):
@@ -53,7 +36,7 @@ def _runs(instance):
     return [(int(seg[0]), [tuple(int(v) for v in cell) for cell in seg[1:]]) for seg in instance["problem"]]
 
 
-def structure(instance):
+def fox(instance):
     n = int(instance["n"])
     runs = _runs(instance)
     blanks = [tuple(int(v) for v in p) for p in instance["blanks"]]
@@ -86,7 +69,7 @@ def structure(instance):
     sums = list(range(0, 46))
     add = [(s, v, s + v) for s in sums for v in range(1, 10) if s + v <= 45]
     snext = list(zip(sums, sums[1:]))
-    return {
+    structure = structure_block({
         "Coord": list(range(n)),
         "Wht": sorted(white),
         "Blk": black,
@@ -102,4 +85,22 @@ def structure(instance):
         "CellOf": [(q, r, c) for q, (r, c) in enumerate(cell_of)],
         "Peer": sorted(peer),
         "TgtAt": tgt,
-    }
+    })
+    return """
+invocabulary { Coord/1 Wht/2 Blk/2 Dig/1 Dig0/1 Sum/1 SNext/2 Add/3 Pos/1 First/1 Last/1 Nxt/2 CellOf/3 Peer/4 TgtAt/2 }
+outvocabulary { x/3 St/2 Seen/2 }
+theory {
+    ! r [Coord(r)] : ! c [Blk(r,c)] : x(r,c,0).
+    ! r [Coord(r)] : ! c [Wht(r,c)] : ~x(r,c,0).
+    ! r [Coord(r)] : ! c [Wht(r,c)] : ? v [Dig(v)] : x(r,c,v).
+    ! r [Coord(r)] : ! c [Coord(c)] : ! v [Dig0(v)] : ! w [Dig0(w) & ~(v = w)] : ~x(r,c,v) | ~x(r,c,w).
+    ! r1 [Coord(r1)] : ! c1 [Coord(c1)] : ! r2 [Coord(r2)] : ! c2 [Peer(r1,c1,r2,c2)] : ! v [Dig(v)] : ~x(r1,c1,v) | ~x(r2,c2,v).
+    ! q [Pos(q)] : ? s [Sum(s)] : St(q,s).
+    ! q [Pos(q)] : ! s [Sum(s)] : ~St(q,s) | Seen(q,s).
+    ! q [Pos(q)] : ! s [Sum(s)] : ! t [SNext(s,t)] : ~Seen(q,s) | Seen(q,t).
+    ! q [Pos(q)] : ! s [Sum(s)] : ! t [SNext(s,t)] : ~Seen(q,s) | ~St(q,t).
+    ! q [First(q)] : ! r [Coord(r)] : ! c [CellOf(q,r,c)] : ! v [Dig(v)] : ~x(r,c,v) | St(q,v).
+    ! p [Pos(p)] : ! q [Nxt(p,q)] : ! r [Coord(r)] : ! c [CellOf(q,r,c)] : ! s [Sum(s)] : ! v [Dig(v)] : ! t [Add(s,v,t)] : ~St(p,s) | ~x(r,c,v) | St(q,t).
+    ! q [Last(q)] : ! s [Sum(s) & ~TgtAt(q,s)] : ~St(q,s).
+}
+""" + structure

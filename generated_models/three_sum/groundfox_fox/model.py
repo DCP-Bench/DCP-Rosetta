@@ -5,7 +5,7 @@
 # Print whether each element is selected (indices) as a list of booleans.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/three_sum.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py three_sum.json --check
@@ -19,7 +19,32 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    nums = instance["nums"]
+    m = instance["m"]
+    n = len(nums)
+    lo = sum(x for x in nums if x < 0)
+    hi = sum(x for x in nums if x > 0)
+    size = hi - lo + 1
+    # Sum element e stands for the partial sum e + lo; item i adds nums[i].
+    add = [(i, e, e + nums[i]) for i in range(n) for e in range(size) if 0 <= e + nums[i] < size]
+    structure = structure_block({
+        "domain": list(range(max(size, n + 1, 2))),
+        "Item": list(range(n)),
+        "Next": [(i, i + 1) for i in range(n)],
+        "Lvl": list(range(n + 1)),
+        "Last": [n],
+        "Cnt": list(range(n + 1)),
+        "Succ": [(c, c + 1) for c in range(n)],
+        "Target": [m] if 0 <= m <= n else [],
+        "Sum": list(range(size)),
+        "Zero": [-lo],
+        "Add": add,
+    })
+    return """
 invocabulary { Item/1 Next/2 Lvl/1 Last/1 Cnt/1 Succ/2 Target/1 Sum/1 Zero/1 Add/3 }
 outvocabulary { indices/2 ss/2 cc/2 }
 theory {
@@ -38,28 +63,4 @@ theory {
     ! l [Last(l)] : ! c [Cnt(c) & ~Target(c)] : ~cc(l,c).
     ! l [Last(l)] : ! s [Sum(s) & ~Zero(s)] : ~ss(l,s).
 }
-"""
-
-
-def structure(instance):
-    nums = instance["nums"]
-    m = instance["m"]
-    n = len(nums)
-    lo = sum(x for x in nums if x < 0)
-    hi = sum(x for x in nums if x > 0)
-    size = hi - lo + 1
-    # Sum element e stands for the partial sum e + lo; item i adds nums[i].
-    add = [(i, e, e + nums[i]) for i in range(n) for e in range(size) if 0 <= e + nums[i] < size]
-    return {
-        "domain": list(range(max(size, n + 1, 2))),
-        "Item": list(range(n)),
-        "Next": [(i, i + 1) for i in range(n)],
-        "Lvl": list(range(n + 1)),
-        "Last": [n],
-        "Cnt": list(range(n + 1)),
-        "Succ": [(c, c + 1) for c in range(n)],
-        "Target": [m] if 0 <= m <= n else [],
-        "Sum": list(range(size)),
-        "Zero": [-lo],
-        "Add": add,
-    }
+""" + structure

@@ -17,7 +17,7 @@
 # 0/1.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/wolf_goat_cabbage.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py wolf_goat_cabbage.json --check
@@ -60,19 +60,22 @@ for _i, _x in enumerate(_ITEMS):
                     f"| ~{_y}(s, {_b}) | ~{_y}(t, {1 - _b})."
                 )
 
-FOX = (
-    "invocabulary { Stg/1 Start/1 Last/1 Next/2 }\n"
-    "outvocabulary { wolf_pos/2 goat_pos/2 cabbage_pos/2 boat_pos/2 }\n"
-    "theory {\n    " + "\n    ".join(_LINES) + "\n}\n"
-)
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     S = instance["stage"]
-    return {
+    FOX = (
+        "invocabulary { Stg/1 Start/1 Last/1 Next/2 }\n"
+        "outvocabulary { wolf_pos/2 goat_pos/2 cabbage_pos/2 boat_pos/2 }\n"
+        "theory {\n    " + "\n    ".join(_LINES) + "\n}\n"
+    )
+    structure = structure_block({
         "domain": range(max(S, 2)),
         "Stg": range(S),
         "Start": [0],
         "Last": [S - 1],
         "Next": [(s, s + 1) for s in range(S - 1)],
-    }
+    })
+    return FOX + structure

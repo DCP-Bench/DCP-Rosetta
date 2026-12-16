@@ -6,7 +6,7 @@
 # Print such a number (number) that is also larger than 1 and has at most n digits.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/dudeney_numbers.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py dudeney_numbers.json --check
@@ -22,7 +22,36 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    lim = 10 ** n
+    max_sum = 9 * n
+    # Candidate roots: 2 <= k <= 9n (a digit sum never exceeds 9n) with k^3 having at most n digits.
+    roots = [k for k in range(2, max_sum + 1) if k ** 3 < lim]
+    cubes = [k ** 3 for k in roots]
+    cube = [(k, k ** 3) for k in roots]
+    digof = [(k, i, (k ** 3 // 10 ** i) % 10) for k in roots for i in range(n)]
+    add = [(s, v, s + v) for s in range(max_sum + 1) for v in range(10) if s + v <= max_sum]
+    dom = set(range(max(max_sum, n) + 1)) | set(cubes)
+    structure = structure_block({
+        "domain": sorted(dom),
+        "Rt": roots,
+        "Cube": cube,
+        "Val": cubes,
+        "Dig": list(range(10)),
+        "Pos": list(range(n)),
+        "Lvl": list(range(n + 1)),
+        "Next": [(i, i + 1) for i in range(n)],
+        "Last": [n],
+        "Sum": list(range(max_sum + 1)),
+        "Add": add,
+        "DigOf": digof,
+        "Init": [0],
+    })
+    return """
 invocabulary { Rt/1 Cube/2 Val/1 Dig/1 Pos/1 Lvl/1 Next/2 Last/1 Sum/1 Add/3 DigOf/3 Init/1 }
 outvocabulary { number/1 root/1 dg/2 st/2 }
 theory {
@@ -41,32 +70,4 @@ theory {
     ! j [Lvl(j)] : ! s [Sum(s)] : ! t [Sum(t) & s ~= t] : ~st(j,s) | ~st(j,t).
     ! k [Rt(k)] : ! l [Last(l)] : ~root(k) | st(l,k).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    lim = 10 ** n
-    max_sum = 9 * n
-    # Candidate roots: 2 <= k <= 9n (a digit sum never exceeds 9n) with k^3 having at most n digits.
-    roots = [k for k in range(2, max_sum + 1) if k ** 3 < lim]
-    cubes = [k ** 3 for k in roots]
-    cube = [(k, k ** 3) for k in roots]
-    digof = [(k, i, (k ** 3 // 10 ** i) % 10) for k in roots for i in range(n)]
-    add = [(s, v, s + v) for s in range(max_sum + 1) for v in range(10) if s + v <= max_sum]
-    dom = set(range(max(max_sum, n) + 1)) | set(cubes)
-    return {
-        "domain": sorted(dom),
-        "Rt": roots,
-        "Cube": cube,
-        "Val": cubes,
-        "Dig": list(range(10)),
-        "Pos": list(range(n)),
-        "Lvl": list(range(n + 1)),
-        "Next": [(i, i + 1) for i in range(n)],
-        "Last": [n],
-        "Sum": list(range(max_sum + 1)),
-        "Add": add,
-        "DigOf": digof,
-        "Init": [0],
-    }
+""" + structure

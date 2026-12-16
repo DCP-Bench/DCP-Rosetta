@@ -60,6 +60,8 @@ with Solver(name="glucose42", bootstrap_with=clauses) as solver:
 - **Rejected** ("not in Grounding Normal Form"): `=>`, `<=>`, `~( ... )` around a non-atom, `&` under `?`; an output symbol in a guard
 - **Running:** `groundfox -i m.fox -o m.cnf -t m.sym --no-proof`; `m.sym` maps variables to atoms; an atom no sentence mentions is not in the CNF; a `?` over an empty guard is false
 
+Write the shortest model that is still easy to read, and comment each variable and constraint.
+
 ## Modelling
 - **Domains:** one unary input symbol per sort (`Row/1`, `Val/1`), a guard on every quantified variable, and per-variable value sets cut from the data; the theory is fixed text, so sizes and bounds come in as relations
 - **Structure:** a function `x: I -> V` is `x(i, v)` with at least one `! i [I(i)] : ? v [V(v)] : x(i, v).` and at most one `! i [I(i)] : ! v [V(v)] : ! w [V(w) & v ~= w] : ~x(i, v) | ~x(i, w).`; over many values use a ladder instead: `~x(i, v) | seen(i, v)`, and for `Next(v, w)` `~seen(i, v) | seen(i, w)` and `~seen(i, v) | ~x(i, w)`. All-different: `~x(i, v) | ~x(j, v)` for `i ~= j`
@@ -67,5 +69,7 @@ with Solver(name="glucose42", bootstrap_with=clauses) as solver:
 - **Sums, counts, patterns:** layered states `S(k, s)` forced forward by a data table: `~S(i, s) | ~pick(i, 1) | S(j, t)` for `Next(i, j)`, `W(i, w)`, `Add(s, w, t)`; a pattern is an automaton `Q(k, q)` with transitions `Delta(q, a, r)` computed in the structure. Every (state, step) pair needs a successor or an explicit ban (an absorbing overflow or dead state), else the chain escapes; then forbid the wrong final states (`! l [Last(l)] : ! s [Val(s) & ~Target(s)] : ~S(l, s).`)
 - **Implied constraints:** at least one state per layer, and every true state has a true predecessor: chains get much easier
 - **Size:** each sentence grounds the product of its variables' guards; keep it near 10^5 clauses, never enumerate subsets
+
+**Readable models.** Open the model with a comment that states the problem, and start each block of sentences with a comment in the words of the problem statement, not the encoding. Comment every relation the structure computes (`Attack`, `Next`, `Add`, a table of allowed tuples) with what one tuple means, so a reader sees which part is data and which part the theory decides. Take every size and bound from the input data.
 
 Docs: <https://gitlab.kuleuven.be/krr/software/groundfox-checkfox> (README, `docs/FOX_EBNF.md`), <https://gitlab.kuleuven.be/krr/software/certifox/-/blob/main/inputSyntax.md>

@@ -11,7 +11,7 @@
 # Print the digit of each letter (A, B, C, D, E, F, G, H, I, J).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/crypta.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py crypta.json --check
@@ -84,16 +84,18 @@ def _theory():
 
 
 
-FOX = (
-    "invocabulary { Dig/1 Sts/1 Cr/1 Zr/1 Adds/3 Fin/3 }\n"
-    "outvocabulary { " + " ".join(f"{L}/1" for L in LETTERS) + " Ps/3 Cy/2 }\n"
-    "theory {\n" + _theory() + "\n}\n"
-)
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     top = max(SMAX, RMAX, P)
-    return {
+    FOX = (
+        "invocabulary { Dig/1 Sts/1 Cr/1 Zr/1 Adds/3 Fin/3 }\n"
+        "outvocabulary { " + " ".join(f"{L}/1" for L in LETTERS) + " Ps/3 Cy/2 }\n"
+        "theory {\n" + _theory() + "\n}\n"
+    )
+    structure = structure_block({
         "domain": range(top + 1),
         "Dig": range(10),
         "Sts": range(SMAX + 1),
@@ -101,4 +103,5 @@ def structure(instance):
         "Zr": [0],
         "Adds": [(s, v, s + v) for s in range(SMAX + 1) for v in range(10) if s + v <= SMAX],
         "Fin": [(d + 10 * c, d, c) for c in range(CMAX + 1) for d in range(10) if d + 10 * c <= SMAX],
-    }
+    })
+    return FOX + structure

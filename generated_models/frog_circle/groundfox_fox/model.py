@@ -11,7 +11,7 @@
 # integers each from 1 to n.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/frog_circle.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py frog_circle.json --check
@@ -23,7 +23,20 @@
 # The frog's walk is P(k, q): after k jumps it is on position q. Coverage of all
 # positions by the n steps of the walk means the jump map is a single n-cycle.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    structure = structure_block({
+        "Pos": list(range(n)),
+        "Val": list(range(1, n + 1)),
+        "Step": list(range(n)),
+        "Zero": [0],
+        "Succ": [(k, k + 1) for k in range(n - 1)],
+        "Jump": [(p, v, (p + v) % n) for p in range(n) for v in range(1, n + 1)],
+    })
+    return """
 invocabulary { Pos/1 Val/1 Step/1 Succ/2 Jump/3 Zero/1 }
 outvocabulary { x/2 path/2 }
 theory {
@@ -37,16 +50,4 @@ theory {
     ! q [Pos(q)] : ? k [Step(k)] : path(k, q).
     ! k [Step(k)] : ! k2 [Succ(k, k2)] : ! q [Pos(q)] : ! v [Val(v)] : ! r [Jump(q, v, r)] : ~path(k, q) | ~x(q, v) | path(k2, r).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    return {
-        "Pos": list(range(n)),
-        "Val": list(range(1, n + 1)),
-        "Step": list(range(n)),
-        "Zero": [0],
-        "Succ": [(k, k + 1) for k in range(n - 1)],
-        "Jump": [(p, v, (p + v) % n) for p in range(n) for v in range(1, n + 1)],
-    }
+""" + structure

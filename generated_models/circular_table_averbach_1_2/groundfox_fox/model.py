@@ -11,7 +11,7 @@
 # 0, 1 or 2. Also, assume that 1 is right of 0, and 2 is right of 1 and so on.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/circular_table_averbach_1_2.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py circular_table_averbach_1_2.json --check
@@ -27,7 +27,13 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    # Seats 0, 1, 2 around the table; each seat's right neighbour is the next seat (mod 3).
+    structure = structure_block({"Pos": [0, 1, 2], "Nxt": [(0, 1), (1, 2), (2, 0)]})
+    return """
 invocabulary { Pos/1 Nxt/2 }
 outvocabulary { x/1 y/1 z/1 american/1 english/1 french/1 }
 theory {
@@ -52,9 +58,4 @@ theory {
     ! p [Pos(p)] : ! q [Nxt(p,q)] : ~y(p) | american(q).
     ! p [Pos(p)] : ! q [Nxt(p,q)] : ! r [Nxt(q,r)] : ~x(p) | french(r).
 }
-"""
-
-
-def structure(instance):
-    # Seats 0, 1, 2 around the table; each seat's right neighbour is the next seat (mod 3).
-    return {"Pos": [0, 1, 2], "Nxt": [(0, 1), (1, 2), (2, 0)]}
+""" + structure

@@ -9,7 +9,7 @@
 # Print the solved puzzle (x) as a list of lists of integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/hidato.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py hidato.json --check
@@ -28,22 +28,10 @@
 # x(r, c, v): cell (r, c) holds v (the output). y(p, v): cell p holds v (the working copy).
 # Exactly one value per cell and each value somewhere make the assignment a bijection.
 # Each value v has a cell touching the cell of v+1.
-FOX = """
-invocabulary { Row/1 Col/1 Cell/1 Val/1 Lt/2 Succ/2 Adj/2 CellOf/3 Clue/3 }
-outvocabulary { x/3 y/2 }
-theory {
-    ! p [Cell(p)] : ? v [Val(v)] : y(p,v).
-    ! p [Cell(p)] : ! v [Val(v)] : ! w [Lt(v,w)] : ~y(p,v) | ~y(p,w).
-    ! v [Val(v)] : ? p [Cell(p)] : y(p,v).
-    ! r [Row(r)] : ! c [Col(c)] : ! p [CellOf(r,c,p)] : ! v [Val(v)] : ~x(r,c,v) | y(p,v).
-    ! r [Row(r)] : ! c [Col(c)] : ! p [CellOf(r,c,p)] : ! v [Val(v)] : ~y(p,v) | x(r,c,v).
-    ! r [Row(r)] : ! c [Col(c)] : ! v [Clue(r,c,v)] : x(r,c,v).
-    ! v [Val(v)] : ! w [Succ(v,w)] : ! p [Cell(p)] : ? q [Adj(p,q)] : y(q,w) | ~y(p,v).
-}
-"""
+from dcp_fox import structure_block
 
 
-def structure(instance):
+def fox(instance):
     grid = instance["puzzle"]
     rows = len(grid)
     cols = len(grid[0])
@@ -61,7 +49,7 @@ def structure(instance):
                     if 0 <= r2 < rows and 0 <= c2 < cols:
                         adj.append((r * cols + c, r2 * cols + c2))
     clues = [(r, c, grid[r][c]) for r in range(rows) for c in range(cols) if grid[r][c] != 0]
-    return {
+    structure = structure_block({
         "domain": list(range(0, total + 1)),
         "Row": list(range(rows)),
         "Col": list(range(cols)),
@@ -72,4 +60,17 @@ def structure(instance):
         "Adj": adj,
         "CellOf": cell_of,
         "Clue": clues,
-    }
+    })
+    return """
+invocabulary { Row/1 Col/1 Cell/1 Val/1 Lt/2 Succ/2 Adj/2 CellOf/3 Clue/3 }
+outvocabulary { x/3 y/2 }
+theory {
+    ! p [Cell(p)] : ? v [Val(v)] : y(p,v).
+    ! p [Cell(p)] : ! v [Val(v)] : ! w [Lt(v,w)] : ~y(p,v) | ~y(p,w).
+    ! v [Val(v)] : ? p [Cell(p)] : y(p,v).
+    ! r [Row(r)] : ! c [Col(c)] : ! p [CellOf(r,c,p)] : ! v [Val(v)] : ~x(r,c,v) | y(p,v).
+    ! r [Row(r)] : ! c [Col(c)] : ! p [CellOf(r,c,p)] : ! v [Val(v)] : ~y(p,v) | x(r,c,v).
+    ! r [Row(r)] : ! c [Col(c)] : ! v [Clue(r,c,v)] : x(r,c,v).
+    ! v [Val(v)] : ! w [Succ(v,w)] : ! p [Cell(p)] : ? q [Adj(p,q)] : y(q,w) | ~y(p,v).
+}
+""" + structure

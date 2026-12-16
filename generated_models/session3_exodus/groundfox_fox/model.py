@@ -20,7 +20,7 @@
 # countries[0] corresponds to Ethiopia, and stories[0] corresponds to burning bush.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session3_exodus.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session3_exodus.json --check
@@ -73,19 +73,22 @@ def _theory():
     return "\n".join(lines)
 
 
-FOX = (
-    "\ninvocabulary { Ix/1 Hs/1 Older2/2 Older3/2 Less/2 }\n"
-    "outvocabulary { ages/2 children/2 countries/2 stories/2 }\n"
-    "theory {\n" + _theory() + "\n}\n"
-)
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     idx = range(len(VALS))
-    return {
+    FOX = (
+        "\ninvocabulary { Ix/1 Hs/1 Older2/2 Older3/2 Less/2 }\n"
+        "outvocabulary { ages/2 children/2 countries/2 stories/2 }\n"
+        "theory {\n" + _theory() + "\n}\n"
+    )
+    structure = structure_block({
         "Ix": list(idx),
         "Hs": [1, 2, 3, 4, 5],
         "Older2": [(a, b) for a in idx for b in idx if VALS[a] == VALS[b] + 2],
         "Older3": [(a, b) for a in idx for b in idx if VALS[a] == VALS[b] + 3],
         "Less": [(a, b) for a in idx for b in idx if VALS[a] < VALS[b]],
-    }
+    })
+    return FOX + structure

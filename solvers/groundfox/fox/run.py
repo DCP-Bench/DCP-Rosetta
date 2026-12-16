@@ -1,13 +1,13 @@
 """Runner protocol for the groundfox_fox integration. Runs inside the image only.
 
-A submission is a Python file holding a FOX theory (`FOX`) and a function
-`structure(instance)` that interprets its input symbols from the instance. The
-runner writes the structure, grounds the whole with `groundfox` into DIMACS CNF
-(with a CertiFOX proof log, which checkfox must accept before anything is solved), solves it with CaDiCaL 3.0.0 through
-python-sat, and reads each declared output back from the out-predicate of the same
-name: index positions first, value last (`dcp_fox.py`). Further solutions are found
-by blocking the current assignment of the output atoms. FOX has no objective, so
-every problem is solved as a satisfaction problem.
+A submission is a Python file with a function `fox(instance)` returning the complete FOX text
+(theory and structure) and, optionally, `output(atoms)` for outputs that are not plain
+`pred(indices..., value)` atoms. The runner grounds that text with `groundfox` into DIMACS CNF (with
+a CertiFOX proof log, which checkfox must accept before anything is solved), solves it with CaDiCaL
+3.0.0 through python-sat, and reads each declared output back from the out-predicate of the same
+name: index positions first, value last (`dcp_fox.py`). Further solutions are found by blocking the
+current assignment of the output atoms. FOX has no objective, so every problem is a satisfaction
+problem.
 """
 import contextlib
 import json
@@ -49,12 +49,20 @@ def solve(request):
     names = list(request.get("outputs") or [])
     building = time.monotonic()
     with contextlib.redirect_stdout(sys.stderr):
-        fox, structure, flags = dcp_fox.load(INPUT / "model.py")
-        outputs = dcp_fox.check_outputs(fox, names)
-        text = fox + "\n" + dcp_fox.structure_text(fox, structure(request["instance"]))
+        build, hook = dcp_fox.load(INPUT / "model.py")
+        text = build(request["instance"])
+        predicates = dcp_fox.out_predicates(text)
+        missing = [n for n in names if n not in predicates]
+        if missing and not hook:
+            raise dcp_fox.ModelError(f"Declared outputs {missing} are not out-predicates of the outvocabulary "
+                                     "(name them exactly; the value is the last argument)")
+        if not hook:
+            # Auxiliary out-predicates (witnesses, carries) must not make one answer look like many:
+            # solutions are told apart, and blocked, by the declared outputs only.
+            predicates = set(names)
     with tempfile.TemporaryDirectory(dir="/tmp") as work:
         try:
-            cnf, atoms, clauses = dcp_fox.ground(text, flags, work, max(deadline - time.monotonic(), 0.1))
+            cnf, atoms, clauses = dcp_fox.ground(text, work, max(deadline - time.monotonic(), 0.1))
         except dcp_fox.subprocess.TimeoutExpired:
             return finish("timeout", "groundfox did not finish within the time limit")
         except dcp_fox.ModelError:
@@ -66,7 +74,7 @@ def solve(request):
         # The grounding is only trusted once checkfox accepts its proof log.
         checking = time.monotonic()
         try:
-            verdict, message = dcp_fox.check_proof(flags, work, max(deadline - time.monotonic(), 0.1))
+            verdict, message = dcp_fox.check_proof(work, max(deadline - time.monotonic(), 0.1))
         except dcp_fox.subprocess.TimeoutExpired:
             return finish("timeout", "checkfox did not finish checking the grounding proof within the time limit")
         PROOF["proof_seconds"] = round(time.monotonic() - checking, 3)
@@ -76,8 +84,8 @@ def solve(request):
                 return finish("timeout", TMP_FULL)
             return finish("error", f"checkfox {verdict} the GroundFOX proof of this grounding: {message}")
         solver = dcp_fox.Solver(cnf)  # its process loads the CNF before the folder goes
-    found = dcp_fox.output_atoms(atoms, names, outputs)
-    variables = sorted({v for entries in found.values() for v, _, _ in entries})
+    found = dcp_fox.out_atoms(atoms, predicates)
+    variables = sorted({v for entries in found.values() for v, _ in entries})
     BUILD_SECONDS = time.monotonic() - building
     seen, count = set(), 0
     while count < request["solution_limit"]:
@@ -90,7 +98,7 @@ def solve(request):
         if not result:
             return finish("complete" if count else "unsat")
         truth = solver.true_vars()
-        values = dcp_fox.decode(truth, found)
+        values = dcp_fox.read(found, truth, names, hook)
         if not variables:
             raise dcp_fox.ModelError("No output atom occurs in the grounding")
         solver.block(truth, variables)

@@ -14,7 +14,7 @@
 # Print my age and my husband's age (m, h).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/age_changing.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py age_changing.json --check
@@ -35,7 +35,37 @@
 
 B = 1000  # bound on intermediate values (the largest reachable value from ages <= 120 is 854)
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    vals = range(1, B + 1)
+    rel = []
+    for v in vals:
+        if v + 2 <= B:
+            rel.append((0, v, v + 2))
+        if v - 3 >= 1:
+            rel.append((1, v, v - 3))
+        if 7 * v <= B:
+            rel.append((2, v, 7 * v))
+        if v % 8 == 0 and v // 8 >= 1:
+            rel.append((3, v, v // 8))
+    defined = sorted({(t, v) for t, v, _w in rel})
+    structure = structure_block({
+        "domain": range(0, B + 1),
+        "Val": vals,
+        "Age": range(16, 121),
+        "Lay": range(0, 4),
+        "Stp": range(1, 5),
+        "Nxt": [(0, 1), (1, 2), (2, 3), (3, 4)],
+        "Op": range(0, 4),
+        "Rel": rel,
+        "Def": defined,
+        "Pair": range(0, 16),
+        "PK": [(4 * (k - 1) + t, k) for k in range(1, 5) for t in range(4)],
+        "PT": [(4 * (k - 1) + t, t) for k in range(1, 5) for t in range(4)],
+    })
+    return """
 invocabulary { Val/1 Age/1 Lay/1 Stp/1 Nxt/2 Op/1 Rel/3 Def/2 Pair/1 PK/2 PT/2 }
 outvocabulary { m/1 h/1 o1/2 o2/2 dp/1 st1/2 st2/2 }
 theory {
@@ -74,33 +104,4 @@ theory {
     ! j [Lay(j)] : ! k [Nxt(j, k)] : ! t [Op(t)] : ! v [Val(v) & ~Def(t, v)] : ~o2(k, t) | ~st2(j, v).
     ! j [Lay(j)] : ! k [Nxt(j, k)] : ! t [Op(t)] : ! v [Val(v)] : ! w [Rel(t, v, w)] : ~o2(k, t) | ~st2(j, v) | st2(k, w).
 }
-"""
-
-
-def structure(instance):
-    vals = range(1, B + 1)
-    rel = []
-    for v in vals:
-        if v + 2 <= B:
-            rel.append((0, v, v + 2))
-        if v - 3 >= 1:
-            rel.append((1, v, v - 3))
-        if 7 * v <= B:
-            rel.append((2, v, 7 * v))
-        if v % 8 == 0 and v // 8 >= 1:
-            rel.append((3, v, v // 8))
-    defined = sorted({(t, v) for t, v, _w in rel})
-    return {
-        "domain": range(0, B + 1),
-        "Val": vals,
-        "Age": range(16, 121),
-        "Lay": range(0, 4),
-        "Stp": range(1, 5),
-        "Nxt": [(0, 1), (1, 2), (2, 3), (3, 4)],
-        "Op": range(0, 4),
-        "Rel": rel,
-        "Def": defined,
-        "Pair": range(0, 16),
-        "PK": [(4 * (k - 1) + t, k) for k in range(1, 5) for t in range(4)],
-        "PT": [(4 * (k - 1) + t, t) for k in range(1, 5) for t in range(4)],
-    }
+""" + structure

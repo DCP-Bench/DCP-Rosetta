@@ -14,7 +14,7 @@
 # B, ..., S].
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_023_magic_hexagon.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_023_magic_hexagon.json --check
@@ -26,19 +26,7 @@
 # forward rules force the true running sums, and the last node of every line is
 # restricted to MAGIC_SUM. Cells: A..S = 0..18.
 
-FOX = """
-invocabulary { Cell/1 Val/1 Node/1 Start/1 End/1 Nxt/2 CellAt/2 Sum/1 Add/3 Target/1 }
-outvocabulary { LD/2 reach/2 }
-theory {
-    ! c [Cell(c)] : ? v [Val(v)] : LD(c, v).
-    ! c [Cell(c)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~LD(c, v) | ~LD(c, w).
-    ! v [Val(v)] : ! c [Cell(c)] : ! d [Cell(d) & c ~= d] : ~LD(c, v) | ~LD(d, v).
-    ! g [Start(g)] : ! c [CellAt(g, c)] : ! v [Val(v)] : ~LD(c, v) | reach(g, v).
-    ! g [Node(g)] : ! h [Nxt(g, h)] : ! c [CellAt(h, c)] : ! s [Sum(s)] : ! v [Val(v)] : ! t [Sum(t) & Add(s, v, t)] : ~reach(g, s) | ~LD(c, v) | reach(h, t).
-    ! g [End(g)] : ! s [Sum(s) & ~Target(s)] : ~reach(g, s).
-    ! g [End(g)] : ? s [Target(s)] : reach(g, s).
-}
-"""
+from dcp_fox import structure_block
 
 # Cell indices A..S = 0..18, one list per line (order along the line does not matter).
 LINES = [
@@ -51,7 +39,7 @@ LINES = [
 ]
 
 
-def structure(instance):
+def fox(instance):
     n_cells = instance["NUM_CELLS"]
     magic = instance["MAGIC_SUM"]
     max_len = max(len(line) for line in LINES)
@@ -71,7 +59,7 @@ def structure(instance):
         end.append(len(nodes) - 1)
     add = [(s, v, s + v) for s in range(max_sum + 1) for v in range(1, n_cells + 1)
            if s + v <= max_sum]
-    return {
+    structure = structure_block({
         "Cell": list(range(n_cells)),
         "Val": list(range(1, n_cells + 1)),
         "Node": list(range(len(nodes))),
@@ -82,4 +70,17 @@ def structure(instance):
         "Sum": list(range(max_sum + 1)),
         "Add": add,
         "Target": [magic] if magic <= max_sum else [],
-    }
+    })
+    return """
+invocabulary { Cell/1 Val/1 Node/1 Start/1 End/1 Nxt/2 CellAt/2 Sum/1 Add/3 Target/1 }
+outvocabulary { LD/2 reach/2 }
+theory {
+    ! c [Cell(c)] : ? v [Val(v)] : LD(c, v).
+    ! c [Cell(c)] : ! v [Val(v)] : ! w [Val(w) & v ~= w] : ~LD(c, v) | ~LD(c, w).
+    ! v [Val(v)] : ! c [Cell(c)] : ! d [Cell(d) & c ~= d] : ~LD(c, v) | ~LD(d, v).
+    ! g [Start(g)] : ! c [CellAt(g, c)] : ! v [Val(v)] : ~LD(c, v) | reach(g, v).
+    ! g [Node(g)] : ! h [Nxt(g, h)] : ! c [CellAt(h, c)] : ! s [Sum(s)] : ! v [Val(v)] : ! t [Sum(t) & Add(s, v, t)] : ~reach(g, s) | ~LD(c, v) | reach(h, t).
+    ! g [End(g)] : ! s [Sum(s) & ~Target(s)] : ~reach(g, s).
+    ! g [End(g)] : ? s [Target(s)] : reach(g, s).
+}
+""" + structure

@@ -15,7 +15,7 @@
 # a letter in the word: 1 for A, 2 for C, 3 for G, and 4 for T.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_033_word_design.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_033_word_design.json --check
@@ -79,17 +79,19 @@ def _build_fox():
     return _INV + "\n" + _OUT + "\n" + th
 
 
-FOX = _build_fox()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     n = instance["n"]
     num_words = instance["num_words"]
     top = max(n + 1, num_words, 5)
     words = list(range(num_words))
     pos = list(range(n))
     cnt = list(range(n + 1))
-    return {
+    FOX = _build_fox()
+    structure = structure_block({
         "domain": list(range(top)),
         "Word": words,
         "Pos": pos,
@@ -107,4 +109,5 @@ def structure(instance):
         "PairLt": [(i, j) for i in words for j in words if i < j],
         "Need4": [4],
         "NeedAT": [n - 4],
-    }
+    })
+    return FOX + structure

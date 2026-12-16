@@ -14,7 +14,7 @@
 # integer from 1 to 5.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/flow_free_game.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py flow_free_game.json --check
@@ -28,7 +28,35 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    board = instance["board"]
+    rows = len(board)
+    cols = len(board[0])
+    colours = max([5] + [v for row in board for v in row])
+    cells = [(r, c) for r in range(rows) for c in range(cols)]
+    fix = [(r, c, board[r][c]) for (r, c) in cells if board[r][c] != 0]
+    end = [(r, c) for (r, c) in cells if board[r][c] != 0]
+    mid = [(r, c) for (r, c) in cells if board[r][c] == 0]
+    structure = structure_block({
+        "Row": list(range(rows)),
+        "Colm": list(range(cols)),
+        "Col": list(range(1, colours + 1)),
+        "Fix": fix,
+        "End": end,
+        "Mid": mid,
+        "Up": [(r, c, r - 1, c) for (r, c) in cells if r > 0],
+        "Down": [(r, c, r + 1, c) for (r, c) in cells if r < rows - 1],
+        "Left": [(r, c, r, c - 1) for (r, c) in cells if c > 0],
+        "Right": [(r, c, r, c + 1) for (r, c) in cells if c < cols - 1],
+        "NoUp": [(r, c) for (r, c) in cells if r == 0],
+        "NoDown": [(r, c) for (r, c) in cells if r == rows - 1],
+        "NoLeft": [(r, c) for (r, c) in cells if c == 0],
+        "NoRight": [(r, c) for (r, c) in cells if c == cols - 1],
+    })
+    return """
 invocabulary { Row/1 Colm/1 Col/1 Fix/3 End/2 Mid/2 Up/4 Down/4 Left/4 Right/4 NoUp/2 NoDown/2 NoLeft/2 NoRight/2 }
 outvocabulary { B/3 LU/2 LD/2 LL/2 LR/2 }
 theory {
@@ -63,31 +91,4 @@ theory {
     ! r [Row(r)] : ! c [Mid(r,c)] : ~LU(r,c) | ~LL(r,c) | ~LR(r,c).
     ! r [Row(r)] : ! c [Mid(r,c)] : ~LD(r,c) | ~LL(r,c) | ~LR(r,c).
 }
-"""
-
-
-def structure(instance):
-    board = instance["board"]
-    rows = len(board)
-    cols = len(board[0])
-    colours = max([5] + [v for row in board for v in row])
-    cells = [(r, c) for r in range(rows) for c in range(cols)]
-    fix = [(r, c, board[r][c]) for (r, c) in cells if board[r][c] != 0]
-    end = [(r, c) for (r, c) in cells if board[r][c] != 0]
-    mid = [(r, c) for (r, c) in cells if board[r][c] == 0]
-    return {
-        "Row": list(range(rows)),
-        "Colm": list(range(cols)),
-        "Col": list(range(1, colours + 1)),
-        "Fix": fix,
-        "End": end,
-        "Mid": mid,
-        "Up": [(r, c, r - 1, c) for (r, c) in cells if r > 0],
-        "Down": [(r, c, r + 1, c) for (r, c) in cells if r < rows - 1],
-        "Left": [(r, c, r, c - 1) for (r, c) in cells if c > 0],
-        "Right": [(r, c, r, c + 1) for (r, c) in cells if c < cols - 1],
-        "NoUp": [(r, c) for (r, c) in cells if r == 0],
-        "NoDown": [(r, c) for (r, c) in cells if r == rows - 1],
-        "NoLeft": [(r, c) for (r, c) in cells if c == 0],
-        "NoRight": [(r, c) for (r, c) in cells if c == cols - 1],
-    }
+""" + structure

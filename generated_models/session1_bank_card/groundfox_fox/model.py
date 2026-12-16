@@ -8,7 +8,7 @@
 # Print the PIN (a, b, c, d).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session1_bank_card.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session1_bank_card.json --check
@@ -24,8 +24,18 @@
 #   python dcp_fox.py model.py <instance>.json
 
 import itertools
+from dcp_fox import structure_block
 
-FOX = """
+
+def fox(instance):
+    digits = range(10)
+    # Ok1: cd = 3*ab, as (a, b, c, d).  Ok2: da = 2*bc, as (a, b, c, d).
+    ok1 = [(a, b, c, d) for a, b, c, d in itertools.product(digits, repeat=4)
+           if 10 * c + d == 3 * (10 * a + b)]
+    ok2 = [(a, b, c, d) for a, b, c, d in itertools.product(digits, repeat=4)
+           if 10 * d + a == 2 * (10 * b + c)]
+    structure = structure_block({"Val": digits, "Ok1": ok1, "Ok2": ok2})
+    return """
 invocabulary { Val/1 Ok1/4 Ok2/4 }
 outvocabulary { a/1 b/1 c/1 d/1 }
 theory {
@@ -46,14 +56,4 @@ theory {
     ! p [Val(p)] : ! q [Val(q)] : ! r [Val(r)] : ! s [Val(s) & ~Ok1(p, q, r, s)] : ~a(p) | ~b(q) | ~c(r) | ~d(s).
     ! p [Val(p)] : ! q [Val(q)] : ! r [Val(r)] : ! s [Val(s) & ~Ok2(p, q, r, s)] : ~a(p) | ~b(q) | ~c(r) | ~d(s).
 }
-"""
-
-
-def structure(instance):
-    digits = range(10)
-    # Ok1: cd = 3*ab, as (a, b, c, d).  Ok2: da = 2*bc, as (a, b, c, d).
-    ok1 = [(a, b, c, d) for a, b, c, d in itertools.product(digits, repeat=4)
-           if 10 * c + d == 3 * (10 * a + b)]
-    ok2 = [(a, b, c, d) for a, b, c, d in itertools.product(digits, repeat=4)
-           if 10 * d + a == 2 * (10 * b + c)]
-    return {"Val": digits, "Ok1": ok1, "Ok2": ok2}
+""" + structure

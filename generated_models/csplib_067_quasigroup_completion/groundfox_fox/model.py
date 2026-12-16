@@ -8,7 +8,7 @@
 # Print the completed quasigroup (puzzle) as a list of lists of integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_067_quasigroup_completion.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_067_quasigroup_completion.json --check
@@ -36,10 +36,11 @@ def _theory():
     )
 
 
-FOX = _theory()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     n = instance["N"]
     start = instance["start"]
     given = [
@@ -48,9 +49,11 @@ def structure(instance):
         for c in range(n)
         if start[r][c] != 0
     ]
-    return {
+    FOX = _theory()
+    structure = structure_block({
         "domain": range(0, n + 1),
         "Idx": range(n),
         "Val": range(1, n + 1),
         "Given": given,
-    }
+    })
+    return FOX + structure

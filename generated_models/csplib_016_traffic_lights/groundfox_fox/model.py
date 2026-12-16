@@ -13,7 +13,7 @@
 # V3, V4, P1, P2, P3, P4].
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_016_traffic_lights.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_016_traffic_lights.json --check
@@ -52,14 +52,17 @@ def _theory():
     return "\n".join(lines)
 
 
-FOX = FOX_HEAD + _theory() + "\n}\n"
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     allowed = [tuple(int(x) for x in row) for row in instance["allowed_tuples"]]
-    return {
+    FOX = FOX_HEAD + _theory() + "\n}\n"
+    structure = structure_block({
         "Idx": list(range(8)),
         "Val": [0, 1, 2, 3],
         "PVal": [0, 1],
         "Allowed": allowed,
-    }
+    })
+    return FOX + structure

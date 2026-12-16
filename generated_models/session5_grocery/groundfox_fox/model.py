@@ -11,12 +11,13 @@
 # Print the prices of the items (prices) in cents, as a list of integers.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session5_grocery.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session5_grocery.json --check
 
 from math import isqrt
+from dcp_fox import structure_block
 
 # Both sum and product of the prices (in dollars) equal the total (in dollars):
 #   sum(prices) = total_price (cents)
@@ -25,25 +26,6 @@ from math import isqrt
 # Partial sums and partial products are tracked as layers over the items; a value
 # that overflows its bound moves to an absorbing overflow element that the final
 # layer forbids, so no partial state can silently disappear from the chain.
-
-FOX = """
-invocabulary { Item/1 Layer/1 Last/1 Nxt/2 Val/1 Sum/1 Target/1 Add/3 Prod/1 TargetP/1 Mul/3 }
-outvocabulary { prices/2 S/2 Q/2 }
-theory {
-    ! i [Item(i)] : ? v [Val(v)] : prices(i, v).
-    ! i [Item(i)] : ! v [Val(v)] : ! w [Val(w) & ~(v = w)] : ~prices(i, v) | ~prices(i, w).
-
-    ! u [u = 0] : S(0, 0).
-    ! u [u = 0] : Q(0, 1).
-    ! i [Item(i)] : ! j [Nxt(i, j)] : ! s [Sum(s)] : ! v [Val(v)] : ! t [Add(s, v, t)] : ~S(i, s) | ~prices(i, v) | S(j, t).
-    ! i [Item(i)] : ! j [Nxt(i, j)] : ! m [Prod(m)] : ! v [Val(v)] : ! t [Mul(m, v, t)] : ~Q(i, m) | ~prices(i, v) | Q(j, t).
-
-    ! l [Last(l)] : ! s [Target(s)] : S(l, s).
-    ! l [Last(l)] : ! s [Sum(s) & ~Target(s)] : ~S(l, s).
-    ! l [Last(l)] : ! m [TargetP(m)] : Q(l, m).
-    ! l [Last(l)] : ! m [Prod(m) & ~TargetP(m)] : ~Q(l, m).
-}
-"""
 
 
 def _divisors(x):
@@ -56,7 +38,7 @@ def _divisors(x):
     return sorted(small + large)
 
 
-def structure(instance):
+def fox(instance):
     n = instance["num_items"]
     total = instance["total_price"]
     target = total * 100 ** (n - 1)
@@ -77,7 +59,7 @@ def structure(instance):
             else:
                 t = m * v if target % (m * v) == 0 else prod_over
             mul.append((m, v, t))
-    return {
+    structure = structure_block({
         "Item": list(range(n)),
         "Layer": list(range(n + 1)),
         "Last": [n],
@@ -89,4 +71,22 @@ def structure(instance):
         "Prod": prod,
         "TargetP": [target],
         "Mul": mul,
-    }
+    })
+    return """
+invocabulary { Item/1 Layer/1 Last/1 Nxt/2 Val/1 Sum/1 Target/1 Add/3 Prod/1 TargetP/1 Mul/3 }
+outvocabulary { prices/2 S/2 Q/2 }
+theory {
+    ! i [Item(i)] : ? v [Val(v)] : prices(i, v).
+    ! i [Item(i)] : ! v [Val(v)] : ! w [Val(w) & ~(v = w)] : ~prices(i, v) | ~prices(i, w).
+
+    ! u [u = 0] : S(0, 0).
+    ! u [u = 0] : Q(0, 1).
+    ! i [Item(i)] : ! j [Nxt(i, j)] : ! s [Sum(s)] : ! v [Val(v)] : ! t [Add(s, v, t)] : ~S(i, s) | ~prices(i, v) | S(j, t).
+    ! i [Item(i)] : ! j [Nxt(i, j)] : ! m [Prod(m)] : ! v [Val(v)] : ! t [Mul(m, v, t)] : ~Q(i, m) | ~prices(i, v) | Q(j, t).
+
+    ! l [Last(l)] : ! s [Target(s)] : S(l, s).
+    ! l [Last(l)] : ! s [Sum(s) & ~Target(s)] : ~S(l, s).
+    ! l [Last(l)] : ! m [TargetP(m)] : Q(l, m).
+    ! l [Last(l)] : ! m [Prod(m) & ~TargetP(m)] : ~Q(l, m).
+}
+""" + structure

@@ -10,7 +10,7 @@
 # Print a, b, and c (a, b, c) for this Pythagorean triplet such that a + b + c = 1000.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/pythagorean_triplet.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py pythagorean_triplet.json --check
@@ -23,7 +23,33 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+LIMIT = 1000
+
+
+def fox(instance):
+    rows = []
+    for x in range(1, LIMIT + 1):
+        for y in range(1, LIMIT + 1):
+            z2 = x * x + y * y
+            z = int(round(z2 ** 0.5))
+            if z <= LIMIT and z * z == z2:
+                rows.append((x, y, z))
+    n = len(rows)
+    # Values that occur in some triple: the only values a, b or c can take.
+    vals = sorted({v for r in rows for v in r})
+    structure = structure_block({
+        "domain": range(max(LIMIT, n) + 1),
+        "Dom": vals,
+        "Tgt": [LIMIT],
+        "Row": range(n),
+        "Ra": [(i, r[0]) for i, r in enumerate(rows)],
+        "Rb": [(i, r[1]) for i, r in enumerate(rows)],
+        "Rc": [(i, r[2]) for i, r in enumerate(rows)],
+        "Rs": [(i, r[0] + r[1] + r[2]) for i, r in enumerate(rows)],
+    })
+    return """
 invocabulary { Row/1 Ra/2 Rb/2 Rc/2 Rs/2 Tgt/1 Dom/1 }
 outvocabulary { a/1 b/1 c/1 Sel/1 }
 theory {
@@ -45,29 +71,4 @@ theory {
     ! v [Dom(v) & ? j : Rb(j, v)] : ? i [Rb(i, v)] : Sel(i) | ~b(v).
     ! v [Dom(v) & ? j : Rc(j, v)] : ? i [Rc(i, v)] : Sel(i) | ~c(v).
 }
-"""
-
-LIMIT = 1000
-
-
-def structure(instance):
-    rows = []
-    for x in range(1, LIMIT + 1):
-        for y in range(1, LIMIT + 1):
-            z2 = x * x + y * y
-            z = int(round(z2 ** 0.5))
-            if z <= LIMIT and z * z == z2:
-                rows.append((x, y, z))
-    n = len(rows)
-    # Values that occur in some triple: the only values a, b or c can take.
-    vals = sorted({v for r in rows for v in r})
-    return {
-        "domain": range(max(LIMIT, n) + 1),
-        "Dom": vals,
-        "Tgt": [LIMIT],
-        "Row": range(n),
-        "Ra": [(i, r[0]) for i, r in enumerate(rows)],
-        "Rb": [(i, r[1]) for i, r in enumerate(rows)],
-        "Rc": [(i, r[2]) for i, r in enumerate(rows)],
-        "Rs": [(i, r[0] + r[1] + r[2]) for i, r in enumerate(rows)],
-    }
+""" + structure

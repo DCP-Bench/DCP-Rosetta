@@ -13,7 +13,7 @@
 # indicates a mine and False indicates no mine.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/minesweeper.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py minesweeper.json --check
@@ -25,22 +25,10 @@
 # of nodes; reach(g, s) is the running count through node g, forced forward from the
 # mine variables, and the last node of each chain must equal the clue.
 
-FOX = """
-invocabulary { Row/1 Col/1 Bit/1 Sum/1 Add/3 Node/1 Start/1 End/1 Nxt/2 NbCell/3 Want/2 Open/2 }
-outvocabulary { mines/3 reach/2 }
-theory {
-    ! i [Row(i)] : ! j [Col(j)] : ? b [Bit(b)] : mines(i, j, b).
-    ! i [Row(i)] : ! j [Col(j)] : ! b [Bit(b)] : ! c [Bit(c) & b ~= c] : ~mines(i, j, b) | ~mines(i, j, c).
-    ! i [Row(i)] : ! j [Col(j) & Open(i, j)] : ~mines(i, j, 1).
-    ! g [Start(g)] : ! i [Row(i)] : ! j [Col(j) & NbCell(g, i, j)] : ! v [Bit(v)] : ~mines(i, j, v) | reach(g, v).
-    ! g [Node(g)] : ! h [Nxt(g, h)] : ! i [Row(i)] : ! j [Col(j) & NbCell(h, i, j)] : ! s [Sum(s)] : ! v [Bit(v)] : ! t [Sum(t) & Add(s, v, t)] : ~reach(g, s) | ~mines(i, j, v) | reach(h, t).
-    ! g [End(g)] : ! s [Sum(s) & ~Want(g, s)] : ~reach(g, s).
-    ! g [End(g)] : ? s [Want(g, s)] : reach(g, s).
-}
-"""
+from dcp_fox import structure_block
 
 
-def structure(instance):
+def fox(instance):
     x_code = instance["X"]
     board = instance["game_data"]
     rows = len(board)
@@ -67,7 +55,7 @@ def structure(instance):
             if neighbours:
                 end.append(last)
                 want.append((last, clue))
-    return {
+    structure = structure_block({
         "Row": list(range(rows)),
         "Col": list(range(cols)),
         "Bit": [0, 1],
@@ -80,4 +68,17 @@ def structure(instance):
         "NbCell": nb_cell,
         "Want": [(g, k) for g, k in want if 0 <= k <= 8],
         "Open": open_cells,
-    }
+    })
+    return """
+invocabulary { Row/1 Col/1 Bit/1 Sum/1 Add/3 Node/1 Start/1 End/1 Nxt/2 NbCell/3 Want/2 Open/2 }
+outvocabulary { mines/3 reach/2 }
+theory {
+    ! i [Row(i)] : ! j [Col(j)] : ? b [Bit(b)] : mines(i, j, b).
+    ! i [Row(i)] : ! j [Col(j)] : ! b [Bit(b)] : ! c [Bit(c) & b ~= c] : ~mines(i, j, b) | ~mines(i, j, c).
+    ! i [Row(i)] : ! j [Col(j) & Open(i, j)] : ~mines(i, j, 1).
+    ! g [Start(g)] : ! i [Row(i)] : ! j [Col(j) & NbCell(g, i, j)] : ! v [Bit(v)] : ~mines(i, j, v) | reach(g, v).
+    ! g [Node(g)] : ! h [Nxt(g, h)] : ! i [Row(i)] : ! j [Col(j) & NbCell(h, i, j)] : ! s [Sum(s)] : ! v [Bit(v)] : ! t [Sum(t) & Add(s, v, t)] : ~reach(g, s) | ~mines(i, j, v) | reach(h, t).
+    ! g [End(g)] : ! s [Sum(s) & ~Want(g, s)] : ~reach(g, s).
+    ! g [End(g)] : ? s [Want(g, s)] : reach(g, s).
+}
+""" + structure

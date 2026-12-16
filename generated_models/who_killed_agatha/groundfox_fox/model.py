@@ -9,7 +9,7 @@
 # Print the 0-based index of the killer (killer).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/who_killed_agatha.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py who_killed_agatha.json --check
@@ -26,7 +26,27 @@
 #   python dcp_fox.py model.py <instance>.json
 
 # hates/2 and richer/2 are auxiliary relations over the three residents.
-FOX = """
+from dcp_fox import structure_block
+
+
+
+def fox(instance):
+    names = instance["names"]
+    lower = [str(n).lower() for n in names]
+
+    def find(word):
+        hits = [i for i, n in enumerate(lower) if word in n]
+        return hits
+
+    persons = list(range(len(names)))
+    structure = structure_block({
+        "domain": persons,
+        "P": persons,
+        "Ag": find("agatha"),
+        "Bu": find("butler"),
+        "Ch": find("charles"),
+    })
+    return """
 invocabulary { P/1 Ag/1 Bu/1 Ch/1 }
 outvocabulary { killer/1 hates/2 richer/2 }
 theory {
@@ -46,22 +66,4 @@ theory {
 
     ! x [P(x)] : ? y [P(y)] : ~hates(x,y).
 }
-"""
-
-
-def structure(instance):
-    names = instance["names"]
-    lower = [str(n).lower() for n in names]
-
-    def find(word):
-        hits = [i for i, n in enumerate(lower) if word in n]
-        return hits
-
-    persons = list(range(len(names)))
-    return {
-        "domain": persons,
-        "P": persons,
-        "Ag": find("agatha"),
-        "Bu": find("butler"),
-        "Ch": find("charles"),
-    }
+""" + structure

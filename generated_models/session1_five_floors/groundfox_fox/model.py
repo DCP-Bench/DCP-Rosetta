@@ -10,7 +10,7 @@
 # Print the floors where each person lives (B, C, F, M, S).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session1_five_floors.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session1_five_floors.json --check
@@ -23,7 +23,18 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    floors = [1, 2, 3, 4, 5]
+    structure = structure_block({
+        "domain": floors,
+        "Floor": floors,
+        "Adj": [(v, w) for v in floors for w in floors if abs(v - w) == 1],
+        "Gt": [(v, w) for v in floors for w in floors if v > w],
+    })
+    return """
 invocabulary { Floor/1 Adj/2 Gt/2 }
 outvocabulary { B/1 C/1 F/1 M/1 S/1 }
 theory {
@@ -55,14 +66,4 @@ theory {
     ! v [Floor(v)] : ! w [Adj(v,w)] : ~F(v) | ~C(w).
     ! v [Floor(v)] : ! w [Floor(w) & ~Gt(v,w)] : ~M(v) | ~C(w).
 }
-"""
-
-
-def structure(instance):
-    floors = [1, 2, 3, 4, 5]
-    return {
-        "domain": floors,
-        "Floor": floors,
-        "Adj": [(v, w) for v in floors for w in floors if abs(v - w) == 1],
-        "Gt": [(v, w) for v in floors for w in floors if v > w],
-    }
+""" + structure

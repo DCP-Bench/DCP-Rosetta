@@ -8,7 +8,7 @@
 # Print the magic sequence (x).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_019_magic_squares_and_sequences.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_019_magic_squares_and_sequences.json --check
@@ -18,7 +18,21 @@
 # positions exactly c hold the value i. The sequence is magic when, for every position p,
 # the final count of value p equals x_p.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = instance["n"]
+    structure = structure_block({
+        "Pos": range(n),
+        "Val": range(n),
+        "St": range(n + 1),
+        "Cnt": range(n + 1),
+        "Nxt": [(j, j + 1) for j in range(n)],
+        "Inc": [(c, c + 1) for c in range(n)],
+        "Last": [n],
+    })
+    return """
 invocabulary { Pos/1 Val/1 St/1 Cnt/1 Nxt/2 Inc/2 Last/1 }
 outvocabulary { x/2 C/3 }
 theory {
@@ -32,17 +46,4 @@ theory {
     ! j [Pos(j)] : ! j2 [Nxt(j, j2)] : ! i [Val(i)] : ! c [Cnt(c)] : ~C(i, j, c) | x(j, i) | C(i, j2, c).
     ! p [Pos(p)] : ! k [Val(k)] : ! l [Last(l)] : ~x(p, k) | C(p, l, k).
 }
-"""
-
-
-def structure(instance):
-    n = instance["n"]
-    return {
-        "Pos": range(n),
-        "Val": range(n),
-        "St": range(n + 1),
-        "Cnt": range(n + 1),
-        "Nxt": [(j, j + 1) for j in range(n)],
-        "Inc": [(c, c + 1) for c in range(n)],
-        "Last": [n],
-    }
+""" + structure

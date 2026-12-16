@@ -11,7 +11,7 @@
 # from 0.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_009_perfect_square_placement.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_009_perfect_square_placement.json --check
@@ -29,7 +29,25 @@
 # i lies below j. If i is left of j, j starts at or after i's end: Fit(i, a, b) is the data relation
 # b >= a + side(i). A square with no fitting b for its coordinate a cannot be left of anything.
 # The one-value-per-square condition uses a ladder (seen) instead of pairwise clauses.
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    base = instance["base"]
+    sides = instance["sides"]
+    n = len(sides)
+    coords = list(range(base))
+    squares = list(range(n))
+    structure = structure_block({
+        "domain": coords + squares,
+        "Sq": squares,
+        "Coord": coords,
+        "Pair": [(i, j) for i in squares for j in squares if i < j],
+        "Next": [(a, a + 1) for a in range(base - 1)],
+        "Fit": [(i, a, b) for i in squares for a in coords for b in coords if a + sides[i] <= b],
+        "Inside": [(i, a) for i in squares for a in coords if a + sides[i] <= base],
+    })
+    return """
 invocabulary { Sq/1 Coord/1 Pair/2 Next/2 Fit/3 Inside/2 }
 outvocabulary { x_coords/2 y_coords/2 xlt/2 ylt/2 seenx/2 seeny/2 }
 theory {
@@ -53,21 +71,4 @@ theory {
     ! i [Sq(i)] : ! j [Sq(j) & i ~= j] : ! a [Coord(a) & ~? b : Fit(i,a,b)] : ~ylt(i,j) | ~y_coords(i,a).
     ! i [Sq(i)] : ! j [Sq(j) & i ~= j] : ! a [Coord(a) & ? b : Fit(i,a,b)] : ? b [Fit(i,a,b)] : y_coords(j,b) | ~ylt(i,j) | ~y_coords(i,a).
 }
-"""
-
-
-def structure(instance):
-    base = instance["base"]
-    sides = instance["sides"]
-    n = len(sides)
-    coords = list(range(base))
-    squares = list(range(n))
-    return {
-        "domain": coords + squares,
-        "Sq": squares,
-        "Coord": coords,
-        "Pair": [(i, j) for i in squares for j in squares if i < j],
-        "Next": [(a, a + 1) for a in range(base - 1)],
-        "Fit": [(i, a, b) for i in squares for a in coords for b in coords if a + sides[i] <= b],
-        "Inside": [(i, a) for i in squares for a in coords if a + sides[i] <= base],
-    }
+""" + structure

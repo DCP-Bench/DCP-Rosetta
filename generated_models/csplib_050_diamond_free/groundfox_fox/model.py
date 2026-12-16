@@ -25,7 +25,7 @@
 # Print the adjacency matrix of the graph (matrix) as a list of lists of booleans.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_050_diamond_free.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_050_diamond_free.json --check
@@ -69,16 +69,18 @@ _LINES += [
     "! l [Last(l)] : ! r [Bad12(r)] : ~Rr(l, r).",
 ]
 
-FOX = (
-    "invocabulary { Vtx/1 Pref/1 Cnt/1 Res/1 Start/1 Last/1 Bad/1 Bad12/1 Next/2 Succ/2 Lt/2 Add12/3 }\n"
-    "outvocabulary { matrix/3 St/3 Rr/2 }\n"
-    "theory {\n    " + "\n    ".join(_LINES) + "\n}\n"
-)
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     N = instance["N"]
-    return {
+    FOX = (
+        "invocabulary { Vtx/1 Pref/1 Cnt/1 Res/1 Start/1 Last/1 Bad/1 Bad12/1 Next/2 Succ/2 Lt/2 Add12/3 }\n"
+        "outvocabulary { matrix/3 St/3 Rr/2 }\n"
+        "theory {\n    " + "\n    ".join(_LINES) + "\n}\n"
+    )
+    structure = structure_block({
         "domain": range(max(N, 12) + 2),
         "Vtx": range(N),
         "Pref": range(N + 1),
@@ -92,4 +94,5 @@ def structure(instance):
         "Succ": [(c, c + 1) for c in range(N)],
         "Lt": [(i, j) for i in range(N) for j in range(i + 1, N)],
         "Add12": [(r, c, (r + c) % 12) for r in range(12) for c in range(N + 1)],
-    }
+    })
+    return FOX + structure

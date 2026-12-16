@@ -16,12 +16,13 @@
 # Print the solution matrix (x) as a list of lists of integers ranging from 1 to 9.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_057_killer_sudoku.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_057_killer_sudoku.json --check
 
 from math import isqrt
+from dcp_fox import structure_block
 
 MAX_CELLS = 9      # a killer cage has at most nine cells (distinct digits 1..9)
 MAX_SUM = 45       # 1 + 2 + ... + 9
@@ -66,7 +67,6 @@ def _build_fox():
     return "\n".join(lines) + "\n"
 
 
-FOX = _build_fox()
 
 
 def _is_cell(x):
@@ -101,7 +101,7 @@ def _parse_cages(problem):
     return cages
 
 
-def structure(instance):
+def fox(instance):
     n = instance["n"]
     box = isqrt(n)
     cages = _parse_cages(instance["problem"])
@@ -134,4 +134,6 @@ def structure(instance):
         out["Slot%d" % k] = [(g, cells[k - 1][0], cells[k - 1][1])
                              for g, (cells, _s) in enumerate(cages) if len(cells) >= k]
         out["Last%d" % k] = [g for g, (cells, _s) in enumerate(cages) if len(cells) == k]
-    return out
+    FOX = _build_fox()
+    structure = structure_block(out)
+    return FOX + structure

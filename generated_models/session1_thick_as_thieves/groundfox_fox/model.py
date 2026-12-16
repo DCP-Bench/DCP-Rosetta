@@ -12,7 +12,7 @@
 # Print whether each suspect is guilty or not (artie, bill, crackitt, dodgy, edgy, fingers).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session1_thick_as_thieves.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session1_thick_as_thieves.json --check
@@ -27,7 +27,12 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    structure = structure_block({"Suspect": range(6), "Bool": [0, 1]})
+    return """
 invocabulary { Suspect/1 Bool/1 }
 outvocabulary { artie/1 bill/1 crackitt/1 dodgy/1 edgy/1 fingers/1 g/2 other/1 both/1 }
 theory {
@@ -67,8 +72,4 @@ theory {
     ? i [Suspect(i)] : both(i) | g(4, 1).
     ! i [Suspect(i)] : ~both(i) | ~g(4, 1).
 }
-"""
-
-
-def structure(instance):
-    return {"Suspect": range(6), "Bool": [0, 1]}
+""" + structure

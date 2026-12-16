@@ -7,39 +7,12 @@
 # 3], and the total is 4, then the result array should be [-1, 2, 3].
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/devils_word.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py devils_word.json --check
 
-# devils_word: a FOX model for GroundFOX from DCP Rosetta.
-#
-# Insert '+' or '-' before each integer of arr so that the signed sum equals total.
-# result[i] is the signed value: arr[i] for '+', -arr[i] for '-'.
-#
-# Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
-#   python dcp_fox.py model.py <instance>.json
-
-FOX = """
-invocabulary { Ix/1 Nx/2 Win/2 Plus/3 Keep/2 PBan/2 KBan/2 Pv/2 Nv/2 Vals/2 Zr/1 Tg/1 Lst/1 }
-outvocabulary { result/2 sg/2 P/2 }
-theory {
-    ! i [Ix(i)] : sg(i, 1) | sg(i, 0).
-    ! i [Ix(i)] : ~sg(i, 1) | ~sg(i, 0).
-    ! i [Ix(i)] : ? v [Vals(i, v)] : result(i, v).
-    ! i [Ix(i)] : ! v [Vals(i, v)] : ! w [Vals(i, w) & v ~= w] : ~result(i, v) | ~result(i, w).
-    ! i [Ix(i)] : ! v [Pv(i, v)] : ~sg(i, 1) | result(i, v).
-    ! i [Ix(i)] : ! v [Pv(i, v)] : ~result(i, v) | sg(i, 1).
-    ! i [Ix(i)] : ! v [Nv(i, v)] : sg(i, 1) | result(i, v).
-    ! i [Ix(i)] : ! v [Nv(i, v)] : ~result(i, v) | ~sg(i, 1).
-    ! z [Zr(z)] : P(0, z).
-    ! l [Lst(l)] : ? s [Tg(s)] : P(l, s).
-    ! i [Ix(i)] : ! j [Nx(i, j)] : ! s [Win(i, s)] : ! t [Plus(i, s, t)] : ~P(i, s) | ~sg(i, 1) | P(j, t).
-    ! i [Ix(i)] : ! j [Nx(i, j)] : ! s [Keep(i, s)] : ~P(i, s) | sg(i, 1) | P(j, s).
-    ! i [Ix(i)] : ! s [PBan(i, s)] : ~P(i, s) | ~sg(i, 1).
-    ! i [Ix(i)] : ! s [KBan(i, s)] : ~P(i, s) | sg(i, 1).
-}
-"""
+from dcp_fox import structure_block
 
 
 def _elem(x):
@@ -47,7 +20,7 @@ def _elem(x):
     return x if x >= 0 else "neg%d" % (-x)
 
 
-def structure(instance):
+def fox(instance):
     arr = [int(a) for a in instance["arr"]]
     total = int(instance["total"])
     n = len(arr)
@@ -101,7 +74,7 @@ def structure(instance):
     negs = sorted({abs(a) for a in arr if a != 0})
     domain = list(range(top + 1)) + ["neg%d" % k for k in negs]
 
-    return {
+    structure = structure_block({
         "domain": domain,
         "Ix": list(range(n)),
         "Nx": [(i, i + 1) for i in range(n)],
@@ -116,4 +89,34 @@ def structure(instance):
         "Zr": [shift],
         "Tg": tg,
         "Lst": [n],
-    }
+    })
+    return """
+invocabulary { Ix/1 Nx/2 Win/2 Plus/3 Keep/2 PBan/2 KBan/2 Pv/2 Nv/2 Vals/2 Zr/1 Tg/1 Lst/1 }
+outvocabulary { result/2 sg/2 P/2 }
+theory {
+    ! i [Ix(i)] : sg(i, 1) | sg(i, 0).
+    ! i [Ix(i)] : ~sg(i, 1) | ~sg(i, 0).
+    ! i [Ix(i)] : ? v [Vals(i, v)] : result(i, v).
+    ! i [Ix(i)] : ! v [Vals(i, v)] : ! w [Vals(i, w) & v ~= w] : ~result(i, v) | ~result(i, w).
+    ! i [Ix(i)] : ! v [Pv(i, v)] : ~sg(i, 1) | result(i, v).
+    ! i [Ix(i)] : ! v [Pv(i, v)] : ~result(i, v) | sg(i, 1).
+    ! i [Ix(i)] : ! v [Nv(i, v)] : sg(i, 1) | result(i, v).
+    ! i [Ix(i)] : ! v [Nv(i, v)] : ~result(i, v) | ~sg(i, 1).
+    ! z [Zr(z)] : P(0, z).
+    ! l [Lst(l)] : ? s [Tg(s)] : P(l, s).
+    ! i [Ix(i)] : ! j [Nx(i, j)] : ! s [Win(i, s)] : ! t [Plus(i, s, t)] : ~P(i, s) | ~sg(i, 1) | P(j, t).
+    ! i [Ix(i)] : ! j [Nx(i, j)] : ! s [Keep(i, s)] : ~P(i, s) | sg(i, 1) | P(j, s).
+    ! i [Ix(i)] : ! s [PBan(i, s)] : ~P(i, s) | ~sg(i, 1).
+    ! i [Ix(i)] : ! s [KBan(i, s)] : ~P(i, s) | sg(i, 1).
+}
+""" + structure
+
+
+def output(atoms):
+    # result(i, v): the signed value v of item i; the element negK stands for -K (FOX numbers have no sign).
+    value = {}
+    for i, v in atoms["result"]:
+        if i in value:
+            raise ValueError("two values at index " + i)
+        value[i] = -int(v[3:]) if v.startswith("neg") else int(v)
+    return {"result": [value[str(i)] for i in range(len(value))]}

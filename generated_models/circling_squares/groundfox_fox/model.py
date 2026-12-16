@@ -17,7 +17,7 @@
 # Print the 10 numbers in the circle (A, B, C, D, E, F, G, H, I, K) when A=16, B=2, F=8, G=14.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/circling_squares.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py circling_squares.json --check
@@ -89,10 +89,11 @@ def _theory():
     )
 
 
-FOX = _theory()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     vals = list(VAL)
     squares = {v: v * v for v in vals}
     by_sum = {}
@@ -108,5 +109,7 @@ def structure(instance):
     diff = [(x, y) for x in vals for y in vals if squares[x] - squares[y] == 192]
     cand_c = sorted({x for x, _ in diff})
     cand_h = sorted({y for _, y in diff})
-    return {"domain": VAL, "Val": VAL, "CandC": cand_c, "CandH": cand_h,
-            "Need": need, "Diff192": diff}
+    FOX = _theory()
+    structure = structure_block({"domain": VAL, "Val": VAL, "CandC": cand_c, "CandH": cand_h,
+            "Need": need, "Diff192": diff})
+    return FOX + structure

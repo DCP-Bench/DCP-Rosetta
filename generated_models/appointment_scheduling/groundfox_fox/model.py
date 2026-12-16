@@ -8,7 +8,7 @@
 # True if person i is assigned to slot j, and False otherwise.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/appointment_scheduling.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py appointment_scheduling.json --check
@@ -18,7 +18,21 @@
 # Assign each of the people to exactly one interview slot in which they are free,
 # and each slot to exactly one person. x[i][j] is 1 iff person i gets slot j.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    m = instance["m"]
+    rows = len(m)
+    cols = len(m[0]) if rows else 0
+    free = [(i, j) for i in range(rows) for j in range(cols) if m[i][j] == 1]
+    structure = structure_block({
+        "Person": list(range(rows)),
+        "Slot": list(range(cols)),
+        "Bit": [0, 1],
+        "Free": free,
+    })
+    return """
 invocabulary { Person/1 Slot/1 Bit/1 Free/2 }
 outvocabulary { x/3 }
 theory {
@@ -30,17 +44,4 @@ theory {
     ! j [Slot(j)] : ? i [Person(i)] : x(i, j, 1).
     ! j [Slot(j)] : ! i [Person(i)] : ! k [Person(k) & i ~= k] : ~x(i, j, 1) | ~x(k, j, 1).
 }
-"""
-
-
-def structure(instance):
-    m = instance["m"]
-    rows = len(m)
-    cols = len(m[0]) if rows else 0
-    free = [(i, j) for i in range(rows) for j in range(cols) if m[i][j] == 1]
-    return {
-        "Person": list(range(rows)),
-        "Slot": list(range(cols)),
-        "Bit": [0, 1],
-        "Free": free,
-    }
+""" + structure

@@ -38,12 +38,14 @@ print(json.dumps(solution))
 '''
 OPTIMIZING = REFERENCE.replace("optimize = False", "optimize = True")
 
-def fox(vocab_in, vocab_out, theory, body="    return {}\n", flags=None, pre=""):
-    text = (pre + 'FOX = """\ninvocabulary { %s }\noutvocabulary { %s }\ntheory {\n%s\n}\n"""\n'
+def fox(vocab_in, vocab_out, theory, body="    return {}\n", hook="", pre=""):
+    """A model in the contract's form: fox(instance) returns the FOX text and the structure block of the
+    dict that `body` (the body of structure(instance)) returns; `hook` is an optional output(atoms)."""
+    text = (pre + 'from dcp_fox import structure_block\n\n'
+            'FOX = """\ninvocabulary { %s }\noutvocabulary { %s }\ntheory {\n%s\n}\n"""\n'
             % (vocab_in, vocab_out, theory))
-    if flags is not None:
-        text += "FLAGS = %r\n" % (flags,)
-    return text + "\ndef structure(instance):\n" + body
+    return (text + "\ndef structure(instance):\n" + body
+            + "\n\ndef fox(instance):\n    return FOX + structure_block(structure(instance))\n" + hook)
 
 
 XY_THEORY = """    ? a [Val(a)] : x(a).
@@ -153,6 +155,17 @@ PIGEONHOLE = fox("Pigeon/1 Hole/1 Val/1", "p/2 x/1 y/1", """
     ! i [Pigeon(i)] : ! j [Pigeon(j) & ~(i = j)] : ! h [Hole(h)] : ~p(i, h) | ~p(j, h).
 """, "    return {'Pigeon': range(15), 'Hole': range(14), 'Val': [0]}\n")
 
+# output_hook: the answer is written as element names (a0, a1, ...), not integers, so the model decodes it
+# itself in output(atoms); the runner has no value encoding of its own.
+HOOK_THEORY = XY_THEORY.replace("x(", "xe(").replace("y(", "ye(")
+HOOK_BODY = ("    n = instance['n']\n"
+             "    name = lambda i: 'a%d' % i\n"
+             "    return {'Val': [name(i) for i in range(n + 1)],\n"
+             "            'Sum': [(name(a), name(b)) for a in range(n + 1) for b in range(n + 1) if a + b == n]}\n")
+HOOK_OUTPUT = ("\n\ndef output(atoms):\n"
+               "    return {'x': int(atoms['xe'][0][0][1:]), 'y': int(atoms['ye'][0][0][1:])}\n")
+HOOK_SUBMISSION = fox("Val/1 Sum/2", "xe/1 ye/1", HOOK_THEORY, HOOK_BODY, hook=HOOK_OUTPUT)
+
 # standalone_block: a run block at the end that would fail if the runner executed it
 # (it reads a file named on the command line).
 STANDALONE = GOOD + (
@@ -198,6 +211,7 @@ def main():
         check("empty_output", UNSATISFIABLE, expected={"no_solution"})
         check("timeout_cleanup", SLOW, expected={"execution_timeout"}, execution_timeout=2)
         check("standalone_block", STANDALONE)
+        check("output_hook", HOOK_SUBMISSION, solution_limit=3)
 
         # timeout_classification: a hard unsat-free instance still times out, never errors
         check("timeout_classification", PIGEONHOLE, expected={"execution_timeout"},

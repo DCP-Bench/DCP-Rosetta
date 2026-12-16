@@ -9,7 +9,7 @@
 # Print the solution matrix with 0 and 1 (matrix) as a list of lists.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/discrete_tomography.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py discrete_tomography.json --check
@@ -22,7 +22,32 @@
 # and for each column an exact counter F(j, p, c) over the rows p; each counter's
 # final state is tied to the given sum by data relations RowS / ColS.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    row_sums = instance["row_sums"]
+    col_sums = instance["col_sums"]
+    nr, nc = len(row_sums), len(col_sums)
+    top = max([nr, nc] + list(row_sums) + list(col_sums))
+    counts = list(range(top + 1))
+    structure = structure_block({
+        "domain": counts,
+        "RowI": list(range(nr)),
+        "ColI": list(range(nc)),
+        "NextC": [(q, q + 1) for q in range(nc - 1)],
+        "StartC": [0],
+        "LastC": [nc - 1],
+        "NextR": [(q, q + 1) for q in range(nr - 1)],
+        "StartR": [0],
+        "LastR": [nr - 1],
+        "Cnt": counts,
+        "Ge2": list(range(2, top + 1)),
+        "Prev": [(c - 1, c) for c in range(1, top + 1)],
+        "RowS": [(i, row_sums[i]) for i in range(nr)],
+        "ColS": [(j, col_sums[j]) for j in range(nc)],
+    })
+    return """
 invocabulary { RowI/1 ColI/1 NextC/2 StartC/1 LastC/1 NextR/2 StartR/1 LastR/1
                Cnt/1 Ge2/1 Prev/2 RowS/2 ColS/2 }
 outvocabulary { matrix/3 E/3 F/3 }
@@ -46,28 +71,4 @@ theory {
     ! j [ColI(j)] : ! p [RowI(p)] : ! q [NextR(q, p)] : ! c [Cnt(c)] : ~F(j, p, c) | matrix(p, j, 1) | F(j, q, c).
     ! j [ColI(j)] : ! l [LastR(l)] : ! r [ColS(j, r)] : F(j, l, r).
 }
-"""
-
-
-def structure(instance):
-    row_sums = instance["row_sums"]
-    col_sums = instance["col_sums"]
-    nr, nc = len(row_sums), len(col_sums)
-    top = max([nr, nc] + list(row_sums) + list(col_sums))
-    counts = list(range(top + 1))
-    return {
-        "domain": counts,
-        "RowI": list(range(nr)),
-        "ColI": list(range(nc)),
-        "NextC": [(q, q + 1) for q in range(nc - 1)],
-        "StartC": [0],
-        "LastC": [nc - 1],
-        "NextR": [(q, q + 1) for q in range(nr - 1)],
-        "StartR": [0],
-        "LastR": [nr - 1],
-        "Cnt": counts,
-        "Ge2": list(range(2, top + 1)),
-        "Prev": [(c - 1, c) for c in range(1, top + 1)],
-        "RowS": [(i, row_sums[i]) for i in range(nr)],
-        "ColS": [(j, col_sums[j]) for j in range(nc)],
-    }
+""" + structure

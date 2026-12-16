@@ -21,7 +21,7 @@
 # starting from 0.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_008_vessel_loading.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_008_vessel_loading.json --check
@@ -36,7 +36,39 @@
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py <instance>.json
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    W = instance["deck_width"]
+    L = instance["deck_length"]
+    n = instance["n_containers"]
+    width = instance["width"]
+    length = instance["length"]
+    classes = instance["classes"]
+    sep = instance["separation"]
+    M = max(W, L, 1)
+    coords = range(M + 1)
+    conts = range(n)
+    pairs = [(i, j) for i in conts for j in conts if i < j]
+    gap = []
+    for i, j in pairs:
+        d = sep[classes[i] - 1][classes[j] - 1]
+        gap.extend((i, j, x, y) for x in coords for y in coords if y >= x + d)
+    # rot 0: x-extent is the width, y-extent the length; rot 1: swapped.
+    structure = structure_block({
+        "domain": list(coords),
+        "Cont": list(conts),
+        "Pair": pairs,
+        "Xc": list(range(W + 1)),
+        "Yc": list(range(L + 1)),
+        "G": gap,
+        "DX0": [(i, l, r) for i in conts for l in coords for r in coords if r - l == width[i]],
+        "DX1": [(i, l, r) for i in conts for l in coords for r in coords if r - l == length[i]],
+        "DY0": [(i, b, t) for i in conts for b in coords for t in coords if t - b == length[i]],
+        "DY1": [(i, b, t) for i in conts for b in coords for t in coords if t - b == width[i]],
+    })
+    return """
 invocabulary { Cont/1 Pair/2 Xc/1 Yc/1 G/4 DX0/3 DX1/3 DY0/3 DY1/3 }
 outvocabulary { left/2 right/2 bottom/2 top/2 rot/2 dir/3 }
 theory {
@@ -60,35 +92,4 @@ theory {
     ! i [Cont(i)] : ! j [Pair(i,j)] : ! x [Yc(x)] : ! y [Yc(y) & ~G(i,j,x,y)] : ~dir(i,j,2) | ~top(i,x) | ~bottom(j,y).
     ! i [Cont(i)] : ! j [Pair(i,j)] : ! x [Yc(x)] : ! y [Yc(y) & ~G(i,j,x,y)] : ~dir(i,j,3) | ~top(j,x) | ~bottom(i,y).
 }
-"""
-
-
-def structure(instance):
-    W = instance["deck_width"]
-    L = instance["deck_length"]
-    n = instance["n_containers"]
-    width = instance["width"]
-    length = instance["length"]
-    classes = instance["classes"]
-    sep = instance["separation"]
-    M = max(W, L, 1)
-    coords = range(M + 1)
-    conts = range(n)
-    pairs = [(i, j) for i in conts for j in conts if i < j]
-    gap = []
-    for i, j in pairs:
-        d = sep[classes[i] - 1][classes[j] - 1]
-        gap.extend((i, j, x, y) for x in coords for y in coords if y >= x + d)
-    # rot 0: x-extent is the width, y-extent the length; rot 1: swapped.
-    return {
-        "domain": list(coords),
-        "Cont": list(conts),
-        "Pair": pairs,
-        "Xc": list(range(W + 1)),
-        "Yc": list(range(L + 1)),
-        "G": gap,
-        "DX0": [(i, l, r) for i in conts for l in coords for r in coords if r - l == width[i]],
-        "DX1": [(i, l, r) for i in conts for l in coords for r in coords if r - l == length[i]],
-        "DY0": [(i, b, t) for i in conts for b in coords for t in coords if t - b == length[i]],
-        "DY1": [(i, b, t) for i in conts for b in coords for t in coords if t - b == width[i]],
-    }
+""" + structure

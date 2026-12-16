@@ -11,7 +11,7 @@
 # malone, fleet) for each friend, where Debra = 0, Janet = 1, Hugh = 2, Rick = 3.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/allergy.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py allergy.json --check
@@ -19,7 +19,12 @@
 # allergy: a GroundFOX model. Friends are indexed Debra=0, Janet=1, Hugh=2, Rick=3.
 # Each food and each surname is an integer-valued output giving the friend who has it.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    structure = structure_block({"Val": range(4)})
+    return """
 invocabulary { Val/1 }
 outvocabulary { eggs/1 mold/1 nuts/1 ragweed/1 baxter/1 lemon/1 malone/1 fleet/1 }
 theory {
@@ -62,8 +67,4 @@ theory {
     ! u [u = 1] : ~eggs(1).
     ! u [u = 1] : ~mold(1).
 }
-"""
-
-
-def structure(instance):
-    return {"Val": range(4)}
+""" + structure

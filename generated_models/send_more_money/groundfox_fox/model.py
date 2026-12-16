@@ -12,7 +12,7 @@
 # Print the values assigned to each letter (s, e, n, d, m, o, r, y).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/send_more_money.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py send_more_money.json --check
@@ -63,10 +63,11 @@ def _build_fox():
     return inv + "\n" + out + "\n" + th
 
 
-FOX = _build_fox()
+from dcp_fox import structure_block
 
 
-def structure(instance):
+
+def fox(instance):
     dig = list(range(10))
     bit = [0, 1]
     add = [(a, b, c, (a + b + c) % 10, (a + b + c) // 10)
@@ -74,5 +75,7 @@ def structure(instance):
     add0 = [(a, b, (a + b) % 10, (a + b) // 10) for a in dig for b in dig]
     add4 = [(a, b, c, t) for a in dig for b in dig for c in bit
             for t in dig if a + b + c == t + 10 * b]
-    return {"domain": dig, "Dig": dig, "Bit": bit,
-            "Add": add, "Add0": add0, "Add4": add4}
+    FOX = _build_fox()
+    structure = structure_block({"domain": dig, "Dig": dig, "Bit": bit,
+            "Add": add, "Add0": add0, "Add4": add4})
+    return FOX + structure

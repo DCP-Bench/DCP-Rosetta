@@ -22,7 +22,7 @@
 # Print the variables a and b (a, b) as lists of l integers, with values either -1 or 1.
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/csplib_084_hadamard_matrix.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py csplib_084_hadamard_matrix.json --check
@@ -34,7 +34,29 @@
 # shift s exactly when the number of agreeing pairs over both sequences is l - 1.
 # Counting uses forward-forced chains; the number of +1 entries must be (l + 1) / 2.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    l = instance["l"]
+    m = (l - 1) // 2
+    structure = structure_block({
+        "Pos": range(l),
+        "Seq": range(2),
+        "Sgn": ["neg1", 1],
+        "Shift": range(1, m + 1),
+        "Pr": [(s, i, (i + s) % l) for s in range(1, m + 1) for i in range(l)],
+        "St": range(2 * l + 1),
+        "Nxt": [(t, t + 1) for t in range(2 * l)],
+        "Itm": [(t, t // l, t % l) for t in range(2 * l)],
+        "Cnt": range(2 * l + 1),
+        "Inc": [(c, c + 1) for c in range(2 * l)],
+        "Tgt": [l - 1],
+        "Hlf": [(l + 1) // 2],
+        "Mid": [l],
+        "Lst": [2 * l],
+    })
+    return """
 invocabulary { Pos/1 Seq/1 Sgn/1 Shift/1 Pr/3 St/1 Nxt/2 Itm/3 Cnt/1 Inc/2 Tgt/1 Hlf/1 Mid/1 Lst/1 }
 outvocabulary { a/2 b/2 Bit/2 Eq/3 C/3 D/3 }
 theory {
@@ -63,25 +85,17 @@ theory {
     ! g [Seq(g)] : ! st [Pos(st)] : ! st2 [Nxt(st, st2)] : ! c [Cnt(c)] : ~D(g, st, c) | Bit(g, st) | D(g, st2, c).
     ! g [Seq(g)] : ! st [Mid(st)] : ! c [Cnt(c) & ~Hlf(c)] : ~D(g, st, c).
 }
-"""
+""" + structure
 
 
-def structure(instance):
-    l = instance["l"]
-    m = (l - 1) // 2
-    return {
-        "Pos": range(l),
-        "Seq": range(2),
-        "Sgn": ["neg1", 1],
-        "Shift": range(1, m + 1),
-        "Pr": [(s, i, (i + s) % l) for s in range(1, m + 1) for i in range(l)],
-        "St": range(2 * l + 1),
-        "Nxt": [(t, t + 1) for t in range(2 * l)],
-        "Itm": [(t, t // l, t % l) for t in range(2 * l)],
-        "Cnt": range(2 * l + 1),
-        "Inc": [(c, c + 1) for c in range(2 * l)],
-        "Tgt": [l - 1],
-        "Hlf": [(l + 1) // 2],
-        "Mid": [l],
-        "Lst": [2 * l],
-    }
+def output(atoms):
+    # a(i, v), b(i, v): entry i of the sequence is v, either 1 or the element neg1 (= -1).
+    def sequence(pairs):
+        value = {}
+        for i, v in pairs:
+            if i in value:
+                raise ValueError("two values at index " + i)
+            value[i] = -1 if v == "neg1" else int(v)
+        return [value[str(i)] for i in range(len(value))]
+
+    return {"a": sequence(atoms["a"]), "b": sequence(atoms["b"])}

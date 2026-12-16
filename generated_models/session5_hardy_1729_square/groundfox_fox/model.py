@@ -7,7 +7,7 @@
 # Print the numbers (a, b, c, d).
 #
 # The theory is grounded by GroundFOX into CNF with a CertiFOX proof (checked by checkfox) and
-# solved by a SAT solver; structure(instance) supplies the input relations from the data.
+# solved by a SAT solver; fox(instance) returns the FOX text for an instance.
 #   https://dcp-bench.github.io/DCP-Rosetta/problems/session5_hardy_1729_square.html
 # Run (groundfox from https://gitlab.kuleuven.be/krr/software/groundfox-checkfox, pip install python-sat):
 #   python dcp_fox.py model.py session5_hardy_1729_square.json --check
@@ -26,7 +26,32 @@
 # Theory: a, b, c, d are distinct values. G(x, y) picks the pair (a, b) and H(p) the pair (c, d);
 # a witness p with EqP(x, y, p) must be picked for G, so the two sums agree.
 
-FOX = """
+from dcp_fox import structure_block
+
+
+def fox(instance):
+    n = 100
+    pairs = [(z, w) for z in range(1, n + 1) for w in range(1, n + 1)]
+    by_sum = {}
+    for z, w in pairs:
+        by_sum.setdefault(z * z + w * w, []).append((z, w))
+    eqp = []
+    eqable = set()
+    for z, w in pairs:
+        p = (z - 1) * n + (w - 1)
+        for x, y in by_sum[z * z + w * w]:
+            if {x, y} != {z, w}:
+                eqp.append((x, y, p))
+                eqable.add((x, y))
+    structure = structure_block({
+        "Val": range(1, n + 1),
+        "Pid": range(n * n),
+        "PZ": [((z - 1) * n + (w - 1), z) for z, w in pairs],
+        "PW": [((z - 1) * n + (w - 1), w) for z, w in pairs],
+        "EqP": eqp,
+        "Eqable": sorted(eqable),
+    })
+    return """
 invocabulary { Val/1 Pid/1 PZ/2 PW/2 EqP/3 Eqable/2 }
 outvocabulary { a/1 b/1 c/1 d/1 Gx/1 G/2 H/1 }
 theory {
@@ -55,28 +80,4 @@ theory {
     ! p [Pid(p)] : ! z [PZ(p, z)] : ~H(p) | c(z).
     ! p [Pid(p)] : ! w [PW(p, w)] : ~H(p) | d(w).
 }
-"""
-
-
-def structure(instance):
-    n = 100
-    pairs = [(z, w) for z in range(1, n + 1) for w in range(1, n + 1)]
-    by_sum = {}
-    for z, w in pairs:
-        by_sum.setdefault(z * z + w * w, []).append((z, w))
-    eqp = []
-    eqable = set()
-    for z, w in pairs:
-        p = (z - 1) * n + (w - 1)
-        for x, y in by_sum[z * z + w * w]:
-            if {x, y} != {z, w}:
-                eqp.append((x, y, p))
-                eqable.add((x, y))
-    return {
-        "Val": range(1, n + 1),
-        "Pid": range(n * n),
-        "PZ": [((z - 1) * n + (w - 1), z) for z, w in pairs],
-        "PW": [((z - 1) * n + (w - 1), w) for z, w in pairs],
-        "EqP": eqp,
-        "Eqable": sorted(eqable),
-    }
+""" + structure
