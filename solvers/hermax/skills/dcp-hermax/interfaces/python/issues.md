@@ -19,7 +19,7 @@ Entry: [README.md](README.md).
 | A constraint has no effect | `iv.all_different()`, `m.table(...)`, `x.forbid_value(v)` called without `m &=` | Post it: `m &= iv.all_different()` |
 | `(consequent).only_if(condition)` has the wrong direction | The condition implies the consequent | Swap the two sides |
 | Minimise-colours stalls above the optimum | Interchangeable colour labels | Add prefix symmetry breaking: `used[k+1]` implies `used[k]` |
-| Hamiltonian path or tour times out at 8x8 | A position plus channel encoding | One Boolean successor per move, exactly one per square, `(x[d] == x[s] + 1).only_if(nxt)` |
+| Hamiltonian path or tour times out at 8x8 | A position plus channel encoding | One Boolean successor per move, exactly one outgoing per square **and exactly one incoming per square** (the start square has none incoming), `(x[d] == x[s] + 1).only_if(nxt)`; with only the outgoing side an 8x8 or 10x10 tour still times out, with both it takes a second or less |
 | Tasks overlap or exceed the resource although `m.cumulative(...)` was called | Since 1.3.0 `cumulative` returns its constraint instead of posting it | Post it: `m &= m.cumulative(...)` |
 | `ValueError` from `m.scale(x, 0)` | Only a zero factor is rejected; a negative factor flips the domain | Use a nonzero factor |
 | `r.ok` is true but the answer is not proven | `interrupted_sat` counts as ok | Test `r.status == "optimum"` |

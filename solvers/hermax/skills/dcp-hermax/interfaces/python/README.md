@@ -54,9 +54,10 @@ Full list: [API reference](https://hermax.readthedocs.io/en/latest/api.html) ·
 | allowed combinations | [`m.table([x, y, z], allowed=rows)`](https://hermax.readthedocs.io/en/latest/api.html) |
 | cost by cases of an integer's value | [`x.piecewise(base_value=v0, steps={t: v_t})`](https://hermax.readthedocs.io/en/latest/api.html), value `v_t` from `x >= t` on |
 | long sum of expressions | `sum_expr(exprs)` (`from hermax.model import sum_expr`) |
-| remainder / quotient | `x % k`, [`m.modulo(x, k)`](https://hermax.readthedocs.io/en/latest/api.html); [`m.floor_div(x, k)`](https://hermax.readthedocs.io/en/latest/api.html) |
+| remainder / quotient | `x % k`, [`m.modulo(x, k)`](https://hermax.readthedocs.io/en/latest/api.html); [`m.floor_div(x, k)`](https://hermax.readthedocs.io/en/latest/api.html), `m.trunc_div(x, k)` and `m.trunc_mod(x, k)` round toward zero |
 | row / column of a matrix | [`x.row(i)`, `x.col(j)`](https://hermax.readthedocs.io/en/latest/api.html) |
-| min / max / sum of variables | [`m.min`, `m.max`, `m.sum_var`](https://hermax.readthedocs.io/en/latest/api.html) |
+| min / max / sum of variables | [`m.min`, `m.max`, `m.sum_var`](https://hermax.readthedocs.io/en/latest/api.html); items are `IntVar`s, Booleans or constants, a linear expression needs an `IntVar` first |
+| a count of Booleans at several thresholds | [`c = m.count(lits)`](https://hermax.readthedocs.io/en/latest/api.html), then `c.threshold(k)` is the literal "at least k" |
 | scheduling resource | [`m &= m.cumulative(starts, durations, demands, capacity)`](https://hermax.readthedocs.io/en/latest/api.html) |
 | no two tasks overlap on one machine | `m &= m.no_overlap(starts, durations)` per machine, or a Boolean per pair with `(s[a] + d[a] <= s[b]).only_if(o)` and `(s[b] + d[b] <= s[a]).only_if(~o)`; test both on jobshop data |
 | duration, demand or capacity that is itself a variable | `m &= m.cumulative(starts, durations, demands, capacity)` accepts bounded `IntVar`s for those, see [assets/variable-durations](../../assets/python/variable-durations/README.md) |

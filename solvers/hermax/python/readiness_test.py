@@ -226,7 +226,7 @@ from hermax.model import BoolVector, IntVar, IntVector, Model, sum_expr
 
 
 def build(instance):
-    assert hermax.__version__ == "1.3.6", hermax.__version__
+    assert hermax.__version__ == "1.3.8", hermax.__version__
     # Features the skill teaches (1.3.0 and later).
     assert callable(sum_expr) and hasattr(IntVar, "piecewise")
     # The modelling layer the submissions are written against, not a wrapper

@@ -2,7 +2,7 @@
 name: dcp-hermax
 description: hermax is a MaxSAT modelling library (hermax.model.Model over PySAT) with Boolean and integer variables, native linear, pseudo-Boolean, table and scheduling constraints, a minimised objective compiled to weighted soft clauses, and solution enumeration. Python binding (pip package hermax). Use when writing, debugging or explaining hermax models or MaxSAT-style optimisation, or when the user has chosen hermax.
 license: Apache-2.0
-compatibility: Python binding - Python 3 with pip (tested with Python 3.12.11 and hermax 1.3.6, which installs python-sat); no licence key or account needed
+compatibility: Python binding - Python 3 with pip (tested with Python 3.12.11 and hermax 1.3.8, which installs python-sat); no licence key or account needed
 metadata:
   domain: constraint-programming
   solver: hermax

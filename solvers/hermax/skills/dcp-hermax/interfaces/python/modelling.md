@@ -24,7 +24,7 @@ A plain Python list of `IntVar`s (each with its own domain) becomes a container 
 `m.vector(items)`, so `m &= m.vector(items).all_different()` works.
 
 The pattern is checked by the n-queens enumeration in [All solutions](README.md#all-solutions).
-No-overlap on a machine is `m &= m.no_overlap(starts, durations)`; `m.cumulative(starts,
+No-overlap on a machine is `m &= m.no_overlap(starts, durations)` (`starts` is a plain list of `IntVar`s, `durations` a list of ints or `IntVar`s); `m.cumulative(starts,
 durations, demands, capacity)` also accepts bounded IntVars for the durations, demands and
 capacity ([assets/variable-durations](../../assets/python/variable-durations/README.md)), and
 [assets/scheduling](../../assets/python/scheduling/README.md) shows `cumulative` with demands other than 1.
@@ -36,7 +36,9 @@ shop, whichever `cumulative` backend): try both on the data you will solve.
 ### Linear constraints over integers: write them directly
 
 hermax encodes a weighted sum over `IntVar`s itself, with large coefficients too: write
-the equation as the problem states it.
+the equation as the problem states it. Give a sum or product output variable a domain wide
+enough for its largest possible value (the sum of all terms, not the limit on the terms), or
+the model is `unsat`.
 
 ```python
 # b, o, m_, a: how many of each fruit are bought, each 1..100
@@ -101,9 +103,10 @@ m &= m.table([da, db, dc, dd], allowed=rows)
 | `b * x`, Boolean times IntVar | `p = m.product(b, x)`, an integer you can use in sums and constraints |
 | `x * y`, two IntVars | `p = m.product(x, y)`, exact and signed; Python's `x * y` still raises `TypeError` for two decision variables. Give both factors tight bounds |
 | `abs(expr)` | `a = m.abs(expr)`, works on signed linear expressions and directly in the objective: `m.obj += m.abs(total - target)` |
-| `x * x` | `x.piecewise(base_value=x.lb ** 2, steps={k: k * k for k in range(x.lb + 1, x.ub + 1)})` |
-| remainder, quotient | `x % k` or `m.modulo(x, k)`; `m.floor_div(x, k)` |
-| maximum / minimum | `m.max([a, b])`, `m.min(...)` over IntVars |
+| `x * x` | `m.product(x, x)`; `piecewise` with a step per value (`x.piecewise(base_value=x.lb ** 2, steps={k: k * k for k in range(x.lb + 1, x.ub + 1)})`) is the alternative when the square is only needed in a cost |
+| remainder, quotient | `x % k` or `m.modulo(x, k)`; `m.floor_div(x, k)` rounds down, `m.trunc_div(x, k)` and `m.trunc_mod(x, k)` round toward zero (they differ for negative `x`: -7 by 4 gives -2 and 1 with floor, -1 and -3 with trunc) |
+| maximum / minimum | `m.max([a, b])`, `m.min(...)` over IntVars, Booleans, constants and `m.product(...)` results. A linear expression such as `s + d` is not accepted: give it an `IntVar` first (`e = m.int("e", lo, hi); m &= (e == s + d)`) and take the maximum of those |
+| the same count tested at several thresholds | `c = m.count(literals)`; `m &= c.threshold(3)` for "at least 3", `m &= ~c.threshold(6)` for "at most 5" |
 
 `piecewise` steps give the value from that threshold on (not an increment), and it returns a
 linear expression usable in constraints and the objective. Plain lists, `BoolVector` and
