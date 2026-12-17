@@ -571,6 +571,19 @@ class CardAblationsAndAuditFixes(unittest.TestCase):
             self.assertIn("## Efficient modelling", rendered)
             self.assertNotIn("Docs:", rendered)
 
+    def test_allow_probing_omits_only_probe_restriction_sentence(self):
+        import hashlib
+        solver = {"name": "CPMpy", "environment": "Python 3.12 with CPMpy."}
+        default_prompt = workspace.prompt(solver)
+        unrestricted_prompt = workspace.prompt(solver, allow_probing=True)
+        self.assertIn("exploratory probe scripts", default_prompt)
+        self.assertNotIn("exploratory probe scripts", unrestricted_prompt)
+        self.assertIn("`./run-submission` is the only execution channel.", unrestricted_prompt)
+        self.assertNotIn("  .", unrestricted_prompt)
+        default_sha = hashlib.sha256(workspace.prompt_template().encode()).hexdigest()
+        unrestricted_sha = hashlib.sha256(workspace.prompt_template(allow_probing=True).encode()).hexdigest()
+        self.assertNotEqual(default_sha, unrestricted_sha)
+
     def test_dcpbench_excludes_three_defective_problems_and_warns_dynamic_shapes(self):
         from external_eval import dcpbench
         multi = {t.problem for t in dcpbench.tasks(tiers=("multi",))}

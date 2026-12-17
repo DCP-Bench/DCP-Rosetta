@@ -40,13 +40,27 @@ def inherited_instructions(folder):
 
 JSON_OUTPUT = "reads the JSON object that `TASK.md` asks for from standard output"
 TEXT_OUTPUT = "reads the answer that `TASK.md` asks for from standard output"
+NO_PROBE_SENTENCE = (
+    " Write an actual {solver_name} model in `submission/run.sh` before running `./run-submission`"
+    " (do not use `submission/run.sh` for exploratory probe scripts)."
+)
 
 
-def prompt(solver, run_timeout=None, output="json"):
+def prompt_template(*, allow_probing=False):
+    """Return the base prompt template, optionally omitting the no-probing restriction."""
+    if not allow_probing:
+        return PROMPT
+    assert NO_PROBE_SENTENCE in PROMPT
+    return PROMPT.replace(NO_PROBE_SENTENCE, "")
+
+
+def prompt(solver, run_timeout=None, output="json", *, allow_probing=False):
     """The prompt; a benchmark whose judge reads standard output as text (`output="text"`)
     gets the same words with "the answer" for "the JSON object". `run_timeout` is accepted
     for backwards compatibility and intentionally omitted from the prompt text."""
-    text = PROMPT.format(solver_name=solver["name"], environment=solver["environment"])
+    text = prompt_template(allow_probing=allow_probing).format(
+        solver_name=solver["name"], environment=solver["environment"]
+    )
     assert JSON_OUTPUT in text
     return text if output == "json" else text.replace(JSON_OUTPUT, TEXT_OUTPUT)
 

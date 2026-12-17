@@ -309,7 +309,7 @@ def run_trial(trial, config, benchmark, tasks, run_folder, stop, *, skip_judge=F
     else:
         harness = harnesses.HARNESSES[config["harness"]]
         record = session(harness, trial["model"], workspace.prompt(judge.solver(solver_id), config["run_timeout"],
-                                                                   output),
+                                                                   output, allow_probing=config.get("allow_probing", False)),
                          space, folder, config["agent_timeout"], config["harness_args"],
                          max_attempts=config.get("max_attempts", DEFAULT_MAX_ATTEMPTS))
         if problem := harness.failure(record) or untestable(folder):
@@ -372,7 +372,11 @@ def command_run(args):
               "solvers": solvers, "arms": arms, "seeds": args.seeds, "tasks": [task.id for task in chosen],
               "agent_timeout": args.agent_timeout, "run_timeout": args.run_timeout, "memory_mb": args.memory_mb,
               "max_attempts": args.max_attempts, "harness_args": args.harness_arg,
-              "prompt_sha256": hashlib.sha256(workspace.PROMPT.encode()).hexdigest()}
+              "prompt_sha256": hashlib.sha256(
+                  workspace.prompt_template(allow_probing=args.allow_probing).encode()
+              ).hexdigest()}
+    if args.allow_probing:
+        config["allow_probing"] = True
     if getattr(benchmark, "OUTPUT", "json") != "json":
         config["output"] = benchmark.OUTPUT
     if args.dry_run:
@@ -383,7 +387,8 @@ def command_run(args):
         if not reference:
             print("command:", " ".join(harnesses.HARNESSES[args.harness].command(models[0], args.harness_arg)))
             print("prompt:\n" + workspace.prompt(judge.solver(solvers[0]), args.run_timeout,
-                                                  getattr(benchmark, "OUTPUT", "json")))
+                                                  getattr(benchmark, "OUTPUT", "json"),
+                                                  allow_probing=args.allow_probing))
         return 0
     run_folder = Path(args.work_root).resolve() / args.run_id
     inherited = workspace.inherited_instructions(run_folder)
@@ -817,6 +822,8 @@ def main(argv=None):
     run.add_argument("--jobs", type=int, default=1)
     run.add_argument("--harness-arg", action="append", default=[], help="an extra argument for the harness command")
     run.add_argument("--allow-inherited-instructions", action="store_true")
+    run.add_argument("--allow-probing", action="store_true",
+                     help="omit the prompt sentence disallowing exploratory probe scripts in submission/run.sh")
     run.add_argument("--skip-judge", action="store_true",
                      help="write pending_judge verdicts without running the judge (for deferred remote judging)")
     run.add_argument("--dry-run", action="store_true", help="print the trials, the command and the prompt")
