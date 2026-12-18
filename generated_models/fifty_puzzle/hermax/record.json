@@ -1,12 +1,12 @@
 {
   "attempt": {
-    "agent": "claude-code (claude-haiku-5-5)",
+    "agent": "claude-code (claude-sonnet-5-5)",
     "attempt_id": "attempt-001",
     "contracts": {
-      "solvers/CONTRACT.md": "8b40ad1dd4bd639774b59fea980b68cae50fbcc934d36241dce23199b3fe0084",
-      "solvers/hermax/python/CONTRACT.md": "f52af42db823537ce54fbf203d7c06b26ec1cad19f08528d3f89d17d02b66e8e"
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/hermax/python/CONTRACT.md": "65b85657ed9acfaed29c6c4ac794ec83786f62f268f02fa0e8abebc93a0a9b52"
     },
-    "created_at": 1793667173.3338668,
+    "created_at": 1797452976.642015,
     "problem_id": "fifty_puzzle",
     "profile": {
       "compilation_timeout": 120,
@@ -18,32 +18,32 @@
       "solution_limit": 2,
       "tolerate_inconclusive": true
     },
-    "readiness_hash": "76a4f2435640874af1b16def521b49b502c7529e4a6b55ba85f95cf5dff831ab",
-    "run_id": "hermax-standalone",
+    "readiness_hash": "a0d266ead5126d7206e0cdf1bbbb6969f23c1b07521a93d522da0afb2f41f1b7",
+    "run_id": "hermax-138",
     "schema": 3,
-    "skill_bundle_hash": "eaa549bd16ab8562bd98f0ed5ba48c96c15e5e50905a6e8cdabbdee270e0e469",
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
     "skill_source": "skills/model-generator",
     "skill_version": {
-      "commit": "278987a4c124cdebf68dd27c4a57c78a35ec9796",
+      "commit": "dbe1c21a6f7b315d9fe1dbc3e99f537a5879c199",
       "modified": false,
       "path": "skills/model-generator"
     },
     "skills": [
       {
-        "bundle_hash": "eaa549bd16ab8562bd98f0ed5ba48c96c15e5e50905a6e8cdabbdee270e0e469",
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
         "source": "skills/model-generator",
         "version": {
-          "commit": "278987a4c124cdebf68dd27c4a57c78a35ec9796",
+          "commit": "dbe1c21a6f7b315d9fe1dbc3e99f537a5879c199",
           "modified": false,
           "path": "skills/model-generator"
         }
       },
       {
-        "bundle_hash": "214d641da524cdbab0c48cbc1c0700a74e6138886217db52964bb2ad9fd6915c",
+        "bundle_hash": "267cebccfc65a68794db2a73ceb797aac0feed99181647bb2634195d03e25579",
         "source": "solvers/hermax/skills/dcp-hermax",
         "version": {
-          "commit": "278987a4c124cdebf68dd27c4a57c78a35ec9796",
-          "modified": false,
+          "commit": "dbe1c21a6f7b315d9fe1dbc3e99f537a5879c199",
+          "modified": true,
           "path": "solvers/hermax/skills/dcp-hermax"
         }
       }
@@ -52,17 +52,22 @@
   },
   "evaluation": {
     "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
     "evaluator_version": 1,
     "image": {
-      "id": "sha256:dc369d3de479a3539848840d558f9fdc9345f3df351f2558f8b288162fee203e",
-      "recipe": "sha256:4e04f9e3ba11a8c1ecaecc7cd46f285ae66893d1fe9a64586a5d6e0a61df8c3d",
+      "id": "sha256:c4021853f8d8eaf202521d5d032a07eb4261aaa64c8853ff2e5b389390353d6e",
+      "recipe": "sha256:7124d894bd68d924426095f582215f13ea8366dc181102b5c16aa1af9ab442b3",
       "tag": "dcp-eval/hermax:v1"
     },
     "instances": [
       {
         "accepted": true,
-        "checking_seconds": 0.0012752819893648848,
-        "execution_wall_seconds": 0.5328316409868421,
+        "checking_seconds": 0.007790171017404646,
+        "execution_wall_seconds": 0.9020441820030101,
         "first_solution": {
           "dummies": [
             false,
@@ -86,13 +91,13 @@
           "dummies"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 0.2999239719938487,
+        "reference_setup_seconds": 0.3713657880143728,
         "runner_status": {
-          "build_seconds": 0.0006477949937107041,
+          "build_seconds": 0.0006916450220160186,
           "detail": "",
-          "main_seconds": 0.0017276240105275065,
-          "read_seconds": 9.064700861927122e-05,
-          "solve_seconds": 0.0016343799943570048,
+          "main_seconds": 0.0015095779963303357,
+          "read_seconds": 0.00010526599362492561,
+          "solve_seconds": 0.0014012120082043111,
           "status": "complete",
           "type": "status"
         },
@@ -102,8 +107,8 @@
       },
       {
         "accepted": true,
-        "checking_seconds": 0.0021518230059882626,
-        "execution_wall_seconds": 0.5303613409923855,
+        "checking_seconds": 0.002280569984577596,
+        "execution_wall_seconds": 1.3124891420011409,
         "first_solution": {
           "dummies": [
             true,
@@ -127,13 +132,13 @@
           "dummies"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 0.30745985099929385,
+        "reference_setup_seconds": 0.2956704600073863,
         "runner_status": {
-          "build_seconds": 0.0006457400013459846,
+          "build_seconds": 0.0006754109926987439,
           "detail": "",
-          "main_seconds": 0.0016715220117475837,
-          "read_seconds": 8.710200199857354e-05,
-          "solve_seconds": 0.001582766999490559,
+          "main_seconds": 0.0015781089896336198,
+          "read_seconds": 0.00010129099246114492,
+          "solve_seconds": 0.001474768010666594,
           "status": "limit",
           "type": "status"
         },
@@ -143,8 +148,8 @@
       },
       {
         "accepted": true,
-        "checking_seconds": 0.0022656299988739192,
-        "execution_wall_seconds": 0.529699676000746,
+        "checking_seconds": 0.002706116996705532,
+        "execution_wall_seconds": 0.7449522340029944,
         "first_solution": {
           "dummies": [
             false,
@@ -173,13 +178,13 @@
           "dummies"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 0.30689435999374837,
+        "reference_setup_seconds": 0.3190970479918178,
         "runner_status": {
-          "build_seconds": 0.0007231549971038476,
+          "build_seconds": 0.0006586159870494157,
           "detail": "",
-          "main_seconds": 0.0022977920016273856,
-          "read_seconds": 9.038001007866114e-05,
-          "solve_seconds": 0.0022054519940866157,
+          "main_seconds": 0.0018911490042228252,
+          "read_seconds": 9.404600132256746e-05,
+          "solve_seconds": 0.001794955984223634,
           "status": "limit",
           "type": "status"
         },
@@ -189,8 +194,8 @@
       },
       {
         "accepted": true,
-        "checking_seconds": 0.002492580999387428,
-        "execution_wall_seconds": 0.6307738989999052,
+        "checking_seconds": 0.003205493005225435,
+        "execution_wall_seconds": 1.070640583988279,
         "first_solution": {
           "dummies": [
             false,
@@ -224,13 +229,13 @@
           "dummies"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 0.2720065019966569,
+        "reference_setup_seconds": 0.3312336509989109,
         "runner_status": {
-          "build_seconds": 0.0007233409996842965,
+          "build_seconds": 0.0007645320147275925,
           "detail": "",
-          "main_seconds": 0.04333817200677004,
-          "read_seconds": 8.841199451126158e-05,
-          "solve_seconds": 0.043247777997748926,
+          "main_seconds": 0.0024907740007620305,
+          "read_seconds": 0.00010185700375586748,
+          "solve_seconds": 0.002386998006841168,
           "status": "limit",
           "type": "status"
         },
@@ -240,8 +245,8 @@
       },
       {
         "accepted": true,
-        "checking_seconds": 0.0010350359953008592,
-        "execution_wall_seconds": 0.6337629350018688,
+        "checking_seconds": 0.0011497680097818375,
+        "execution_wall_seconds": 0.8916937619796954,
         "first_solution": {
           "dummies": [
             true,
@@ -260,13 +265,13 @@
           "dummies"
         ],
         "reason": "accepted",
-        "reference_setup_seconds": 0.3091523160110228,
+        "reference_setup_seconds": 0.28341568700852804,
         "runner_status": {
-          "build_seconds": 0.0006002669979352504,
+          "build_seconds": 0.000729969993699342,
           "detail": "",
-          "main_seconds": 0.0014077590021770447,
-          "read_seconds": 8.392499876208603e-05,
-          "solve_seconds": 0.0013211180048529059,
+          "main_seconds": 0.001577718008775264,
+          "read_seconds": 0.00010724301682785153,
+          "solve_seconds": 0.0014670749951619655,
           "status": "complete",
           "type": "status"
         },
@@ -287,7 +292,7 @@
     "model_hash": "10302a1196674c7ffcea81478fdd9d864fcaccc819095dbc35210d47aa82ceba",
     "problem_id": "fifty_puzzle",
     "reason": "accepted",
-    "reference_hash": "2965715615ca9c1aa3faf0bccb8fb790c9ac64042c65c75c9dcee7c56995353d",
+    "reference_hash": "d525d48f7f4faecda9facab5daff3fd0640a1c4663325e348e9d400e1e72d569",
     "reference_runtime": {
       "cpmpy": "1.0.0",
       "numpy": "2.5.4",
@@ -303,11 +308,11 @@
     "skipped_instances": [],
     "solutions_checked": 8,
     "solver_id": "hermax",
-    "total_wall_seconds": 5.676723480006331,
+    "total_wall_seconds": 7.089339286001632,
     "unperformed_instances": []
   },
   "generated_by": {
-    "base_llm": "claude-code (claude-haiku-5-5)"
+    "base_llm": "claude-code (claude-sonnet-5-5)"
   },
   "is_optimization": false,
   "model_file": "model.py",

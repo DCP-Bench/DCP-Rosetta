@@ -54,11 +54,15 @@ Full list: [API reference](https://hermax.readthedocs.io/en/latest/api.html) ·
 | allowed combinations | [`m.table([x, y, z], allowed=rows)`](https://hermax.readthedocs.io/en/latest/api.html) |
 | cost by cases of an integer's value | [`x.piecewise(base_value=v0, steps={t: v_t})`](https://hermax.readthedocs.io/en/latest/api.html), value `v_t` from `x >= t` on |
 | long sum of expressions | `sum_expr(exprs)` (`from hermax.model import sum_expr`) |
-| remainder / quotient | `x % k`, [`m.modulo(x, k)`](https://hermax.readthedocs.io/en/latest/api.html); [`m.floor_div(x, k)`](https://hermax.readthedocs.io/en/latest/api.html) |
+| remainder / quotient | `x % k`, [`m.modulo(x, k)`](https://hermax.readthedocs.io/en/latest/api.html); [`m.floor_div(x, k)`](https://hermax.readthedocs.io/en/latest/api.html), `m.trunc_div(x, k)` and `m.trunc_mod(x, k)` round toward zero |
 | row / column of a matrix | [`x.row(i)`, `x.col(j)`](https://hermax.readthedocs.io/en/latest/api.html) |
-| min / max / sum of variables | [`m.min`, `m.max`, `m.sum_var`](https://hermax.readthedocs.io/en/latest/api.html) |
+| min / max / sum of variables | [`m.min`, `m.max`, `m.sum_var`](https://hermax.readthedocs.io/en/latest/api.html); items are `IntVar`s, Booleans or constants, a linear expression needs an `IntVar` first |
+| a count of Booleans at several thresholds | [`c = m.count(lits)`](https://hermax.readthedocs.io/en/latest/api.html), then `c.threshold(k)` is the literal "at least k" |
 | scheduling resource | [`m &= m.cumulative(starts, durations, demands, capacity)`](https://hermax.readthedocs.io/en/latest/api.html) |
-| no two tasks overlap on one machine | `m &= m.cumulative(starts, durations, [1] * len(starts), 1)` per machine, or a Boolean per pair with `(s[a] + d[a] <= s[b]).only_if(o)` and `(s[b] + d[b] <= s[a]).only_if(~o)` |
+| no two tasks overlap on one machine | `m &= m.no_overlap(starts, durations)` per machine, or a Boolean per pair with `(s[a] + d[a] <= s[b]).only_if(o)` and `(s[b] + d[b] <= s[a]).only_if(~o)`; test both on jobshop data |
+| duration, demand or capacity that is itself a variable | `m &= m.cumulative(starts, durations, demands, capacity)` accepts bounded `IntVar`s for those, see [assets/variable-durations](../../assets/python/variable-durations/README.md) |
+| product of two integers, Boolean times integer | `m.product(x, y)`, `m.product(b, x)`: each returns an integer, see [assets/product-abs](../../assets/python/product-abs/README.md) |
+| absolute value | `m.abs(expr)`; in the objective `m.obj += m.abs(total - target)` |
 | all different over expressions | auxiliary `IntVar`s, see [Derived values](modelling.md#derived-values) |
 | equality between two sums | `m &= (sum(...) == sum(...))`, both sides may be sums |
 | minimise / maximise | [`m.obj += expr`](https://hermax.readthedocs.io/en/latest/modeling.html) / `m.obj += -expr`, see [modelling.md](modelling.md#the-objective) |
@@ -91,7 +95,9 @@ problem appears in `r.status`, not as an exception.
 
 ## All solutions
 
-Enumeration is by blocking clauses. Block only the variables you want to count:
+Enumeration is by blocking clauses. The block covers exactly the variables you report, no
+more: a free auxiliary variable inside the clause lets the same reported answer come back
+with a different auxiliary value.
 
 ```python
 solutions = []
@@ -133,7 +139,7 @@ for n = 6 and 92 for n = 8.
 
 | Pitfall | Effect |
 |---|---|
-| Auxiliary variable left out of the block | Each answer is repeated for every value of the free auxiliary variable (two free Booleans give 4 answers for 2 real ones) |
+| Free auxiliary variable included in the block | Each reported answer is repeated for every value of the free auxiliary variable (two free Booleans give 4 answers for 2 real ones) |
 | Blocking on a derived integer (`x // k`) | Cannot be expressed as a clause; use `floor_div` and block its `IntVar` |
 
 ## All optimal solutions

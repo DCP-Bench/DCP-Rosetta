@@ -6,9 +6,10 @@ Documentation and package: see the links below; tested versions are under Python
 
 ## Python
 
-Tested with hermax 1.3.0 (with python-sat 1.9.dev17), Python 3.12.11, Linux, inside the
-`python:3.12.11-slim-bookworm` image with `pip install hermax==1.3.0`. The earlier rounds
-below were run on hermax 1.2.9; the 1.3.0 round lists what changed.
+Tested with hermax 1.3.8 (with python-sat 1.9.dev27), Python 3.12.11, Linux, inside the
+`python:3.12.11-slim-bookworm` image with `pip install hermax==1.3.8`. The earlier rounds
+below keep the version they were run on: 1.2.9, 1.3.0 and 1.3.6; the 1.3.8 round lists what
+changed since 1.3.6.
 
 Documentation:
 
@@ -20,6 +21,38 @@ Documentation:
 - <https://hermax.readthedocs.io/en/latest/acknowledgments.html> — backend solver credits
 
 Search statistics (hermax 1.3.0): none. `SolveResult` holds only `assignment`, `backend`, `cost`, `ok`, `proven`, `raw_model`, `status`, `tier_costs` and `tier_models`; the default CoreTrail backend (`hermax.core.coretrail_native.CoreTrail`) offers clause, soft-clause, solve, status, cost, model and stop methods, but no counters of conflicts, SAT calls or cores, and `set_callback` is only a termination callback.
+
+Verified on hermax 1.3.8 (what changed since 1.3.6):
+
+- New: `m.trunc_div(x, k)` and `m.trunc_mod(x, k)` (toward zero: -7 by 4 gives -1 and -3,
+  where `floor_div` gives -2); `m.count(literals)` returns a reusable count with
+  `.threshold(k)` (a literal for "at least k"), `.extend`, `.merge` and `.size`;
+  `m.compile()` and `m.prepare()` build without searching.
+- `m.max` and `m.min` take `IntVar`s, Boolean literals, constants and `m.product`,
+  `%` results; a linear expression such as `s + d` still raises `TypeError` (as does
+  `m.sum_var([a + 1, b])`), so give it an `IntVar` with an equality first.
+- Unchanged and still unsupported: `vec[k] + 2` on an element selected by an `IntVar`,
+  `lit | (x == y)`, and `sum` over `x == y` relations between two variables. A one-column
+  `table` over a million-value domain still runs out of memory under 2 GB.
+- A tour-building model that took over 60 s per instance on 1.3.5 and 1.3.6 solves all five
+  instances in 1.9 s in total on 1.3.8 (0.4 s on 1.3.0 and 1.3.1).
+
+Verified on hermax 1.3.6 (what changed since 1.3.0):
+
+- `m.product(x, y)` for two bounded integers (signed) and `m.product(b, x)` for a Boolean
+  times an integer return integers; `x * y` between two decision variables still raises
+  `TypeError`. `m.abs(expr)` takes a signed linear expression and works directly in the
+  objective (`m.obj += m.abs(x + y)`).
+- Wide integer domains are encoded in binary by hermax itself: `N == 7 * q` over ten digit
+  variables with `q` in 0..1.43e9 solves in 0.0 s under a 2 GB address-space limit.
+  A `table` over a wide domain and the `"time"` backend of `cumulative` over a long horizon
+  still need memory in proportion to the rows or ticks.
+- `m.no_overlap(starts, durations)` posts no-overlap for one machine (post it with `m &=`);
+  `m.cumulative(starts, durations, demands, capacity)` accepts bounded `IntVar`s for
+  durations, demands and capacity.
+- `m.table` takes Boolean literals with `True`/`False` rows.
+- All nine assets (the seven earlier ones and `variable-durations`, `product-abs`) give
+  their README's expected output.
 
 Verified on hermax 1.3.0 (inside the image):
 

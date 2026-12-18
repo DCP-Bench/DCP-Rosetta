@@ -1,6 +1,6 @@
 # The `hermax.model` surface
 
-Signatures from hermax 1.3.0 as installed by `pip install hermax`. Full reference:
+Signatures from hermax 1.3.8 as installed by `pip install hermax`. Full reference:
 [API](https://hermax.readthedocs.io/en/latest/api.html).
 
 ## Model
@@ -27,19 +27,28 @@ class Model:
 
     # derived integers
     def sum_var(self, items, name=None) -> IntVar
-    def max(self, vec_or_items, name=None) -> IntVar
+    def max(self, vec_or_items, name=None) -> IntVar     # IntVars, Booleans, constants, product/%/floor_div results; not `a + 2`
     def min(self, vec_or_items, name=None) -> IntVar
     def lower_bound(self, vec_or_items, name=None) -> IntVar
     def upper_bound(self, vec_or_items, name=None) -> IntVar
     def scale(self, x, factor, name=None) -> IntVar      # factor must be nonzero (negative allowed)
     def floor_div(self, x, divisor, name=None) -> IntVar
     def modulo(self, x, divisor, name=None) -> IntVar    # x % divisor also works in expressions
+    def trunc_div(self, x, divisor, name=None) -> IntVar # quotient rounded toward zero (floor_div rounds down)
+    def trunc_mod(self, x, divisor, name=None) -> IntVar # remainder with the sign of x
+    def product(self, x, y, name=None) -> IntVar         # two bounded integers (the same one twice is a square), or a Boolean and an integer
+    def abs(self, expr, name=None) -> IntVar             # signed linear expression; also fine in obj
+
+    # a count of Booleans you can query at several thresholds
+    def count(self, literals) -> IncrementalCount        # .threshold(k) is a literal for "at least k"; .extend(lits), .merge(other), .size
 
     # constraints posted with `m &=`
     def table(self, items, *, allowed) -> ClauseGroup     # (items) is one of the allowed rows
 
     # global: returns its constraint (since 1.3.0), post it with `m &=`
     def cumulative(self, starts, durations, demands, capacity, *, backend="auto") -> ClauseGroup
+                              # durations, demands, capacity: int or bounded IntVar
+    def no_overlap(self, starts, durations, *, backend="auto") -> ClauseGroup   # one machine
 
     # objective
     obj                       # obj += expression (minimised); obj.add(expr, weight=w)
@@ -75,7 +84,8 @@ EnumVar:     choices  is_in(...)  is_in_or_none(...)
 ```
 
 `IntVar` supports `+ -` with integers and other variables, `*` by an integer, `%` by an
-integer, unary `-`, and the six comparisons; `IntVar * IntVar` raises `TypeError`.
+integer, unary `-`, and the six comparisons; `IntVar * IntVar` raises `TypeError`, use
+`m.product(x, y)`. A table also takes Boolean literals, with `True`/`False` rows.
 Linear constraints may have sums on both sides: `m &= (sum(a[i]) == sum(b[i]))`.
 `all_different`, `increasing` and the other container methods take variables, not expressions:
 give each expression its own `IntVar` first.

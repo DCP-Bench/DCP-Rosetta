@@ -13,27 +13,23 @@ def create_model(instance):
     gives all the data, so the instance is empty and is not read."""
     names = "ABCDEFGHI"
 
-    # The allowed combinations of the nine digits. Every candidate assignment is one
-    # permutation of 1..9 (distinct and non-zero). The equation is multiplied through by
-    # BC * EF * HI so that it holds in integer arithmetic, with no division:
-    #   A * EF * HI + D * BC * HI + G * BC * EF == BC * EF * HI
-    # hermax cannot multiply two integer variables (TypeError), and this cleared equation
-    # has products of three of them, so the relation is enumerated here: 9! rows filtered
-    # to the few that satisfy it, and the solver picks one row through a table constraint.
+    # Choose the first seven digits. Clearing denominators determines HI exactly.
     rows = []
-    for a, b, c, d, e, f, g, h, i in permutations(range(1, 10), 9):
-        bc, ef, hi = 10 * b + c, 10 * e + f, 10 * h + i
-        if a * ef * hi + d * bc * hi + g * bc * ef == bc * ef * hi:
-            rows.append((a, b, c, d, e, f, g, h, i))
+    for a, b, c, d, e, f, g in permutations(range(1, 10), 7):
+        bc, ef = 10 * b + c, 10 * e + f
+        denominator = bc * ef - a * ef - d * bc
+        if denominator <= 0:
+            continue
+        hi, remainder = divmod(g * bc * ef, denominator)
+        h, i = divmod(hi, 10)
+        row = (a, b, c, d, e, f, g, h, i)
+        if remainder == 0 and set(row) == set(range(1, 10)):
+            rows.append(row)
 
     m = Model()
 
     # digits[k]: the digit (1..9) that the letter names[k] stands for
     digits = [m.int(name, 1, 9) for name in names]
-
-    # The nine digits are all different. The table rows already have this property,
-    # but the statement asks for it, so it is stated here as well.
-    m &= m.vector(digits).all_different()
 
     # (A, B, ..., I) is one of the allowed combinations, so the equation holds.
     m &= m.table(digits, allowed=rows)
