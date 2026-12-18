@@ -1,0 +1,157 @@
+{
+  "attempt": {
+    "agent": "Claude Code (claude-sonnet-5-5)",
+    "attempt_id": "attempt-002",
+    "contracts": {
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/groundfox/fox/CONTRACT.md": "0c927295d96175ee3d10da723292bfa897423681087b31c529204740bfbc02bc"
+    },
+    "created_at": 1797438661.11903,
+    "problem_id": "circular_table_averbach_1_2",
+    "profile": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "instance_count": 99,
+      "memory_mb": 2048,
+      "reference_timeout": 180,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "readiness_hash": "25fa1dc2c02577f5a2778957938c0fb5b3e7ed17dbe93a163850833a6ff3b6b1",
+    "run_id": "groundfox-sat-1",
+    "schema": 3,
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+    "skill_source": "skills/model-generator",
+    "skill_version": {
+      "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+      "modified": false,
+      "path": "skills/model-generator"
+    },
+    "skills": [
+      {
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+        "source": "skills/model-generator",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": false,
+          "path": "skills/model-generator"
+        }
+      },
+      {
+        "bundle_hash": "8da8fb2309d37538afe2e1417f46121673c04ffb610ffae9926f5f66c5ada046",
+        "source": "solvers/groundfox/skills/dcp-groundfox",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": true,
+          "path": "solvers/groundfox/skills/dcp-groundfox"
+        }
+      }
+    ],
+    "solver_id": "groundfox_fox"
+  },
+  "evaluation": {
+    "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
+    "evaluator_version": 1,
+    "image": {
+      "id": "sha256:65724ad38188a064a49c735381234ab638f74b1fd715cb0611b15148ea872451",
+      "recipe": "sha256:34645e0d5d0d680ed12f56bb3034544065d0643b196bfa841d39b4bb2fbb7208",
+      "tag": "dcp-eval/groundfox_fox:v1"
+    },
+    "instances": [
+      {
+        "accepted": true,
+        "checking_seconds": 0.006575734005309641,
+        "execution_wall_seconds": 0.8485477020149119,
+        "first_solution": {
+          "american": 2,
+          "english": 0,
+          "french": 1,
+          "x": 2,
+          "y": 1,
+          "z": 0
+        },
+        "id": "example",
+        "instance_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "x",
+          "y",
+          "z",
+          "american",
+          "english",
+          "french"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.24913513599312864,
+        "runner_status": {
+          "build_seconds": 0.0418100529932417,
+          "cnf_clauses": 66,
+          "detail": "",
+          "ground_seconds": 0.005,
+          "main_seconds": 0.042289704986615106,
+          "proof": "valid",
+          "proof_seconds": 0.005,
+          "read_seconds": 6.955600110813975e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      }
+    ],
+    "instances_available": 1,
+    "instances_checked": 1,
+    "limits": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "memory_mb": 2048,
+      "reference_timeout": 180
+    },
+    "model_hash": "1dd754290249f209d58784da2a4339c51e04737fd6cb38c7b5deb3acfafcb314",
+    "problem_id": "circular_table_averbach_1_2",
+    "reason": "accepted",
+    "reference_hash": "0a29e97583e9b3ba33c5a00dc1e0fe627eba124ad02da88789ceafc7d88b672f",
+    "reference_runtime": {
+      "cpmpy": "1.0.0",
+      "numpy": "2.5.4",
+      "ortools": "9.15.6755",
+      "python": "3.12.16"
+    },
+    "requested": {
+      "instance_count": 99,
+      "instance_ids": null,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "skipped_instances": [],
+    "solutions_checked": 2,
+    "solver_id": "groundfox_fox",
+    "total_wall_seconds": 1.5358696499897633,
+    "unperformed_instances": []
+  },
+  "generated_by": {
+    "base_llm": "Claude Code (claude-sonnet-5-5)"
+  },
+  "is_optimization": false,
+  "model_file": "model.py",
+  "problem": "circular_table_averbach_1_2",
+  "schema": 2,
+  "solver": "groundfox_fox",
+  "verdict": {
+    "badge": "solution_valid",
+    "evaluation": "performed",
+    "execution": "success",
+    "objective": "not_applicable"
+  },
+  "verdict_source": "container_evaluator"
+}

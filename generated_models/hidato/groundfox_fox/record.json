@@ -1,0 +1,645 @@
+{
+  "attempt": {
+    "agent": "Claude Code (claude-sonnet-5-5)",
+    "attempt_id": "attempt-002",
+    "contracts": {
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/groundfox/fox/CONTRACT.md": "0c927295d96175ee3d10da723292bfa897423681087b31c529204740bfbc02bc"
+    },
+    "created_at": 1797440969.0730205,
+    "problem_id": "hidato",
+    "profile": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "instance_count": 99,
+      "memory_mb": 2048,
+      "reference_timeout": 180,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "readiness_hash": "25fa1dc2c02577f5a2778957938c0fb5b3e7ed17dbe93a163850833a6ff3b6b1",
+    "run_id": "groundfox-sat-1",
+    "schema": 3,
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+    "skill_source": "skills/model-generator",
+    "skill_version": {
+      "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+      "modified": false,
+      "path": "skills/model-generator"
+    },
+    "skills": [
+      {
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+        "source": "skills/model-generator",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": false,
+          "path": "skills/model-generator"
+        }
+      },
+      {
+        "bundle_hash": "8da8fb2309d37538afe2e1417f46121673c04ffb610ffae9926f5f66c5ada046",
+        "source": "solvers/groundfox/skills/dcp-groundfox",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": true,
+          "path": "solvers/groundfox/skills/dcp-groundfox"
+        }
+      }
+    ],
+    "solver_id": "groundfox_fox"
+  },
+  "evaluation": {
+    "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
+    "evaluator_version": 1,
+    "image": {
+      "id": "sha256:65724ad38188a064a49c735381234ab638f74b1fd715cb0611b15148ea872451",
+      "recipe": "sha256:34645e0d5d0d680ed12f56bb3034544065d0643b196bfa841d39b4bb2fbb7208",
+      "tag": "dcp-eval/groundfox_fox:v1"
+    },
+    "instances": [
+      {
+        "accepted": true,
+        "checking_seconds": 0.202843978011515,
+        "execution_wall_seconds": 11.278924810991157,
+        "first_solution": {
+          "x": [
+            [
+              137,
+              135,
+              134,
+              2,
+              4,
+              7,
+              8,
+              9,
+              114,
+              113,
+              112,
+              111
+            ],
+            [
+              136,
+              138,
+              133,
+              1,
+              3,
+              5,
+              6,
+              10,
+              115,
+              106,
+              105,
+              110
+            ],
+            [
+              139,
+              132,
+              125,
+              124,
+              121,
+              122,
+              117,
+              116,
+              11,
+              107,
+              109,
+              104
+            ],
+            [
+              140,
+              131,
+              126,
+              127,
+              123,
+              120,
+              118,
+              12,
+              13,
+              108,
+              102,
+              103
+            ],
+            [
+              141,
+              130,
+              144,
+              128,
+              22,
+              119,
+              17,
+              15,
+              14,
+              98,
+              99,
+              101
+            ],
+            [
+              142,
+              143,
+              129,
+              24,
+              23,
+              21,
+              18,
+              16,
+              65,
+              97,
+              96,
+              100
+            ],
+            [
+              30,
+              29,
+              25,
+              26,
+              20,
+              19,
+              61,
+              62,
+              64,
+              66,
+              94,
+              95
+            ],
+            [
+              32,
+              31,
+              28,
+              27,
+              57,
+              59,
+              60,
+              75,
+              63,
+              67,
+              93,
+              92
+            ],
+            [
+              33,
+              40,
+              42,
+              55,
+              56,
+              58,
+              76,
+              74,
+              72,
+              70,
+              68,
+              91
+            ],
+            [
+              34,
+              39,
+              41,
+              43,
+              54,
+              77,
+              78,
+              73,
+              71,
+              85,
+              69,
+              90
+            ],
+            [
+              35,
+              38,
+              44,
+              46,
+              53,
+              49,
+              50,
+              79,
+              80,
+              84,
+              86,
+              89
+            ],
+            [
+              36,
+              37,
+              45,
+              47,
+              48,
+              52,
+              51,
+              81,
+              82,
+              83,
+              87,
+              88
+            ]
+          ]
+        },
+        "id": "example",
+        "instance_hash": "19947f34749a1dbf51e3010f25e14b95000b8f1edb9550dfe0e6c0ec8df7001f",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "x"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.8145767530077137,
+        "runner_status": {
+          "build_seconds": 9.305577872000868,
+          "cnf_clauses": 1545040,
+          "detail": "",
+          "ground_seconds": 2.077,
+          "main_seconds": 10.604973006993532,
+          "proof": "valid",
+          "proof_seconds": 5.622,
+          "read_seconds": 8.289801189675927e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.01778940702206455,
+        "execution_wall_seconds": 0.7980320590140764,
+        "first_solution": {
+          "x": [
+            [
+              6,
+              7,
+              9
+            ],
+            [
+              5,
+              2,
+              8
+            ],
+            [
+              1,
+              4,
+              3
+            ]
+          ]
+        },
+        "id": "json:1",
+        "instance_hash": "89d15610559a96265aeb49d337ca0cc5f87977db44ae48658e80287c32ea32e3",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "x"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.25091250901459716,
+        "runner_status": {
+          "build_seconds": 0.0442591379978694,
+          "cnf_clauses": 581,
+          "detail": "",
+          "ground_seconds": 0.006,
+          "main_seconds": 0.045387938007479534,
+          "proof": "valid",
+          "proof_seconds": 0.008,
+          "read_seconds": 6.95129856467247e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.02183064798009582,
+        "execution_wall_seconds": 0.9484519939869642,
+        "first_solution": {
+          "x": [
+            [
+              6,
+              7,
+              20,
+              19,
+              17
+            ],
+            [
+              5,
+              21,
+              8,
+              16,
+              18
+            ],
+            [
+              22,
+              4,
+              15,
+              9,
+              10
+            ],
+            [
+              23,
+              3,
+              1,
+              14,
+              11
+            ],
+            [
+              24,
+              25,
+              2,
+              13,
+              12
+            ]
+          ]
+        },
+        "id": "json:2",
+        "instance_hash": "4f4d64082b2d68900283f435ecb048781ab9a92ed2be62d7265654f29c6cec22",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "x"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2806856340030208,
+        "runner_status": {
+          "build_seconds": 0.10885628301184624,
+          "cnf_clauses": 9411,
+          "detail": "",
+          "ground_seconds": 0.023,
+          "main_seconds": 0.11677651197533123,
+          "proof": "valid",
+          "proof_seconds": 0.043,
+          "read_seconds": 7.205299334600568e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.042465606005862355,
+        "execution_wall_seconds": 1.200659641996026,
+        "first_solution": {
+          "x": [
+            [
+              45,
+              44,
+              41,
+              40,
+              39,
+              30,
+              31
+            ],
+            [
+              46,
+              43,
+              42,
+              28,
+              29,
+              38,
+              32
+            ],
+            [
+              47,
+              1,
+              3,
+              26,
+              27,
+              33,
+              37
+            ],
+            [
+              48,
+              2,
+              25,
+              4,
+              34,
+              35,
+              36
+            ],
+            [
+              49,
+              16,
+              24,
+              23,
+              5,
+              6,
+              8
+            ],
+            [
+              17,
+              19,
+              15,
+              22,
+              12,
+              7,
+              9
+            ],
+            [
+              18,
+              20,
+              21,
+              14,
+              13,
+              11,
+              10
+            ]
+          ]
+        },
+        "id": "json:3",
+        "instance_hash": "9b9700a35f1742159a16248dba079650ef85c9c1e67bd1dc5cfd19b4d97034d3",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "x"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.31520435301354155,
+        "runner_status": {
+          "build_seconds": 0.46381411800393835,
+          "cnf_clauses": 64895,
+          "detail": "",
+          "ground_seconds": 0.107,
+          "main_seconds": 0.495120343985036,
+          "proof": "valid",
+          "proof_seconds": 0.257,
+          "read_seconds": 7.613000343553722e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.0699339919956401,
+        "execution_wall_seconds": 1.803463350981474,
+        "first_solution": {
+          "x": [
+            [
+              64,
+              62,
+              61,
+              60,
+              58,
+              56,
+              55,
+              54
+            ],
+            [
+              1,
+              63,
+              5,
+              59,
+              15,
+              57,
+              53,
+              52
+            ],
+            [
+              2,
+              4,
+              6,
+              14,
+              16,
+              17,
+              18,
+              51
+            ],
+            [
+              3,
+              7,
+              11,
+              13,
+              20,
+              19,
+              49,
+              50
+            ],
+            [
+              8,
+              10,
+              12,
+              24,
+              22,
+              21,
+              48,
+              40
+            ],
+            [
+              9,
+              26,
+              25,
+              32,
+              23,
+              47,
+              39,
+              41
+            ],
+            [
+              27,
+              29,
+              31,
+              33,
+              36,
+              38,
+              46,
+              42
+            ],
+            [
+              28,
+              30,
+              34,
+              35,
+              37,
+              45,
+              44,
+              43
+            ]
+          ]
+        },
+        "id": "json:4",
+        "instance_hash": "2ca9e4649ffb5cdf94203494856fa750192680d7f510f01f54297da81af7c071",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "x"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.35213897199719213,
+        "runner_status": {
+          "build_seconds": 0.9621721880102996,
+          "cnf_clauses": 141403,
+          "detail": "",
+          "ground_seconds": 0.216,
+          "main_seconds": 1.0574549099837895,
+          "proof": "valid",
+          "proof_seconds": 0.563,
+          "read_seconds": 7.834399002604187e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      }
+    ],
+    "instances_available": 5,
+    "instances_checked": 5,
+    "limits": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "memory_mb": 2048,
+      "reference_timeout": 180
+    },
+    "model_hash": "d5031d3ad97e7b914ccfc3cb09350a28964ebe0c87512f0b7eb14fc097e8936d",
+    "problem_id": "hidato",
+    "reason": "accepted",
+    "reference_hash": "b16c5dfde2e99113142f849b35b3105d44103979e1a9ad48cbf44b9520e7a8e1",
+    "reference_runtime": {
+      "cpmpy": "1.0.0",
+      "numpy": "2.5.4",
+      "ortools": "9.15.6755",
+      "python": "3.12.16"
+    },
+    "requested": {
+      "instance_count": 99,
+      "instance_ids": null,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "skipped_instances": [],
+    "solutions_checked": 5,
+    "solver_id": "groundfox_fox",
+    "total_wall_seconds": 18.828164964012103,
+    "unperformed_instances": []
+  },
+  "generated_by": {
+    "base_llm": "Claude Code (claude-sonnet-5-5)"
+  },
+  "is_optimization": false,
+  "model_file": "model.py",
+  "problem": "hidato",
+  "schema": 2,
+  "solver": "groundfox_fox",
+  "verdict": {
+    "badge": "solution_valid",
+    "evaluation": "performed",
+    "execution": "success",
+    "objective": "not_applicable"
+  },
+  "verdict_source": "container_evaluator"
+}

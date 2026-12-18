@@ -1,0 +1,832 @@
+{
+  "attempt": {
+    "agent": "Claude Code (claude-sonnet-5-5)",
+    "attempt_id": "attempt-002",
+    "contracts": {
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/groundfox/fox/CONTRACT.md": "0c927295d96175ee3d10da723292bfa897423681087b31c529204740bfbc02bc"
+    },
+    "created_at": 1797440442.4613626,
+    "problem_id": "discrete_tomography",
+    "profile": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "instance_count": 99,
+      "memory_mb": 2048,
+      "reference_timeout": 180,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "readiness_hash": "25fa1dc2c02577f5a2778957938c0fb5b3e7ed17dbe93a163850833a6ff3b6b1",
+    "run_id": "groundfox-sat-1",
+    "schema": 3,
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+    "skill_source": "skills/model-generator",
+    "skill_version": {
+      "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+      "modified": false,
+      "path": "skills/model-generator"
+    },
+    "skills": [
+      {
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+        "source": "skills/model-generator",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": false,
+          "path": "skills/model-generator"
+        }
+      },
+      {
+        "bundle_hash": "8da8fb2309d37538afe2e1417f46121673c04ffb610ffae9926f5f66c5ada046",
+        "source": "solvers/groundfox/skills/dcp-groundfox",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": true,
+          "path": "solvers/groundfox/skills/dcp-groundfox"
+        }
+      }
+    ],
+    "solver_id": "groundfox_fox"
+  },
+  "evaluation": {
+    "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
+    "evaluator_version": 1,
+    "image": {
+      "id": "sha256:65724ad38188a064a49c735381234ab638f74b1fd715cb0611b15148ea872451",
+      "recipe": "sha256:34645e0d5d0d680ed12f56bb3034544065d0643b196bfa841d39b4bb2fbb7208",
+      "tag": "dcp-eval/groundfox_fox:v1"
+    },
+    "instances": [
+      {
+        "accepted": true,
+        "checking_seconds": 0.009927027014782652,
+        "execution_wall_seconds": 0.7974125360196922,
+        "first_solution": {
+          "matrix": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              1,
+              1,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "id": "example",
+        "instance_hash": "0162f5466513888ae60e521a44520141e3d1517b92d35080feece866a4eebbe1",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "matrix"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.25423629497527145,
+        "runner_status": {
+          "build_seconds": 0.1091283290006686,
+          "cnf_clauses": 6875,
+          "detail": "",
+          "ground_seconds": 0.025,
+          "main_seconds": 0.11526411699014716,
+          "proof": "valid",
+          "proof_seconds": 0.043,
+          "read_seconds": 7.225899025797844e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.005965437012491748,
+        "execution_wall_seconds": 0.7979468480043579,
+        "first_solution": {
+          "matrix": [
+            [
+              1,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              1,
+              0,
+              1,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              1,
+              1,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "id": "json:1",
+        "instance_hash": "0dd46b10d1d5e1fc60f88d8a55948323a7dfc54dc696c00e7b3f38fc126089ac",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "matrix"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.25911181201809086,
+        "runner_status": {
+          "build_seconds": 0.08155021301354282,
+          "cnf_clauses": 3554,
+          "detail": "",
+          "ground_seconds": 0.017,
+          "main_seconds": 0.08546237900736742,
+          "proof": "valid",
+          "proof_seconds": 0.026,
+          "read_seconds": 7.149999146349728e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.00860466598533094,
+        "execution_wall_seconds": 0.7979673609952442,
+        "first_solution": {
+          "matrix": [
+            [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "id": "json:2",
+        "instance_hash": "f8aee9e9367df3e3cfb26891f4a84e4a50315750dc5acac11ca94329d8736a74",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "matrix"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.26041206999798305,
+        "runner_status": {
+          "build_seconds": 0.07813325000461191,
+          "cnf_clauses": 1510,
+          "detail": "",
+          "ground_seconds": 0.011,
+          "main_seconds": 0.07966223498806357,
+          "proof": "valid",
+          "proof_seconds": 0.015,
+          "read_seconds": 7.103997631929815e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.011765262024709955,
+        "execution_wall_seconds": 0.8978429140115622,
+        "first_solution": {
+          "matrix": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "id": "json:3",
+        "instance_hash": "594e9fcda3c62b8fe596cb0f63ed3bcb7f1521f7e921fc82cda90c0c754bde20",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "matrix"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.259476609993726,
+        "runner_status": {
+          "build_seconds": 0.15673572800005786,
+          "cnf_clauses": 11788,
+          "detail": "",
+          "ground_seconds": 0.039,
+          "main_seconds": 0.16865677700843662,
+          "proof": "valid",
+          "proof_seconds": 0.071,
+          "read_seconds": 7.418799214065075e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.009914224006934091,
+        "execution_wall_seconds": 0.7979663660225924,
+        "first_solution": {
+          "matrix": [
+            [
+              1,
+              1,
+              0,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0,
+              0,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1
+            ]
+          ]
+        },
+        "id": "json:4",
+        "instance_hash": "62d470c65737347ae9cd3877116c834dda65c4639108f59c36d6caabe981a01b",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "matrix"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2639619020046666,
+        "runner_status": {
+          "build_seconds": 0.0607608089921996,
+          "cnf_clauses": 1429,
+          "detail": "",
+          "ground_seconds": 0.011,
+          "main_seconds": 0.06219337700167671,
+          "proof": "valid",
+          "proof_seconds": 0.014,
+          "read_seconds": 7.364401244558394e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      }
+    ],
+    "instances_available": 5,
+    "instances_checked": 5,
+    "limits": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "memory_mb": 2048,
+      "reference_timeout": 180
+    },
+    "model_hash": "24df920b1c3a4f4de9e11cfff7ab604a0906e59012d820be649afae700b19c16",
+    "problem_id": "discrete_tomography",
+    "reason": "accepted",
+    "reference_hash": "5e8beadf4735bc3ed23cbe89f7148b2ce629d9af4851ffa36e08ab6244a91368",
+    "reference_runtime": {
+      "cpmpy": "1.0.0",
+      "numpy": "2.5.4",
+      "ortools": "9.15.6755",
+      "python": "3.12.16"
+    },
+    "requested": {
+      "instance_count": 99,
+      "instance_ids": null,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "skipped_instances": [],
+    "solutions_checked": 7,
+    "solver_id": "groundfox_fox",
+    "total_wall_seconds": 5.876885835023131,
+    "unperformed_instances": []
+  },
+  "generated_by": {
+    "base_llm": "Claude Code (claude-sonnet-5-5)"
+  },
+  "is_optimization": false,
+  "model_file": "model.py",
+  "problem": "discrete_tomography",
+  "schema": 2,
+  "solver": "groundfox_fox",
+  "verdict": {
+    "badge": "solution_valid",
+    "evaluation": "performed",
+    "execution": "success",
+    "objective": "not_applicable"
+  },
+  "verdict_source": "container_evaluator"
+}

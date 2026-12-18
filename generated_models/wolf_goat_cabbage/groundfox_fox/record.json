@@ -1,0 +1,569 @@
+{
+  "attempt": {
+    "agent": "Claude Code (claude-sonnet-5-5)",
+    "attempt_id": "attempt-002",
+    "contracts": {
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/groundfox/fox/CONTRACT.md": "0c927295d96175ee3d10da723292bfa897423681087b31c529204740bfbc02bc"
+    },
+    "created_at": 1797441710.1698616,
+    "problem_id": "wolf_goat_cabbage",
+    "profile": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "instance_count": 99,
+      "memory_mb": 2048,
+      "reference_timeout": 180,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "readiness_hash": "25fa1dc2c02577f5a2778957938c0fb5b3e7ed17dbe93a163850833a6ff3b6b1",
+    "run_id": "groundfox-sat-1",
+    "schema": 3,
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+    "skill_source": "skills/model-generator",
+    "skill_version": {
+      "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+      "modified": false,
+      "path": "skills/model-generator"
+    },
+    "skills": [
+      {
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+        "source": "skills/model-generator",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": false,
+          "path": "skills/model-generator"
+        }
+      },
+      {
+        "bundle_hash": "8da8fb2309d37538afe2e1417f46121673c04ffb610ffae9926f5f66c5ada046",
+        "source": "solvers/groundfox/skills/dcp-groundfox",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": true,
+          "path": "solvers/groundfox/skills/dcp-groundfox"
+        }
+      }
+    ],
+    "solver_id": "groundfox_fox"
+  },
+  "evaluation": {
+    "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
+    "evaluator_version": 1,
+    "image": {
+      "id": "sha256:65724ad38188a064a49c735381234ab638f74b1fd715cb0611b15148ea872451",
+      "recipe": "sha256:34645e0d5d0d680ed12f56bb3034544065d0643b196bfa841d39b4bb2fbb7208",
+      "tag": "dcp-eval/groundfox_fox:v1"
+    },
+    "instances": [
+      {
+        "accepted": true,
+        "checking_seconds": 0.020728914998471737,
+        "execution_wall_seconds": 0.7980894650099799,
+        "first_solution": {
+          "boat_pos": [
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true
+          ],
+          "cabbage_pos": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          "goat_pos": [
+            false,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
+            true
+          ],
+          "wolf_pos": [
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "id": "example",
+        "instance_hash": "a58f553306a7b2b83590de529f459ca90edf07da693bfdbee785b36d4bcbf5ab",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "wolf_pos",
+          "goat_pos",
+          "cabbage_pos",
+          "boat_pos"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2570808099990245,
+        "runner_status": {
+          "build_seconds": 0.07157672598259524,
+          "cnf_clauses": 244,
+          "detail": "",
+          "ground_seconds": 0.018,
+          "main_seconds": 0.07225996800116263,
+          "proof": "valid",
+          "proof_seconds": 0.02,
+          "read_seconds": 7.086398545652628e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.021488375001354143,
+        "execution_wall_seconds": 0.7983087769825943,
+        "first_solution": {
+          "boat_pos": [
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true
+          ],
+          "cabbage_pos": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          "goat_pos": [
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true
+          ],
+          "wolf_pos": [
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "id": "json:1",
+        "instance_hash": "360c8cb443666b66375db202c382d702208bb115f45ea0c3ba12875b1ff8b57a",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "wolf_pos",
+          "goat_pos",
+          "cabbage_pos",
+          "boat_pos"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2592820040008519,
+        "runner_status": {
+          "build_seconds": 0.06574078800622374,
+          "cnf_clauses": 308,
+          "detail": "",
+          "ground_seconds": 0.016,
+          "main_seconds": 0.06671030801953748,
+          "proof": "valid",
+          "proof_seconds": 0.016,
+          "read_seconds": 6.92480243742466e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.024013014015508816,
+        "execution_wall_seconds": 0.8498732879816089,
+        "first_solution": {
+          "boat_pos": [
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true
+          ],
+          "cabbage_pos": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          "goat_pos": [
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true
+          ],
+          "wolf_pos": [
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "id": "json:2",
+        "instance_hash": "28f2b0fd46c15ebb0f355d03ae8504d0ca2fb4b88880781c839591b72727dc71",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "wolf_pos",
+          "goat_pos",
+          "cabbage_pos",
+          "boat_pos"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2666740349959582,
+        "runner_status": {
+          "build_seconds": 0.07290812200517394,
+          "cnf_clauses": 372,
+          "detail": "",
+          "ground_seconds": 0.022,
+          "main_seconds": 0.07357896101893857,
+          "proof": "valid",
+          "proof_seconds": 0.018,
+          "read_seconds": 9.211600990965962e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.018325687997275963,
+        "execution_wall_seconds": 0.9005831230024341,
+        "first_solution": {
+          "boat_pos": [
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true
+          ],
+          "cabbage_pos": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          "goat_pos": [
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true
+          ],
+          "wolf_pos": [
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "id": "json:3",
+        "instance_hash": "68dffb615f475137dd6de91f55c00d06f2a4007c446afd0ed1a3f37089a8fecb",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "wolf_pos",
+          "goat_pos",
+          "cabbage_pos",
+          "boat_pos"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.25150132601265796,
+        "runner_status": {
+          "build_seconds": 0.06302721300744452,
+          "cnf_clauses": 436,
+          "detail": "",
+          "ground_seconds": 0.016,
+          "main_seconds": 0.06371971100452356,
+          "proof": "valid",
+          "proof_seconds": 0.016,
+          "read_seconds": 7.40380201023072e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.015572389005683362,
+        "execution_wall_seconds": 0.8485768660029862,
+        "first_solution": {
+          "boat_pos": [
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true
+          ],
+          "cabbage_pos": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          "goat_pos": [
+            false,
+            true,
+            true,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            true,
+            false,
+            false,
+            false,
+            true
+          ],
+          "wolf_pos": [
+            false,
+            false,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "id": "json:4",
+        "instance_hash": "5baca9cfbc415f5eba5a5e77a519805ecd07d6ab4b19d17a3f32824cbd000019",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "wolf_pos",
+          "goat_pos",
+          "cabbage_pos",
+          "boat_pos"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2631836959917564,
+        "runner_status": {
+          "build_seconds": 0.08076507897931151,
+          "cnf_clauses": 500,
+          "detail": "",
+          "ground_seconds": 0.017,
+          "main_seconds": 0.08145825599785894,
+          "proof": "valid",
+          "proof_seconds": 0.028,
+          "read_seconds": 7.049899431876838e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      }
+    ],
+    "instances_available": 5,
+    "instances_checked": 5,
+    "limits": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "memory_mb": 2048,
+      "reference_timeout": 180
+    },
+    "model_hash": "23b99d3e43de79ce51ab41bae4099af64a15f6f79c2b1a76ed174f309160861f",
+    "problem_id": "wolf_goat_cabbage",
+    "reason": "accepted",
+    "reference_hash": "41207f4a66bac910ff86dcd7a96689eb1da92649557d52a7ae852998c79be731",
+    "reference_runtime": {
+      "cpmpy": "1.0.0",
+      "numpy": "2.5.4",
+      "ortools": "9.15.6755",
+      "python": "3.12.16"
+    },
+    "requested": {
+      "instance_count": 99,
+      "instance_ids": null,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "skipped_instances": [],
+    "solutions_checked": 10,
+    "solver_id": "groundfox_fox",
+    "total_wall_seconds": 6.019992391986307,
+    "unperformed_instances": []
+  },
+  "generated_by": {
+    "base_llm": "Claude Code (claude-sonnet-5-5)"
+  },
+  "is_optimization": false,
+  "model_file": "model.py",
+  "problem": "wolf_goat_cabbage",
+  "schema": 2,
+  "solver": "groundfox_fox",
+  "verdict": {
+    "badge": "solution_valid",
+    "evaluation": "performed",
+    "execution": "success",
+    "objective": "not_applicable"
+  },
+  "verdict_source": "container_evaluator"
+}
