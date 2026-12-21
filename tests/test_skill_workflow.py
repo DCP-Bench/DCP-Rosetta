@@ -61,6 +61,16 @@ class SkillWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "link a file in it"):
             skills.validate(self.bundle)
 
+    def test_code_is_not_searched_for_links(self):
+        """C++ lambdas look like links; a link around or after code is still checked."""
+        code = "\n```cpp\nf([&](Problem*) {});\n```\nInline `[&](Node n) {}`.\n"
+        (self.bundle / "SKILL.md").write_text(self.text + code)
+        self.assertEqual(skills.validate(self.bundle)["name"], "test-skill")
+        for link in ("[`code`](missing.md)", "a stray ` then\n[text](missing.md) and `code`"):
+            (self.bundle / "SKILL.md").write_text(self.text + code + link)
+            with self.assertRaisesRegex(ValueError, "missing.md"):
+                skills.validate(self.bundle)
+
     def test_solver_skills_are_prefixed(self):
         """A skill under solvers/<solver>/skills/ is published, so its name carries the prefix."""
         import shutil

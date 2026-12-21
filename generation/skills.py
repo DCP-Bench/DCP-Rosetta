@@ -34,6 +34,13 @@ def write(path, value):
     temporary.replace(path)
 
 
+def without_code(text):
+    """Markdown without its code: a C++ lambda such as `[&](Node n)` looks like a link but is none."""
+    text = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[`~]*[ \t]*$", "", text)
+    # Only within a line, so that a stray backtick cannot hide the links after it.
+    return re.sub(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", "", text)
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -143,7 +150,7 @@ def validate(folder, project=False):
         raise ValueError("Metadata must map strings to strings")
     files = hashes(folder)
     for file in folder.rglob("*.md"):
-        for link in re.findall(r"\]\(([^)]+)\)", file.read_text(encoding="utf-8")):
+        for link in re.findall(r"\]\(([^)]+)\)", without_code(file.read_text(encoding="utf-8"))):
             # External URLs, anchors, and template placeholders such as (<URL>) are not files.
             if "://" in link or link.startswith("#") or "<" in link:
                 continue
