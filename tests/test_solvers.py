@@ -12,13 +12,13 @@ from evaluation.results import EvaluationError
 from tests.test_evaluation import SOURCE, ROOT
 
 PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_sat.py",
-          "ortools_cp_sat_cpp": "model.cpp", "chuffed_cpp": "model_chuffed.cpp", "minizinc_gecode": "model.mzn", "parasol_minizinc": "model.mzn",
-          "z3_python": "model_z3.py", "cvc5_python": "model_cvc5.py", "clingo_asp": "model_clingo.lp", "clingo_dl_asp": "model_clingo_dl.lp", "clingo_dl_cpp": "model_clingo_dl.cpp",
+          "ortools_cp_sat_cpp": "model.cpp", "chuffed_cpp": "model_chuffed.cpp", "minizinc_gecode": "model.mzn",
+          "z3_python": "model_z3.py", "cvc5_python": "model_cvc5.py", "clingo_asp": "model_clingo.lp",
           "swipl_clpfd": "model_swipl.pl", "pulp_cbc": "model_pulp.py", "python_mip_cbc": "model_mip.py",
           "pumpkin_rust": "model.rs", "huub_rust": "model_huub.rs", "pindakaas_rust": "model_pindakaas.rs", "choco_python": "model_choco.py",
           "pysat": "model_pysat.py", "paramita_python": "model_paramita.py", "hermax": "model_hermax.py",
           "exact": "model_exact.py", "gurobipy_python": "model_gurobipy.py",
-          "docplex_cplex": "model_docplex.py", "cpoptimizer_python": "model_cpoptimizer.py", "picat": "model_picat.pi",
+          "docplex_cplex": "model_docplex.py", "picat": "model_picat.pi",
           "jump_highs": "model_jump.jl",
           "essence_prime_minion": "model_essence.eprime",
           "pycsp3_ace": "model_pycsp3.py",
@@ -30,12 +30,7 @@ PILOTS = {"cpmpy_python": "model_cpmpy.py", "ortools_cp_sat_python": "model_cp_s
           "eclipse_clp": "model_eclipse.ecl",
           "maxicp_java": "model_maxicp_java.java",
           "hexaly_python": "model_hexaly.py",
-          "jacop_java": "model_jacop_java.java",
-          "aries_rust": "model_aries.rs",
-          "optalcp_python": "model_optalcp.py",
-          "didp_python": "model_didp.py",
-          "yices_python": "model_yices.py",
-          "yices_c": "model_yices_c.c"}
+          "jacop_java": "model_jacop_java.java"}
 
 # Integrations whose metadata says they cannot optimize. The pilot cases that
 # need an objective are not run for these, and they carry no MAXIMIZATION_SWAPS
@@ -62,19 +57,16 @@ def skip_without_licence(case, solver):
 # The minimize/maximize spelling each pilot fixture uses, so `test_maximization`
 # can turn it around. Kept beside PILOTS because the two are added together.
 MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_python": ("minimize", "maximize"),
-                      "ortools_cp_sat_cpp": ("Minimize", "Maximize"), "chuffed_cpp": ("OPT_MIN", "OPT_MAX"), "minizinc_gecode": ("minimize", "maximize"), "parasol_minizinc": ("minimize", "maximize"),
+                      "ortools_cp_sat_cpp": ("Minimize", "Maximize"), "chuffed_cpp": ("OPT_MIN", "OPT_MAX"), "minizinc_gecode": ("minimize", "maximize"),
                       "z3_python": ("minimize", "maximize"),
                       "cvc5_python": ("minimize", "maximize"),
                       "clingo_asp": ("minimize", "maximize"),
-                      "clingo_dl_asp": ("minimize", "maximize"),
-                      "clingo_dl_cpp": ("minimize", "maximize"),
                       "swipl_clpfd": ("min(", "max("),
                       "eclipse_clp": ("min(", "max("),
                       "pulp_cbc": ("LpMinimize", "LpMaximize"),
                       "python_mip_cbc": ("mip.MINIMIZE", "mip.MAXIMIZE"),
                       "pumpkin_rust": ("minimise", "maximise"),
                       "huub_rust": ("minimise", "maximise"),
-                      "aries_rust": ("minimize", "maximize"),
                       "choco_python": ("minimize", "maximize"),
                       # hermax carries its objective on model.obj rather than
                       # in a keyword, so the swap replaces the whole expression
@@ -86,7 +78,6 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "exact": ("minimize=True", "minimize=False"),  # Exact: setObjective(..., minimize=)
                       "gurobipy_python": ("MINIMIZE", "MAXIMIZE"),
                       "docplex_cplex": ("minimize", "maximize"),
-                      "cpoptimizer_python": ("minimize", "maximize"),
                       "picat": ("$min(", "$max("),
                       "jump_highs": ("Min,", "Max,"),
                       "essence_prime_minion": ("minimising", "maximising"),
@@ -99,9 +90,7 @@ MAXIMIZATION_SWAPS = {"cpmpy_python": ("minimize", "maximize"), "ortools_cp_sat_
                       "paramita_python": ("minimize", "maximize"),
                       "scip_python": ("minimize", "maximize"),
                       "idp_z3": ("minimize", "maximize"),
-                      "hexaly_python": ("minimize", "maximize"),
-                      "optalcp_python": ("minimize", "maximize"),
-                      "didp_python": ("dp.Model(maximize=False)", "dp.Model(maximize=True)")}
+                      "hexaly_python": ("minimize", "maximize")}
 
 # n-queens, with the board size left as a placeholder so the same model can be
 # written either instance-agnostically or with the embedded example baked in.

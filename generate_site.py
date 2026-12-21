@@ -71,7 +71,6 @@ SOURCE_COLLECTIONS = {
 LANGUAGES = {
     "python": ("python", "Python"),
     "cpp": ("cpp", "C++"),
-    "c": ("c", "C"),
     "prolog": ("prolog", "Prolog"),
     "asp": ("prolog", "ASP"),
     "minizinc": ("minizinc", "MiniZinc"),
@@ -91,7 +90,7 @@ LANGUAGES = {
 }
 
 # Only for a model whose integration is no longer installed under solvers/.
-EXTENSION_LANGUAGE = {".py": "python", ".cpp": "cpp", ".c": "c", ".pl": "prolog", ".ecl": "prolog",
+EXTENSION_LANGUAGE = {".py": "python", ".cpp": "cpp", ".pl": "prolog", ".ecl": "prolog",
                       ".lp": "asp", ".mzn": "minizinc", ".rs": "rust", ".java": "java", ".pi": "picat", ".jl": "julia", ".eprime": "essence_prime",
                       ".idp": "idp"}
 
@@ -983,14 +982,12 @@ def solver_link(solver_id: str, prefix: str) -> str:
 # integration missing here shows its raw value.
 BACKEND_NAMES = {
     "choco": "Choco",
-    "yices": "Yices",
     "clasp": "clasp",
     "ortools": "OR-Tools CP-SAT",
     "cp_sat": "CP-SAT",
     "cplex": "CPLEX",
     "exact": "Exact",
     "gurobi": "Gurobi",
-    "cpoptimizer": "CP Optimizer",
     "glucose4, CoreTrail": "Glucose 4.1 (SAT), CoreTrail (MaxSAT)",
     "highs": "HiGHS",
     "gecode": "Gecode",
@@ -1000,7 +997,6 @@ BACKEND_NAMES = {
     "cbc": "CBC",
     "pumpkin": "Pumpkin",
     "huub": "Huub",
-    "parasol": "Parasol",
     "cadical": "CaDiCaL",
     "glucose42, RC2": "Glucose 4.2 (SAT), RC2 (MaxSAT)",
     "cadical, evalmaxsat": "CaDiCaL 3.0 (SAT), EvalMaxSAT 2022 (MaxSAT)",
@@ -1010,7 +1006,6 @@ BACKEND_NAMES = {
     "ace": "ACE",
     "minion": "Minion",
     "idp-z3": "IDP-Z3",
-    "cabs": "CABS",
 }
 
 # Where one paradigm row sees only part of an integration's backends. PySAT's
