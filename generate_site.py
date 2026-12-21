@@ -1618,6 +1618,8 @@ def main() -> None:
     shutil.copy2(WEB_SRC / "logo.svg", OUTPUT_DIR / "logo.svg")
     # The tab icon: logo.svg at 64 px.
     shutil.copy2(WEB_SRC / "favicon.png", OUTPUT_DIR / "favicon.png")
+    if (WEB_SRC / "appendix.pdf").exists():
+        shutil.copy2(WEB_SRC / "appendix.pdf", OUTPUT_DIR / "appendix.pdf")
 
     problems = []
     with DATASET_JSONL.open(encoding="utf-8") as fh:
