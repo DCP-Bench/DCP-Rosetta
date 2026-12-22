@@ -29,7 +29,7 @@ Produce one self-contained skill folder `<name>/` that tells a fresh agent how t
 
 **One skill per solver: a router and one card per binding.** The skill is named after the solver alone (`choco`, `pumpkin`, `ortools-cp-sat`; `minizinc`, `clingo` for a tool that is its own language), never after solver and language. It holds three things:
 
-- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving how to install it, the tested version and a link to its card. At most 60 lines; nothing on modelling.
+- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving how to install it and a link to its card. At most 60 lines; nothing on modelling.
 - `interfaces/<interface>.md`, the **card** of that binding, written with `skills/solver-skill-card`: a minimal working example, the API and the efficient-modelling levers, within that skill's budget (at most 200 lines and 5000 characters).
 - `sources.md`: the documentation used, the tested versions, and how the card was verified.
 
@@ -100,7 +100,7 @@ Fill in [references/research.md](references/research.md) from **official** docs,
 ### 2.4 Write the skill
 
 1. **The card first.** Follow `skills/solver-skill-card` for the binding: its template, its rules for the minimal example, API rows and *Efficient modelling*, and its **mandatory verification**: signatures from the installed library, the example run (it prints 22, or the SEND+MORE=MONEY digits), a scratch program using every listed form, non-obvious semantics on tiny models. Run all of it inside the integration's image. Keep the scratch programs and their output in the workspace (`probes/`), not in the skill. Save the card as `interfaces/<interface>.md`.
-2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Install facts come from the docs and the image you built; the skill names the tested version but stays unpinned.
+2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Install facts come from the docs and the image you built; tested versions go in `sources.md` only, so the router and cards stay unpinned.
 3. **Then `sources.md`**: documentation used, tested versions, and how the card was verified, in general terms (a container, not this repository's image names).
 
 The card's budget is a hard limit: when a later lesson must go in, it replaces the least useful API form rather than growing the card.

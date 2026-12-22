@@ -19,8 +19,8 @@ which bundles Choco as a native library.
 
 | Interface | Install | Card |
 |---|---|---|
-| Java | `org.choco-solver:choco-solver` from Maven Central (tested 6.0.1); the `jar-with-dependencies` artifact works on a plain classpath | [interfaces/java.md](interfaces/java.md) |
-| Python | `pip install pychoco` (tested 0.2.1) | [interfaces/python.md](interfaces/python.md) |
+| Java | `org.choco-solver:choco-solver` from Maven Central; the `jar-with-dependencies` artifact works on a plain classpath | [interfaces/java.md](interfaces/java.md) |
+| Python | `pip install pychoco` | [interfaces/python.md](interfaces/python.md) |
 
 Read the card for your language before writing a model. Each card has a minimal working
 example, the API, and the constructs that tend to make models fast with Choco.
