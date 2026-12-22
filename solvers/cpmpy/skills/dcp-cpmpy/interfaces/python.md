@@ -1,215 +1,39 @@
-# CPMpy in Python (cpmpy)
+# CPMpy (Python) — Python, constraint modelling library over numpy arrays (OR-Tools and other back-ends)
 
-CPMpy is a Python library: the model is built from NumPy-like expressions and solved by a backend (OR-Tools CP-SAT by default).
-Shared concepts, statuses and enumeration strategy: [SKILL.md](../SKILL.md).
-
-Expressions are lazy: nothing is computed until `solve()`, so the built-in Python operators on them
-build constraints, and the Python built-ins that test truth values (`max`, `min`, `any`, `all`, `if`)
-do not work.
-
-## Contents
-- [Install](#install)
-- [Quick start](#quick-start)
-- [Modelling](#modelling)
-- [Solving](#solving)
-- [Scheduling and objectives](#scheduling-and-objectives)
-- [All solutions](#all-solutions)
-- [Examples](#examples)
-- [Common issues](#common-issues)
-
-## Install
-
-```bash
-pip install cpmpy
-python3 -c "import cpmpy; print(cpmpy.__version__)"
-```
-
-Python 3.10 or newer. OR-Tools is installed with CPMpy and is the default solver; no
-licence or account is needed. Other backends come as extras, e.g. `pip install "cpmpy[z3]"`.
-Details: [CPMpy documentation](https://cpmpy.readthedocs.io/en/latest/) and the
-[installation notes in the README](https://github.com/CPMpy/cpmpy/blob/master/README.md).
-
-
-## Quick start
-
+## Minimal working example (knapsack)
 ```python
 import cpmpy as cp
-
-x, y = cp.intvar(0, 5, shape=2, name=["x", "y"])
-model = cp.Model(x + y >= 5)
-model.minimize(2 * x + 3 * y)
-if model.solve():
-    print("x =", x.value(), "y =", y.value(), "cost =", model.objective_value())
-    print("status:", model.status().exitstatus.name)   # OPTIMAL
+import numpy as np
+def knapsack(values, weights, capacity):
+    x = cp.boolvar(shape=len(values), name="x")
+    model = cp.Model()
+    model.add(cp.sum(np.array(weights) * x) <= capacity)
+    model.maximize(cp.sum(np.array(values) * x))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
+model.solve()
+print(model.objective_value(), x.value())
 ```
 
-Output: `x = 5 y = 0 cost = 10`, then `status: OPTIMAL`.
+## API
+- **Decision variables:** `cp.intvar(lb, ub, shape=(n,), name="x")`; `cp.boolvar(shape=(n,), name="b")`; `shape=(n, m)` gives a numpy-style array: `x[i, j]`, `x[:, j]`; no `shape`, or `shape=1`, gives one variable that cannot be indexed, so write `shape=(n,)` when n may be 1; give every variable a distinct `name` (two variables both named `"v"` made a satisfiable model come back UNSAT)
+- **Logic constraints:** `&`, `|`, `~` (not Python `and`/`or`/`not`; parenthesise comparisons: `(x > 2) & (y < 8)`); `a.implies(b)`; `b == (x > 3)` (reification); `cp.any(bs)`; `cp.all(bs)`
+- **Arithmetic constraints:** `==`, `!=`, `<`, `<=`, `>`, `>=`; `cp.sum(xs)`; `cp.sum(w * x)` (w a numpy array); `x * y`; `x // k`; `x % k`; `cp.abs(e)`; `cp.max(xs)`; `cp.min(xs)`
+- **Other constraints:**
+  - counting: `cp.AllDifferent(xs)`; `cp.Count(xs, v)`; `cp.GlobalCardinalityCount(xs, vals, cnts)`; `cp.NValue(xs)`
+  - indexing/extensional: `cp.cpm_array(arr)[idx]` (element, 0-based); `cp.Table(xs, rows)`; `cp.Regular(xs, [(q, v, q2), ...], start, accepting)`
+  - ordering: `cp.Increasing(xs)`; `cp.LexLessEq(xs, ys)`
+  - graph: `cp.Circuit(succ)` (0-based, one cycle through every node, so no self-loops); there is no `cp.SubCircuit` in 1.1.1 (partial tours need a dummy depot or an explicit model)
+  - scheduling: `cp.Cumulative(start, duration, end, demand=d, capacity=c)`; `cp.NoOverlap(start, duration, end)` (`end` is optional since CPMpy 1.1; zero-duration tasks never overlap and use no resource); optional tasks: `cp.NoOverlapOptional(..., is_present=...)`, `cp.CumulativeOptional`
+- **Objectives and solving:** `model.minimize(e)` / `model.maximize(e)`; `model.solve()` (True if a solution); `x.value()`; `model.objective_value()`
 
+## Efficient modelling
+Once the model is correct, these often help OR-Tools CP-SAT:
+- **Native globals:** `cp.AllDifferent`, `cp.Circuit(succ)`, `cp.NoOverlap(start, dur, end)`, `cp.Cumulative(start, dur, end, demand=d, capacity=c)`, `cp.Inverse`, `cp.Table`, `cp.Regular` each post one native CP-SAT call, usually stronger than pairwise reified `|` or `->`.
+- **Linear 0/1:** an assignment as a boolean matrix with `cp.sum(row) == 1` and costs as `cp.sum(w * x)` are linear, used by CP-SAT's LP relaxation; `x * y`, `//`, `%`, `abs` of variables become separate constraints on auxiliary variables.
+- **Tight domains:** valid bounds from the data in `cp.intvar(lb, ub)`, also for start, end and objective; `cp.InDomain(succ[i], nbrs)`.
+- **Optional and alternative tasks:** one option is a presence `cp.boolvar` per task: `cp.NoOverlapOptional(st, dur, en, pres)` for a no-overlap resource, `cp.Cumulative(st, dur, en, demand=[d * p for d, p in zip(demands, pres)], capacity=c)` for a cumulative one (demand 0 when absent). A task that runs on one of K machines can be one Boolean `on[i, k]` per machine with `cp.sum(on[i, :]) == 1` and one `NoOverlapOptional(st, dur, en, on[:, k])` per machine.
+- **Symmetry:** for items identical in data and role: `cp.Increasing(xs)`, `cp.LexLessEq(row_a, row_b)`.
+- **Implied constraints:** redundant totals: `cp.sum(bs) == k` over a partition, Σ capacity ≥ Σ demand.
 
-## Modelling
-
-Full list: [API catalogue](../references/python/api.md) and the
-[model and variable reference](https://cpmpy.readthedocs.io/en/latest/api/model.html).
-
-| Need | API |
-|---|---|
-| integer variables | [`cp.intvar(lb, ub, shape=None, name=None)`](https://cpmpy.readthedocs.io/en/latest/api/expressions/variables.html) |
-| Boolean variables | [`cp.boolvar(shape=None, name=None)`](https://cpmpy.readthedocs.io/en/latest/api/expressions/variables.html) |
-| a model | [`cp.Model(*constraints)`](https://cpmpy.readthedocs.io/en/latest/api/model.html); `model.add(c)` adds more |
-| all different | [`cp.AllDifferent(*args)`](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalconstraints.html) |
-| element / table / cumulative / no-overlap | [`arr[idx]`](#modelling), [`cp.Table`](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalconstraints.html), [`cp.Cumulative`](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalconstraints.html), [`cp.NoOverlap`](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalconstraints.html) |
-| reification / implication | [`a.implies(b)`](https://cpmpy.readthedocs.io/en/latest/api/expressions/variables.html); `(x >= 3).implies(b)` |
-| index a Python list or NumPy array by a variable | [`cp.cpm_array(arr)[idx]`](https://cpmpy.readthedocs.io/en/latest/api/expressions/variables.html) |
-| index a CPMpy variable array by a variable | `arr[idx]`, no wrapping |
-| sum / absolute value / max / min | `cp.sum`, `cp.abs`, `cp.max`, `cp.min` ([functions](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalfunctions.html)) |
-| number of distinct values | `cp.NValue(arr)` ([functions](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalfunctions.html)) |
-| minimise / maximise | [`model.minimize(expr)` / `model.maximize(expr)`](https://cpmpy.readthedocs.io/en/latest/api/model.html) |
-
-Operators on expressions: comparisons `== != < <= > >=`; arithmetic `+ - * // % **` and unary
-`-`; logic `& | ~ ^`, `a.implies(b)`. Integer only: a float anywhere fails (see
-[Common issues](#common-issues)).
-
-**Naming.** `cp.max` and `cp.min` are the expression-aware forms of `cp.Maximum` and
-`cp.Minimum`: `cp.max(x)` and `cp.Maximum(x)` build the same expression, printed as
-`max(x[0],x[1],...)`. Both `cp.max` and `cp.Maximum` take a list of expressions; `cp.max` also
-accepts several arguments (`cp.max(a, b, 3)`). On plain numbers, `cp.max` falls back to Python's
-built-in. `cp.sum` is the same as the built-in `sum` on expressions; prefer `cp.sum` for clarity.
-
-```python
-import cpmpy as cp
-
-values = cp.intvar(0, 9, shape=3)
-pick = cp.boolvar(shape=3)
-table = [10, 20, 30]
-model = cp.Model(
-    cp.AllDifferent(values),
-    (values[0] >= 5).implies(pick[0]),          # reified implication
-    cp.cpm_array(table)[values[1] // 4] == 20,  # list indexed by a variable
-)
-```
-
-
-## Solving
-
-Status values: [solver interface](https://cpmpy.readthedocs.io/en/latest/api/solvers/solver_interface.html).
-`solve()` returns `True` when a solution was found, `False` when none was found.
-Read the reason from `model.status().exitstatus`, a `cpmpy.solvers.solver_interface.ExitStatus`.
-
-| Status | Meaning |
-|---|---|
-| `OPTIMAL` | optimisation: objective proven optimal |
-| `FEASIBLE` | solution found, optimality not proven (time limit), or a satisfaction problem solved |
-| `UNSATISFIABLE` | proven: no solution |
-| `UNKNOWN` | limit reached with no solution found |
-
-Satisfaction problems report `FEASIBLE`, not `OPTIMAL`; use the return value of `solve()`.
-`ERROR` and `NOT_RUN` also exist.
-
-Read values with `var.value()` (a NumPy integer or Boolean), and the objective with
-`model.objective_value()`. Both are `None` or invalid until a solution exists; read them only
-after `solve()` returned `True`.
-
-Parameters go to the solver, and naming it is required when passing keyword arguments:
-
-```python
-model.solve(solver="ortools", time_limit=10, num_workers=1, random_seed=7)
-```
-
-[Solve parameters](https://cpmpy.readthedocs.io/en/latest/api/model.html). A model can
-also be extended after solving: `model.add(constraint)` and solve again.
-
-
-## Scheduling and objectives
-
-**Renewable resource (Cumulative).** `cp.Cumulative(start, duration, end=end, demand=demand,
-capacity=capacity)` keeps the total demand of the tasks running at any time within capacity.
-Worked example: [scheduling-cumulative](../assets/python/scheduling-cumulative/README.md).
-
-**One task at a time on a machine (disjunctive).** Use one `NoOverlap` per machine, not one for
-all tasks (a single one would force every task to be disjoint from every other). Group the
-tasks by machine, then unpack each group into three lists with `zip(*tasks)`:
-
-```python
-tasks_on = {}                                   # machine -> [(start, duration, end), ...]
-for j, job in enumerate(jobs):                  # job = [(machine, duration), ...]
-    for k, (machine, duration) in enumerate(job):
-        tasks_on.setdefault(machine, []).append((start[j][k], duration, end[j][k]))
-for tasks in tasks_on.values():
-    s, d, e = (list(column) for column in zip(*tasks))
-    model.add(cp.NoOverlap(s, d, e))
-```
-
-**Job order.** A job's operations run in sequence: `end[j][k] <= start[j][k + 1]`.
-**Makespan.** `makespan >= end[j][k]` for every operation, then `model.minimize(makespan)`.
-Worked example: [scheduling-jobshop](../assets/python/scheduling-jobshop/README.md).
-
-**Number of distinct values (for example, colours).** `model.minimize(cp.NValue(colour))` gives
-the number of distinct values directly. The alternative `model.minimize(cp.max(colour))` gives
-the largest label, which is one less than the count (labels 0..n-1), so report
-`max + 1`. Both were verified as optima; prefer `cp.NValue` for readability.
-
-
-## All solutions
-
-`model.solveAll(display=callback, solution_limit=None)` calls `callback()` on every
-solution (read the values inside it) and returns the count.
-
-- **OR-Tools rejects a model with an objective**: `solveAll` raises `NotSupportedError`.
-  Build the enumeration model without `minimize`/`maximize`.
-- **Solutions are counted over all variables of the model.** A variable the outputs do not
-  determine (a free auxiliary `intvar` or `boolvar`) multiplies the count: two outputs with
-  a free Boolean gave 12 solutions instead of 6. An auxiliary variable fixed by the outputs
-  (`a == cp.max(x)`) does not duplicate. Expressions over decision variables (`q[i] + i`,
-  `cp.max(x)`, `cp.abs(...)`) create no counted variables, so `AllDifferent` over diagonal
-  expressions enumerates each solution once. Either enumerate a model whose variables are all
-  outputs, or loop with blocking clauses:
-
-```python
-solutions = []
-while model.solve():
-    values = tuple(int(v.value()) for v in outputs)
-    solutions.append(values)
-    model.add(cp.any([v != x for v, x in zip(outputs, values)]))
-```
-
-- **All optimal solutions**: solve with the objective to get `best`, then build
-  `cp.Model(constraints + [objective == best])` without an objective and enumerate with
-  `solveAll`. Ready-made in [assets/all-optimal](../assets/python/all-optimal/README.md).
-
-[Solution enumeration](https://cpmpy.readthedocs.io/en/latest/api/model.html).
-
-
-## Examples
-
-Each folder under `assets/` is a standalone program with a README:
-
-| Example | Pattern |
-|---|---|
-| [satisfy-seating](../assets/python/satisfy-seating/README.md) | satisfy; `AllDifferent`, `abs`, checking the result |
-| [all-solutions](../assets/python/all-solutions/README.md) | enumerate every solution with `solveAll` |
-| [all-optimal](../assets/python/all-optimal/README.md) | every optimal solution |
-| [maximise-production](../assets/python/maximise-production/README.md) | maximise; integer vector; proven-optimal check |
-| [minimise-assignment](../assets/python/minimise-assignment/README.md) | minimise; permutation; list indexed by a variable |
-| [infeasible-pigeonhole](../assets/python/infeasible-pigeonhole/README.md) | infeasible; reading the status |
-| [scheduling-cumulative](../assets/python/scheduling-cumulative/README.md) | scheduling; `Cumulative` with `end` variables; data from a JSON file |
-| [scheduling-jobshop](../assets/python/scheduling-jobshop/README.md) | scheduling; one `NoOverlap` per machine; job order; makespan |
-
-
-## Common issues
-
-| Problem | Likely cause | Fix |
-|---|---|---|
-| `ValueError: __bool__ should not be called on a CPMPy expression` | Python `max`, `min`, `any`, `all` or an `if` on an expression | use `cp.max`, `cp.min`, `cp.any`, `cp.all`; the built-in `sum` works but prefer `cp.sum` |
-| `TypeError: list indices must be integers or slices, not _IntVarImpl` | Python list indexed by a variable | `cp.cpm_array(list)[var]` |
-| `IndexError: only integers, slices ...` | NumPy array indexed by a variable | `cp.cpm_array(np_array)[var]` |
-| `TypeError: '_IntVarImpl' object is not subscriptable` | `cp.intvar(lb, ub, shape=n)` with `n == 1` (or no `shape`) gives one variable, not an array | `shape=(n,)` |
-| `AttributeError: 'CPM_ortools' object has no attribute 'csemap'` when solving | `cp.NoOverlap(start, duration)` or `cp.Cumulative(...)` without `end`, with variable durations (CPMpy 1.0.0 only; fixed in 1.1.0, still harmless) | pass `end` variables: `cp.NoOverlap(start, duration, end)` |
-| `ValueError: operands could not be broadcast together` | mismatched shapes in `*` | match the shapes; NumPy broadcasting rules apply |
-| `NotSupportedError: Specify the solver when using kwargs` | `solve(time_limit=...)` without `solver=` | `solve(solver="ortools", time_limit=...)` |
-| `AttributeError` from `DirectConstraint` | name is not a native method of the solver | use the native name, e.g. `"AddAllDifferent"` for OR-Tools |
-| `TypeError: Multiplication does not support float constants` | a float coefficient, also inside a NumPy float array | scale to integers |
-| Job-shop or machine schedule with no valid solution, or every task disjoint | one `NoOverlap` over all tasks | one `NoOverlap` per machine, see [Scheduling and objectives](#scheduling-and-objectives) |
-| Colour count is one less than expected | `minimize(cp.max(colour))` gives the largest label | minimise `cp.NValue(colour)` or report `max + 1` |
-| `NotSupportedError: OR-tools does not support finding all optimal solutions` | `solveAll` on a model with an objective | move the objective to a constraint, see [All solutions](#all-solutions) |
-
-Issues that hold in any binding are in [SKILL.md](../SKILL.md#common-issues).
+Docs: https://cpmpy.readthedocs.io/

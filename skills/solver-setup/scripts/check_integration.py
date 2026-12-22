@@ -194,18 +194,16 @@ def check_skill(root, solver_id, folder):
         path = None
         skills = sorted(found.parent for found in (folder / "skills").glob("*/SKILL.md"))
     else:
-        # A nested integration uses the skill its solver's bindings share, which
-        # routes to one interface entry each. integration_skill gives no path while
-        # the solver has no skill bundle yet, or more than one.
+        # A nested integration uses the skill its solver's bindings share: a router
+        # SKILL.md and one card per interface. integration_skill gives no path while
+        # the solver has no skill bundle yet, or more than one. The card's shape is
+        # checked by validate below.
         skills = [root / path] if path and (root / path / "SKILL.md").is_file() else []
-        if skills and check(f"skill: has the interface {interface}",
-                            interface_entry(root / path, interface) is not None,
-                            f"set interface and write {path}/interfaces/<interface>.md "
-                            "or interfaces/<interface>/README.md (one of the two)"):
-            assets = root / path / "assets" / interface
-            check(f"skill: runnable examples under assets/{interface}/",
-                  assets.is_dir() and any(p.is_dir() for p in assets.iterdir()),
-                  f"add {path}/assets/{interface}/<example>/README.md")
+        if skills:
+            check(f"skill: has the card interfaces/{interface}.md",
+                  interface_entry(root / path, interface) == root / path / "interfaces" / f"{interface}.md",
+                  f"write {path}/interfaces/{interface}.md with skills/solver-skill-card, "
+                  "and link it from the skill's SKILL.md")
     if not check("skill: standalone skill exists", bool(skills),
                  f"no {path}/SKILL.md" if path else
                  f"one skills/dcp-<name>/SKILL.md expected in {folder.parent.relative_to(root).as_posix()}" if interface else

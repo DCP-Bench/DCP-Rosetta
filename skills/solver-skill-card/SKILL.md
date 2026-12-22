@@ -5,6 +5,8 @@ description: How to write a minimal, verified skill file (card) for a combinator
 
 # Writing a solver skill card
 
+A card is one language binding's page of a solver skill: it is saved as `solvers/<solver>/skills/dcp-<name>/interfaces/<interface>.md`, and the skill's `SKILL.md` routes to it (see `skills/solver-setup/references/skill-template.md`). `generation.skills validate` checks its hard limits.
+
 A card gives a model what it cannot reliably guess about one solver: how a model is set up, the exact API names and argument semantics, and the real pitfalls. It contains general solver knowledge only. Harness or benchmark glue (entrypoints, input reading, output registration) belongs in the task prompt, never in the card.
 
 Evidence (DCP-Bench, 9 unfamiliar solvers, Haiku, single shot): no card 9/180 accepted, example only 56, API list only 81, both ~86–92. The example carries setup and glue (Gecode copy constructor, MaxiCP helpers). The API list carries breadth and argument semantics (Exact `addConstraint` flags). Keep both. On well-known solvers (CPMpy, MiniZinc, SCIP) the card still helped by removing errors (no card 35/60, card 41). A held-out check on 21 more solvers (cards written without the 20 test problems, 420 cases) gave no card 159, card 235. An Efficient modelling section follows the API list: first a correct model, then a fast one for this solver. Its measured effect is small (advice beyond a correct card rarely held up on unseen problems once modellers could test their models; the exception was ASP grounding size), so it names concrete, verified constructs and what they become inside the engine.

@@ -120,6 +120,48 @@ def interface_entry(skill, interface):
 # that solver's own skills.
 SOLVER_SKILL_PREFIX = "dcp-"
 
+# A solver skill is a router SKILL.md and one card per interface, interfaces/<interface>.md,
+# written with skills/solver-skill-card. These are that skill's hard limits: some harnesses
+# truncate a longer file.
+SOLVER_SKILL_FILES = {"SKILL.md", "sources.md", "interfaces", "evals"}
+ROUTER_LINES = 60
+CARD_LINES = 200
+CARD_CHARACTERS = 5000
+CARD_SECTIONS = ("## Minimal working example", "## API")
+
+
+def is_solver_skill(folder):
+    """Whether a bundle is a solver skill, solvers/<solver>/skills/<name>/."""
+    folder = Path(folder).resolve()
+    return folder.parent.name == "skills" and folder.parents[2].name == "solvers"
+
+
+def check_solver_skill(folder):
+    """A solver skill's shape: a short router, one card per interface, nothing else."""
+    strays = sorted(path.name for path in folder.iterdir() if path.name not in SOLVER_SKILL_FILES)
+    if strays:
+        raise ValueError(f"A solver skill holds only {', '.join(sorted(SOLVER_SKILL_FILES))}, "
+                         f"not {strays}: examples belong in the card's minimal working example")
+    lines = len((folder / "SKILL.md").read_text(encoding="utf-8").splitlines())
+    if lines > ROUTER_LINES:
+        raise ValueError(f"SKILL.md has {lines} lines; a solver skill's SKILL.md only routes "
+                         f"to its interface cards (at most {ROUTER_LINES} lines)")
+    interfaces = folder / "interfaces"
+    cards = sorted(interfaces.glob("*.md")) if interfaces.is_dir() else []
+    if not cards or any(not path.is_file() or path.suffix != ".md" for path in interfaces.iterdir()):
+        raise ValueError("A solver skill has one card per interface, interfaces/<interface>.md, "
+                         "and nothing else under interfaces/")
+    for card in cards:
+        shown = card.relative_to(folder).as_posix()
+        text = card.read_text(encoding="utf-8")
+        if len(text.splitlines()) > CARD_LINES or len(text) > CARD_CHARACTERS:
+            raise ValueError(f"{shown} has {len(text.splitlines())} lines and {len(text)} characters; "
+                             f"a card stays within {CARD_LINES} lines and {CARD_CHARACTERS} characters")
+        missing = [section for section in CARD_SECTIONS if not re.search(rf"(?m)^{re.escape(section)}\b", text)]
+        if not text.startswith("# ") or missing:
+            raise ValueError(f"{shown} is not a card: it starts with a '# ' title and has the sections "
+                             f"{', '.join(CARD_SECTIONS)}" + (f" (missing {', '.join(missing)})" if missing else ""))
+
 
 def validate(folder, project=False):
     folder = Path(folder).resolve()
@@ -133,7 +175,7 @@ def validate(folder, project=False):
     name, description = metadata.get("name"), metadata.get("description")
     if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64 or name != folder.name:
         raise ValueError("Skill name must match its directory and use lowercase letters/digits/hyphens")
-    if folder.parent.name == "skills" and folder.parents[2].name == "solvers" and not name.startswith(SOLVER_SKILL_PREFIX):
+    if is_solver_skill(folder) and not name.startswith(SOLVER_SKILL_PREFIX):
         raise ValueError(f"A solver skill's name starts with {SOLVER_SKILL_PREFIX!r}: {SOLVER_SKILL_PREFIX}{name}")
     if not isinstance(description, str) or not description.strip() or len(description) > 1024:
         raise ValueError("Invalid description")
@@ -149,6 +191,8 @@ def validate(folder, project=False):
     if not isinstance(extra, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in extra.items()):
         raise ValueError("Metadata must map strings to strings")
     files = hashes(folder)
+    if is_solver_skill(folder):
+        check_solver_skill(folder)
     for file in folder.rglob("*.md"):
         for link in re.findall(r"\]\(([^)]+)\)", without_code(file.read_text(encoding="utf-8"))):
             # External URLs, anchors, and template placeholders such as (<URL>) are not files.
