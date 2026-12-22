@@ -22,3 +22,8 @@ integer and 0/1 variables plus linear constraints, solved by conflict-driven sea
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Exact.
+
+## Documentation
+
+- <https://gitlab.com/nonfiction-software/exact>: source, `src/Exact.hpp` and the Python examples
+- <https://pypi.org/project/exact/>: the package

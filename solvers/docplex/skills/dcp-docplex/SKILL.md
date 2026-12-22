@@ -22,3 +22,8 @@ constraints is handed to CPLEX, which proves optimality for mixed-integer linear
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with CPLEX.
+
+## Documentation
+
+- <https://ibmdecisionoptimization.github.io/docplex-doc/>: DOcplex documentation and the `docplex.mp.model` reference
+- <https://github.com/IBMDecisionOptimization/docplex>: source

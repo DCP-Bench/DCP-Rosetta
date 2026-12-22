@@ -23,3 +23,8 @@ EvalMaxSAT2022).
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Paramita's SAT and MaxSAT solvers.
+
+## Documentation
+
+- <https://ulog.udl.cat/static/doc/paramita/>: documentation
+- <https://codeberg.org/paramita/paramita-plugins>: the solver plugins

@@ -13,7 +13,7 @@ this benchmark's way of submitting a model instead of the solver's own use.
 
 ## What counts as a leak
 
-Read `SKILL.md` and every card under `interfaces/`; `sources.md` is scanned by `rosetta-mentions`.
+Read `SKILL.md` and every card under `interfaces/`.
 Report a line that only makes sense to someone submitting a model to a benchmark runner:
 
 | Category | Examples |

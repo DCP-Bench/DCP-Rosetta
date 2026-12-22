@@ -23,3 +23,9 @@ PySCIPOpt.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with SCIP.
+
+## Documentation
+
+- <https://pyscipopt.readthedocs.io/en/latest/>: PySCIPOpt documentation
+- <https://github.com/scipopt/PySCIPOpt>: source and examples
+- <https://www.scipopt.org/doc/html/PARAMETERS.php>: SCIP parameters

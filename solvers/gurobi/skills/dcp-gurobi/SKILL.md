@@ -22,3 +22,9 @@ used from Python through gurobipy.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Gurobi.
+
+## Documentation
+
+- <https://docs.gurobi.com/projects/optimizer/en/current/reference/python.html>: the Python API reference
+- <https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html>: parameters
+- <https://pypi.org/project/gurobipy/>: the package and its size-limited licence

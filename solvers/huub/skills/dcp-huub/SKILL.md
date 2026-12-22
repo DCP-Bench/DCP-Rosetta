@@ -22,3 +22,8 @@ variables and constraints are posted on a `Model`, which is lowered to a `Solver
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Huub.
+
+## Documentation
+
+- <https://docs.rs/huub/>: API documentation
+- <https://github.com/huub-solver/huub>: source

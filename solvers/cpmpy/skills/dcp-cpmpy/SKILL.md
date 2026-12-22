@@ -23,3 +23,9 @@ solvers installed through extras.
 
 Read the card before writing a model. It has a minimal working example, the API, and the
 constructs that tend to make models fast with OR-Tools CP-SAT.
+
+## Documentation
+
+- <https://cpmpy.readthedocs.io/en/latest/>: models, variables, global constraints, solver interface, OR-Tools backend
+- <https://github.com/CPMpy/cpmpy>: source and README (installation, extras)
+- <https://github.com/CPMpy/cpmpy/tree/master/examples>: the official examples

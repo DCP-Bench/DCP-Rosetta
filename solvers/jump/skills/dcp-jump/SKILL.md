@@ -22,3 +22,9 @@ solved here by HiGHS, an open-source mixed-integer linear programming solver.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with HiGHS.
+
+## Documentation
+
+- <https://jump.dev/JuMP.jl/stable/>: JuMP documentation
+- <https://github.com/jump-dev/HiGHS.jl>: the HiGHS wrapper
+- <https://ergo-code.github.io/HiGHS/stable/>: HiGHS

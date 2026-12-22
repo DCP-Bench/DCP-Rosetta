@@ -76,7 +76,7 @@ Carry on with the workflow, doing every step that needs no running solver:
 - Research from the docs. Install the package in the image. Probe imports and the API
   without creating an optimizer.
 - Write the standalone skill. A claim you could not run is marked
-  `unverified: needs a licence` in `sources.md` until you run it.
+  `unverified: needs a licence` in `solvers/<solver>/sources.md` until you run it.
 - Write `Dockerfile` (with no licence in it), `metadata.json` with its `licence`
   declaration, `run.py`, `CONTRACT.md` (a sentence under `## Environment`: the licence is
   bound at `target` with its variables) and `readiness_test.py`, including

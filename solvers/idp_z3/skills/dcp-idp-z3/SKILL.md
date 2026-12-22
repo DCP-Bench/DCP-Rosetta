@@ -23,3 +23,8 @@ with aggregates and definitions: a vocabulary, a theory and a structure, run by 
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with IDP-Z3.
+
+## Documentation
+
+- <https://docs.idp-z3.be/en/stable/>: the FO(·) language and the IDP-Z3 engine
+- <https://pypi.org/project/idp-engine/>: the package

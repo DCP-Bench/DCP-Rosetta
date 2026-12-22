@@ -22,3 +22,8 @@ constraints are posted on a `CPSolver`, and a depth-first search follows the bra
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with MaxiCP.
+
+## Documentation
+
+- <http://www.maxicp.org>: MaxiCP
+- <https://github.com/aia-uclouvain/maxicp>: source and examples

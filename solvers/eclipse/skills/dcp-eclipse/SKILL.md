@@ -22,3 +22,7 @@ ECLiPSe is a constraint logic programming system: a Prolog with constraint libra
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with ECLiPSe.
+
+## Documentation
+
+- <https://eclipseclp.org/doc/>: documentation and the library reference (`ic`, `gfd`, `branch_and_bound`)

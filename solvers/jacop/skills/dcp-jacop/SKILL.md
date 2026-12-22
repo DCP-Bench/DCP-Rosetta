@@ -22,3 +22,8 @@ constraints are imposed on a `Store`, and a separate search object labels the va
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with JaCoP.
+
+## Documentation
+
+- <https://javadoc.io/doc/org.jacop/jacop/>: the Javadoc
+- <https://github.com/radsz/jacop>: source, the JaCoP guide and examples

@@ -10,7 +10,8 @@ binding's solver already has a skill, `solvers/<solver>/skills/dcp-<name>/`. The
    verification, run inside the new integration's image.
 2. Add a row to the router's install table, linking the card.
 3. Add the binding to `description`, `compatibility` and `metadata.interfaces` (native
-   bindings first), and its documentation and tested version to `sources.md`.
+   bindings first), its documentation to the router's `## Documentation`, and its tested version to
+   `solvers/<solver>/sources.md`.
 
 The other cards are not touched: a card holds what is true for its own binding only.
 

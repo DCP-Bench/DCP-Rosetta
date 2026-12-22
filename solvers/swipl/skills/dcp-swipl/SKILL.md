@@ -22,3 +22,8 @@ ordinary goals that propagate as they are posted, and labelling searches.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with SWI-Prolog CLP(FD).
+
+## Documentation
+
+- <https://www.swi-prolog.org/pldoc/man?section=clpfd>: the clpfd manual
+- <https://github.com/SWI-Prolog/swipl-devel/blob/master/library/clp/clpfd.pl>: the library source

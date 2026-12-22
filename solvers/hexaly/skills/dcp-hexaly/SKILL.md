@@ -23,3 +23,9 @@ it prove optimality. It is used from Python.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Hexaly.
+
+## Documentation
+
+- <https://www.hexaly.com/docs/last/pythonapi/index.html>: the Python API
+- <https://www.hexaly.com/docs/last/modelingprinciples/modelingprinciples.html>: modelling principles
+- <https://pypi.org/project/hexaly/>: the package

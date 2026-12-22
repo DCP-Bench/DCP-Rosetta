@@ -22,3 +22,8 @@ through its `Highs` class.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with HiGHS.
+
+## Documentation
+
+- <https://ergo-code.github.io/HiGHS/>: documentation
+- <https://github.com/ERGO-Code/HiGHS>: source, the C++ API (`highs/Highs.h`) and examples

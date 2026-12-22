@@ -22,3 +22,9 @@ Java constraint solver bundled in the wheel.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with ACE.
+
+## Documentation
+
+- <https://pycsp.org/>: documentation and models
+- <https://github.com/xcsp3team/pycsp3>: source
+- <https://github.com/xcsp3team/ace>: the ACE solver

@@ -22,3 +22,9 @@ Booleans and arrays, and optimises. It is used from Python (`import z3`).
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Z3.
+
+## Documentation
+
+- <https://microsoft.github.io/z3guide/>: the Z3 guide (arithmetic, optimisation)
+- <https://z3prover.github.io/api/html/namespacez3py.html>: the Python API
+- <https://github.com/Z3Prover/z3>: source

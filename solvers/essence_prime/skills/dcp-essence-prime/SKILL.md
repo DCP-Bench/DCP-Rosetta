@@ -23,3 +23,7 @@ with it.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Savile Row and Minion.
+
+## Documentation
+
+- <https://www-users.york.ac.uk/peter.nightingale/savilerow/>: Savile Row, its manual and releases

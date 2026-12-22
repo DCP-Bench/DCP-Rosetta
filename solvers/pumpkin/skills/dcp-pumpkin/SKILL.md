@@ -23,3 +23,8 @@ satisfies or optimises.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Pumpkin.
+
+## Documentation
+
+- <https://docs.rs/pumpkin-solver/>: API documentation
+- <https://github.com/consol-lab/pumpkin>: source

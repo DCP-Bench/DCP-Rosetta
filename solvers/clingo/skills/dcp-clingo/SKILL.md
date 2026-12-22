@@ -23,3 +23,9 @@ with the `clingo` command or its Python API.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with clingo.
+
+## Documentation
+
+- <https://potassco.org/clingo/>: clingo
+- <https://potassco.org/guide/>: the Potassco guide (language, options)
+- <https://docs.potassco.org/clingo/python-api/current/>: the Python API

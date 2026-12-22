@@ -27,13 +27,13 @@ Details: [operations](references/operations.md).
 
 Produce one self-contained skill folder `<name>/` that tells a fresh agent how to install the solver or modelling framework and how to model with it. Below, "solver" covers both solvers and modelling frameworks. The skill to produce is about that tool only; benchmarks, runners and any Rosetta details stay out.
 
-**One skill per solver: a router and one card per binding.** The skill is named after the solver alone (`choco`, `pumpkin`, `ortools-cp-sat`; `minizinc`, `clingo` for a tool that is its own language), never after solver and language. It holds three things:
+**One skill per solver: a router and one card per binding.** The skill is named after the solver alone (`choco`, `pumpkin`, `ortools-cp-sat`; `minizinc`, `clingo` for a tool that is its own language), never after solver and language. It holds two things, with a third file beside it:
 
-- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving the package (or a one-line install command) with a link to the vendor's install guide, and a link to its card. At most 60 lines; nothing on modelling.
+- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving the package (or a one-line install command) with a link to the vendor's install guide, and a link to its card; then a `## Documentation` list of the official pages the cards were written from. At most 60 lines; nothing on modelling.
 - `interfaces/<interface>.md`, the **card** of that binding, written with `skills/solver-skill-card`: a minimal working example, the API and the efficient-modelling levers, within that skill's budget (at most 200 lines and 5000 characters).
-- `sources.md`: the documentation used, the tested versions, and how the card was verified.
+- `solvers/<solver>/sources.md`, beside the integrations and outside the published skill: the tested versions and how each card was verified.
 
-Nothing else: no `assets/`, no `references/`, no long-form guide. A skill with one binding has this shape too, so a second binding is one more card and one more row. `generation.skills validate` enforces the shape. The router's layout is in [the template](references/skill-template.md).
+Nothing else in the skill: no `assets/`, no `references/`, no long-form guide. A skill with one binding has this shape too, so a second binding is one more card and one more row. `generation.skills validate` enforces the shape. The router's layout is in [the template](references/skill-template.md).
 
 **New skill or new interface.** Look for a skill of the same solver API first. If one exists, the task is to **add an interface** to it, not to write a second skill: follow [adding an interface](references/merge-interfaces.md). A different modelling layer over the same backend (JuMP or MiniZinc over HiGHS or Gecode, PuLP over CBC, CPMpy over OR-Tools) is a different API and gets its own skill.
 
@@ -82,7 +82,7 @@ You always write your own skill. Spot-check each find by running one of its exam
 
 | Found skill | Role | What to do |
 |---|---|---|
-| Overlaps with yours (modelling with this solver) | **Source** | Verify its claims by running them, write your own text, credit it in `sources.md` (URL, version, licence) |
+| Overlaps with yours (modelling with this solver) | **Source** | Verify its claims by running them, write your own text, credit it in the router's `## Documentation` (URL, licence) |
 | Covers something else (docs navigation, deployment, tuning) | **Companion** | Recommend it: `metadata.related-skills: "<owner>/<repo>"`, a *Related skill* note under the intro, the install command in the report. Installing is the user's call |
 | Stale, broken, or irrelevant | **Ignore** | Say why in the report |
 
@@ -94,14 +94,14 @@ Fill in [references/research.md](references/research.md) from **official** docs,
 
 - **Licence**: classified at step 0b. A free edition that installs without one (gurobipy's size-limited licence, CPLEX Community) is fine; put its limits in `compatibility`. A key, install or server licence is requested at once and the run goes on ([licences](references/licences.md)); only a licence that cannot work in a networkless container (needs internet at run time, node-locked, named-user) blocks.
 - The standalone skill says how to install the licence in general terms (the vendor's variables and search paths), never this repository's commands.
-- Install as the docs recommend, project-local where possible; ask before `sudo` (prevent if possible). Record the tested version in `sources.md`; the skill stays unpinned.
+- Install as the docs recommend, project-local where possible; ask before `sudo` (prevent if possible). Record the tested version in `solvers/<solver>/sources.md`; the skill stays unpinned.
 - Done when you have run one tiny model of each kind (satisfy, enumerate all, all optimal, maximise, minimise, infeasible) and one broken on purpose, to see where errors appear.
 
 ### 2.4 Write the skill
 
 1. **The card first.** Follow `skills/solver-skill-card` for the binding: its template, its rules for the minimal example, API rows and *Efficient modelling*, and its **mandatory verification**: signatures from the installed library, the example run (it prints 22, or the SEND+MORE=MONEY digits), a scratch program using every listed form, non-obvious semantics on tiny models. Run all of it inside the integration's image. Keep the scratch programs and their output in the workspace (`probes/`), not in the skill. Save the card as `interfaces/<interface>.md`.
-2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Link, don't copy: the install cell names the package or a one-line command and links the vendor's own, unversioned install page. Multi-step instructions, archive URLs, checksums and build flags go stale and stay out; what the install needs (a compiler, a runtime, a licence, a build flag) goes in `compatibility`. Tested versions go in `sources.md` only, so the router and cards stay unpinned.
-3. **Then `sources.md`**: documentation used, tested versions, and how the card was verified, in general terms (a container, not this repository's image names).
+2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Link, don't copy: the install cell names the package or a one-line command and links the vendor's own, unversioned install page. Multi-step instructions, archive URLs, checksums and build flags go stale and stay out; what the install needs (a compiler, a runtime, a licence, a build flag) goes in `compatibility`. Tested versions go in `solvers/<solver>/sources.md` only, so the router and cards stay unpinned.
+3. **Then `solvers/<solver>/sources.md`**: the tested versions and how each card was verified. It is not published, so it may name the integration's image.
 
 The card's budget is a hard limit: when a later lesson must go in, it replaces the least useful API form rather than growing the card.
 

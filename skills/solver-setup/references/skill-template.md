@@ -5,10 +5,12 @@ The shape a standalone solver skill follows: a router and one card per language 
 ## Layout
 
 ```
-dcp-<solver>/
-  SKILL.md                    the router: frontmatter, what the solver is, install table, card links
-  interfaces/<interface>.md   the card of one binding, written with skills/solver-skill-card
-  sources.md                  documentation, tested versions, how each card was verified
+solvers/<solver>/
+  skills/dcp-<solver>/          the published skill
+    SKILL.md                    the router: frontmatter, what the solver is, install table, card links, documentation
+    interfaces/<interface>.md   the card of one binding, written with skills/solver-skill-card
+  sources.md                    not published: tested versions, how each card was verified
+  <interface>/                  the integrations
 ```
 
 Nothing else. `generation.skills validate` rejects other files and folders (no `assets/`,
@@ -50,6 +52,10 @@ metadata:
 
 Read the card for your language before writing a model. Each card has a minimal working
 example, the API, and the constructs that tend to make models fast with <engine>.
+
+## Documentation
+
+- <URL of an official page>: <what it covers>
 ````
 
 Rules:
@@ -67,6 +73,8 @@ Rules:
   stale. What the install needs (a compiler, a JDK, a build flag) goes in `compatibility`.
 - **`metadata.interfaces`** lists the bindings native first: the catalogue shows them in
   that order.
+- **Documentation**: the official pages the cards were written from, one line each, and
+  any skill or text whose claims were reused (URL and licence).
 - **No modelling in the router.** API facts, pitfalls and examples belong in the card;
   the router only says what the solver is, how to get it, and which card to read.
 - **Keep test material out**: the toy problems' output format, test results and sandbox
@@ -78,14 +86,13 @@ Written and verified with `skills/solver-skill-card`, which holds the card templ
 rules and its budget. The card is general solver knowledge: no harness, runner, image or
 licence facts.
 
-## sources.md
+## sources.md (in solvers/\<solver\>/)
 
 ````markdown
 # Sources for `<solver>`
 
-## Documentation
-
-- <URL>: <what it was used for>
+The documentation the cards were written from is listed in the skill's router,
+[skills/dcp-<solver>/SKILL.md](skills/dcp-<solver>/SKILL.md).
 
 ## How the card(s) were checked
 

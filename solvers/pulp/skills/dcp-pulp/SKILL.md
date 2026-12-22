@@ -22,3 +22,7 @@ CBC solver it hands them to.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with CBC.
+
+## Documentation
+
+- <https://coin-or.github.io/pulp/>: documentation, solver configuration and the API reference

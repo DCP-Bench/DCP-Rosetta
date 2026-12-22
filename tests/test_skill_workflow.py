@@ -84,6 +84,7 @@ class SkillWorkflowTests(unittest.TestCase):
             skills.validate(bare, project=True)
         prefixed = bare.with_name("dcp-test-skill")
         bare.rename(prefixed)
+        (prefixed / "sources.md").unlink()
         (prefixed / "interfaces").mkdir()
         (prefixed / "interfaces/python.md").write_text(CARD)
         (prefixed / "SKILL.md").write_text(self.text.replace("name: test-skill", "name: dcp-test-skill")
@@ -93,19 +94,26 @@ class SkillWorkflowTests(unittest.TestCase):
 
     def test_a_solver_skill_is_a_router_and_one_card_per_interface(self):
         """solvers/<solver>/skills/<name>/: a short SKILL.md, interfaces/<interface>.md cards
-        within the card budget, sources.md and optional evals/, nothing else."""
+        within the card budget and optional evals/, nothing else; sources.md one level up."""
         skill = self.root / "solvers/test/skills/dcp-test"
         (skill / "interfaces").mkdir(parents=True)
         router = ("---\nname: dcp-test\ndescription: Test solver.\nmetadata:\n  solver-license: MIT\n---\n"
                   "# Test\n\n| [Python](interfaces/python.md) |\n")
         (skill / "SKILL.md").write_text(router)
         (skill / "interfaces/python.md").write_text(CARD)
-        write_sources(skill)
+        write_sources(skill.parents[1])
         self.assertEqual(skills.validate(skill, project=True)["name"], "dcp-test")
 
         def rejects(pattern):
             with self.assertRaisesRegex(ValueError, pattern):
                 skills.validate(skill, project=True)
+
+        write_sources(skill)
+        rejects("lives in solvers/<solver>/")
+        (skill / "sources.md").unlink()
+        (skill.parents[1] / "sources.md").unlink()
+        rejects("needs solvers/<solver>/sources.md")
+        write_sources(skill.parents[1])
 
         (skill / "SKILL.md").write_text(router.replace("metadata:\n  solver-license: MIT\n", ""))
         rejects("metadata.solver-license")

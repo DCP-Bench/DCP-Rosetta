@@ -23,3 +23,8 @@ constraints, SAT solvers and the RC2 MaxSAT solver.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with PySAT's SAT and MaxSAT solvers.
+
+## Documentation
+
+- <https://pysathq.github.io/>: documentation, installation and the API reference
+- <https://github.com/pysathq/pysat>: source and examples

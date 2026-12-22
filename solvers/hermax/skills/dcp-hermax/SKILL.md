@@ -23,3 +23,8 @@ clauses.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with hermax.
+
+## Documentation
+
+- <https://hermax.readthedocs.io/en/latest/>: documentation
+- <https://github.com/josalhor/hermax>: source

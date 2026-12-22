@@ -23,3 +23,8 @@ solved by a backend, here Gecode, a propagation-based constraint solver. Models 
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Gecode.
+
+## Documentation
+
+- <https://docs.minizinc.dev/>: the MiniZinc handbook and library reference
+- <https://python.minizinc.dev/en/latest/>: minizinc-python

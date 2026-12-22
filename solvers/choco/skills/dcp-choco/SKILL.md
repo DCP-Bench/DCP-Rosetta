@@ -24,3 +24,9 @@ which bundles Choco as a native library.
 
 Read the card for your language before writing a model. Each card has a minimal working
 example, the API, and the constructs that tend to make models fast with Choco.
+
+## Documentation
+
+- <https://choco-solver.org/docs/>: modelling, the constraint catalogue, search
+- <https://github.com/chocoteam/choco-solver>: Java source; signatures read from the 6.0.1 sources jar on Maven Central
+- <https://pychoco.readthedocs.io/en/latest/> and <https://github.com/chocoteam/pychoco>: pychoco reference and source

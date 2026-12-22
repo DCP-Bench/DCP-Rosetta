@@ -64,7 +64,7 @@ def hashes(folder):
 
 
 # Text that ties a skill to this repository. A solver skill under solvers/<id>/skills/
-# must work outside it, every file in the bundle included (sources.md and evals/ too),
+# must work outside it, every file in the bundle included (evals/ too),
 # so all of them are checked. This catches names only; whether a skill teaches a
 # submission harness or the runner's behaviour is judged by the standalone review
 # (skills/solver-setup/references/standalone-review.md). A repository path
@@ -123,7 +123,7 @@ SOLVER_SKILL_PREFIX = "dcp-"
 # A solver skill is a router SKILL.md and one card per interface, interfaces/<interface>.md,
 # written with skills/solver-skill-card. These are that skill's hard limits: some harnesses
 # truncate a longer file.
-SOLVER_SKILL_FILES = {"SKILL.md", "sources.md", "interfaces", "evals"}
+SOLVER_SKILL_FILES = {"SKILL.md", "interfaces", "evals"}
 ROUTER_LINES = 60
 CARD_LINES = 200
 CARD_CHARACTERS = 5000
@@ -143,6 +143,9 @@ def check_solver_skill(folder, metadata):
         raise ValueError("A solver skill names the solver's own licence in metadata.solver-license "
                          "(an SPDX identifier, or commercial; per binding when they differ)")
     strays = sorted(path.name for path in folder.iterdir() if path.name not in SOLVER_SKILL_FILES)
+    if "sources.md" in strays:
+        raise ValueError("A solver skill's sources.md lives in solvers/<solver>/, outside the published "
+                         "bundle; its documentation links go in the router's ## Documentation")
     if strays:
         raise ValueError(f"A solver skill holds only {', '.join(sorted(SOLVER_SKILL_FILES))}, "
                          f"not {strays}: examples belong in the card's minimal working example")
@@ -236,7 +239,13 @@ def validate(folder, project=False):
     if project:
         # Provenance is a plain sources.md: which documentation the instructions
         # came from. Bundle bytes are hashed per attempt, where it matters.
-        if not (folder / "sources.md").is_file():
+        # A solver skill lists its documentation in the router; how its cards
+        # were checked stays unpublished, in solvers/<solver>/sources.md.
+        if is_solver_skill(folder):
+            if not (Path(folder).resolve().parents[1] / "sources.md").is_file():
+                raise ValueError("Solver skill needs solvers/<solver>/sources.md: tested versions "
+                                 "and how the cards were checked")
+        elif not (folder / "sources.md").is_file():
             raise ValueError("Project skill needs sources.md listing the documentation used")
         # Evals are optional, as in the Agent Skills standard: they are a tool
         # for improving a skill against its own test cases, not an artifact

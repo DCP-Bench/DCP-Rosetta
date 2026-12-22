@@ -23,3 +23,8 @@ solver.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Pindakaas.
+
+## Documentation
+
+- <https://docs.rs/pindakaas/>: API documentation
+- <https://github.com/pindakaashq/pindakaas>: source

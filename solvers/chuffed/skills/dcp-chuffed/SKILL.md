@@ -23,3 +23,7 @@ through its native API.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Chuffed.
+
+## Documentation
+
+- <https://github.com/chuffed/chuffed>: source, headers (`chuffed/core/engine.h`, `globals/globals.h`, `vars/int-var.h`) and examples

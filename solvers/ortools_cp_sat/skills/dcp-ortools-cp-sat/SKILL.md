@@ -24,3 +24,8 @@ or Python.
 
 Read the card for your language before writing a model. Each card has a minimal working
 example, the API, and the constructs that tend to make models fast with OR-Tools CP-SAT.
+
+## Documentation
+
+- <https://developers.google.com/optimization/cp/cp_solver>: CP-SAT guide
+- <https://github.com/google/or-tools>: source, `ortools/sat/cp_model.h` and `cp_model.proto`

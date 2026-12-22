@@ -22,3 +22,8 @@ formulas with the same operators as Z3.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with cvc5.
+
+## Documentation
+
+- <https://cvc5.github.io/docs/>: documentation, the Python pythonic API and options
+- <https://pypi.org/project/cvc5/>: the package

@@ -23,3 +23,8 @@ constraint problems by propagation or by encoding to SAT. Programs are `.pi` fil
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Picat.
+
+## Documentation
+
+- <https://picat-lang.org/download/picat_guide_html/picat_guide.html>: the user's guide
+- <https://picat-lang.org/modules.html>: the modules

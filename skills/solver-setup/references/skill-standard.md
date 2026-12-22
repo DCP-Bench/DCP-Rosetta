@@ -26,8 +26,8 @@ skill-name/
 - Keep the entrypoint below 500 lines; put conditional detail into linked
   references, one level deep. A solver skill is stricter: a router `SKILL.md` of
   at most 60 lines that links one card per interface, `interfaces/<interface>.md`,
-  each within 200 lines and 5000 characters, and no other files than `sources.md`
-  (`generation.skills validate` checks this; see [the template](skill-template.md)). Every bundled supporting file must have a purpose and a discoverable
+  each within 200 lines and 5000 characters, and nothing else (its `sources.md` sits
+  outside, in `solvers/<solver>/`; `generation.skills validate` checks this; see [the template](skill-template.md)). Every bundled supporting file must have a purpose and a discoverable
   link or command. Avoid placeholders and redundant manuals.
 - Resource links are relative to the bundle and resolve after it is copied alone.
   Describe repository-root prerequisites explicitly; do not use `../../...` links
@@ -53,7 +53,8 @@ role has a concrete independently testable responsibility.
 
 ## Project additions (not mandatory Agent Skills fields)
 
-Every skill in this project carries `sources.md`: the documentation its
+Every skill in this project carries `sources.md` (a solver skill: its router's
+`## Documentation` list, with `solvers/<solver>/sources.md` beside it): the documentation its
 instructions were written from, one entry per page or version, so a reader can
 check whether an API claim came from real documentation. Add an entry whenever
 you add a claim that came from a specific source. Run

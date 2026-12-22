@@ -22,3 +22,8 @@ its default solver CBC.
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with CBC.
+
+## Documentation
+
+- <https://python-mip.readthedocs.io/en/latest/>: documentation and classes
+- <https://github.com/coin-or/python-mip>: source
