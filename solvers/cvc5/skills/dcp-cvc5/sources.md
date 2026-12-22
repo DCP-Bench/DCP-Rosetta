@@ -1,16 +1,18 @@
 # Sources for `cvc5`
 
-Existing skills: none found. `npx skills find cvc5` failed (the CLI needs a newer Node than 20.19.2), and a GitHub code search for `filename:SKILL.md cvc5` returned nothing.
+## Documentation
 
-## Shared
+- <https://cvc5.github.io/docs/>: documentation, the Python pythonic API and options
+- <https://pypi.org/project/cvc5/>: the package
 
-- <https://cvc5.github.io/docs/cvc5-1.4.2/options.html>: option names and defaults (`tlimit-per`, `nl-ext`, `arith-prop`, `arith-brab`, `sat-random-seed`, `incremental`, `produce-models`)
+## How the card was checked
 
-## Python
+The card was written to a fixed format and verified in a Linux container with cvc5 1.4.2 on Python 3.12:
 
-Tested with cvc5 1.4.2 (pip package `cvc5`), Python 3.12, Linux x86-64.
+- signatures taken from the installed library (`dir()` and docstrings), not from memory;
+- the minimal example run, printing the expected solution;
+- a scratch program using every listed API form run, and non-obvious semantics checked on tiny models by enumerating their solutions;
+- each claim in *Efficient modelling* about what a construct becomes inside cvc5 checked against the installed library, and dropped when it could not be confirmed.
 
-- <https://cvc5.github.io/docs/cvc5-1.4.2/api/python/pythonic/pythonic.html>: `cvc5.pythonic` API, term builders, `Solver`, `SolverFor`, models
-- <https://pypi.org/project/cvc5/>: pip package
-
-Verified by running: every example in `assets/` (`python model.py` gives the `Expected` line); the error texts in Common issues (triggered in probes); the timing table in Performance (probe runs in the image, 60 s limit per check); the snippets in Modelling (reification, `Bools` and `Ints` with lists, `Xor`, `Implies`, cardinality with `Sum(If(...)) == k`, `Or` over a list, `model()` on an unused variable, `model()` without `produce-models`).
+An earlier, longer version of this skill (worked examples, references, common issues) is in
+release v2026.12.0 of the catalogue that publishes it.

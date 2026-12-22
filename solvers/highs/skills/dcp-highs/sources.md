@@ -1,18 +1,18 @@
 # Sources for `highs`
 
-## Shared (SKILL.md)
+## Documentation
 
-- HiGHS documentation, <https://ergo-code.github.io/HiGHS/>; the linearisation patterns, the gap
-  options and defaults, and the no-good enumeration were checked in the C++ binding (below).
-- Renamed from the single-binding skill `highs-cpp`; its text was moved, not rewritten, into
-  `SKILL.md` (what holds for the solver) and `interfaces/cpp.md`.
+- <https://ergo-code.github.io/HiGHS/>: documentation
+- <https://github.com/ERGO-Code/HiGHS>: source, the C++ API (`highs/Highs.h`) and examples
 
-## C++ (interfaces/cpp.md)
+## How the card was checked
 
-Tested with HiGHS 1.15.1 (commit 04024d701f79feb8e2f18bc3df0dffc04ef05088), C++17, g++ 12.2.0, CMake 3.25, Debian 12 (bookworm).
+The card was written to a fixed format and verified in a Linux container with HiGHS 1.15.1 built from source:
 
-Existing skills: none found in the HiGHS repository tree or in this repository's skill folders. The skills.sh registry was not searched (no `npx skills find` run during setup).
+- signatures taken from the installed library (the 1.15.1 headers), not from memory;
+- the minimal example run, printing the expected optimum;
+- a scratch program using every listed API form run, and non-obvious semantics checked on tiny models by enumerating their solutions;
+- each claim in *Efficient modelling* about what a construct becomes inside HiGHS checked against the installed library, and dropped when it could not be confirmed.
 
-- https://github.com/ERGO-Code/HiGHS (tag v1.15.1, MIT) — the C++ API (`highs/Highs.h`), status enums (`highs/lp_data/HConst.h`), option names and defaults (`highs/lp_data/HighsOptions.h`), the C++ interface guide (`docs/src/interfaces/cpp/library.md`, `examples.md`), the example `examples/call_highs_from_cpp.cpp`, and the CMake install layout (`highs-config`, target `highs::highs`).
-
-Verified by running: install commands and build of the Quick start with v1.15.1 in a Debian bookworm image; every example in `assets/cpp/` compiled and printed its Expected line; statuses `Optimal`, `Infeasible`, `Unbounded or infeasible`, `Empty`, `Not Set` on a 0.2 s time limit; default option values `time_limit` inf, `mip_rel_gap` 1e-4, `mip_abs_gap` 1e-6, `mip_feasibility_tolerance` 1e-6, `threads` 0, `random_seed` 0, `output_flag` true; `getInfo().objective_function_value` includes the objective offset; columns up to 5e9 keep their values.
+An earlier, longer version of this skill (worked examples, references, common issues) is in
+release v2026.12.0 of the catalogue that publishes it.

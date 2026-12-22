@@ -1,31 +1,18 @@
 # Sources for `paramita`
 
-One interface (Python). The skill was moved, not rewritten, into the shared layout: `SKILL.md` keeps what holds for the solver, `interfaces/python.md` the binding text.
+## Documentation
 
-## Shared (SKILL.md)
+- <https://ulog.udl.cat/static/doc/paramita/>: documentation
+- <https://codeberg.org/paramita/paramita-plugins>: the solver plugins
 
+## How the card was checked
 
-Tested with Paramita 1.2.0 (PyPI), CaDiCaL 3.0.0 (Cadical300), EvalMaxSAT2022, Python 3.12, Linux.
+The card was written to a fixed format and verified in a Linux container with paramita 1.2.0 on Python 3.12:
 
-Existing skills: none found in the earlier integration work.
+- signatures taken from the installed library (`dir()` and docstrings), not from memory;
+- the minimal example run, printing the expected optimum;
+- a scratch program using every listed API form run, and non-obvious semantics checked on tiny models by enumerating their solutions;
+- each claim in *Efficient modelling* about what a construct becomes inside Paramita's SAT and MaxSAT solvers checked against the installed library, and dropped when it could not be confirmed.
 
-- <https://ulog.udl.cat/static/doc/paramita/>: Paramita 1.2.0 documentation (how-to SAT and
-  MaxSAT solvers, pools, PB encoding; tutorials on modelling decision and optimisation
-  problems; Python API reference).
-- <https://codeberg.org/paramita/paramita-plugins> at commit
-  `a9c15a0bbaca86e89eaa1cff5d4d62a4218596cb`: the Cadical300, EvalMaxSAT2022, pblib and pysat
-  encoder plugins; the CMake build recipe in the Install section.
-
-## Python
-
-Refactored from an earlier integration skill; examples verified with Paramita 1.2.0 (CaDiCaL 3.0.0, EvalMaxSAT2022).
-
-Independent toy test: 18/18.
-
-Verified by running: the operator forms and reified PB constraints against brute force in the
-earlier integration work; the direction of `add_to_weighted_container` (maximises, constant part
-plus `benefit()`); the default encoder; `val_lit`'s sign behaviour; the budget support of both
-solvers; `cost()` and `benefit()` on a two-clause MaxSAT instance; the Xor, And and Or error
-messages; the stack limit of a single 5000-Bool sum (segfault at 8 MB, fine under unlimited stack).
-Every example in `assets/python/` runs and prints its Expected line; the Quick start prints the value in
-SKILL.md.
+An earlier, longer version of this skill (worked examples, references, common issues) is in
+release v2026.12.0 of the catalogue that publishes it.
