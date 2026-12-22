@@ -2,7 +2,7 @@
 name: dcp-choco
 description: Choco, an open-source constraint programming solver with integer, Boolean and set variables, a large catalogue of global constraints (all different, cumulative, table, circuit, regular and more), reification and optimisation, used from Java (choco-solver) or Python (pychoco, no Java install needed). Use when writing, debugging or explaining Choco models in either language, or when the user has chosen Choco for a constraint or scheduling problem.
 license: Apache-2.0
-compatibility: "Java: a JDK (tested 21) and the choco-solver jar (tested 6.0.1, BSD-3-Clause). Python: Python 3.12 (tested) and pychoco (tested 0.2.1), no Java install needed. No key or size limits."
+compatibility: "Java: a JDK and the choco-solver jar (BSD-3-Clause). Python: Python 3.12 and pychoco, no Java install needed. No key or size limits."
 metadata:
   domain: constraint-programming
   solver: choco

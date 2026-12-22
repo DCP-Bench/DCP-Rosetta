@@ -30,7 +30,7 @@ shape, so another binding is one more card and one more table row.
 name: dcp-<solver>
 description: <What the solver is: paradigm, and each binding with its package/import name (Java: choco-solver; Python: pychoco).> Use when <writing, debugging or explaining models with it in any of these languages; typical problem words; the user has chosen this solver>.
 license: Apache-2.0
-compatibility: <Per binding: language/runtime version and package, with the tested version>; <licence or size limits, if any>
+compatibility: <Per binding: language/runtime version and package, no tested versions (those go in the install table and sources.md)>; <licence or size limits, if any>
 metadata:
   domain: constraint-programming
   solver: <solver>
