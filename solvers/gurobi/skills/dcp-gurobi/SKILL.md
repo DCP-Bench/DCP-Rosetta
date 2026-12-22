@@ -18,7 +18,7 @@ used from Python through gurobipy.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install gurobipy`; without a licence it runs size-limited, larger models need a Gurobi licence (a `gurobi.lic` file, found through `GRB_LICENSE_FILE` or a default location) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install gurobipy`: [install guide](https://support.gurobi.com/hc/en-us/articles/360044290292) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Gurobi.

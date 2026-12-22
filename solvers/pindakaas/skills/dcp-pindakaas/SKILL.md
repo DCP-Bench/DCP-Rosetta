@@ -19,7 +19,7 @@ solver.
 
 | Interface | Install | Card |
 |---|---|---|
-| Rust | `cargo add pindakaas`; building needs a C++ compiler on `PATH` (it compiles CaDiCaL) | [interfaces/rust.md](interfaces/rust.md) |
+| Rust | `cargo add pindakaas`: [repository](https://github.com/pindakaashq/pindakaas) | [interfaces/rust.md](interfaces/rust.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Pindakaas.

@@ -18,7 +18,7 @@ CBC solver it hands them to.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install pulp` (PuLP 3.x bundles CBC) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install pulp`: [install guide](https://coin-or.github.io/pulp/main/installing_pulp_at_home.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with CBC.

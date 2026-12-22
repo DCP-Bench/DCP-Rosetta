@@ -18,7 +18,7 @@ constraints are imposed on a `Store`, and a separate search object labels the va
 
 | Interface | Install | Card |
 |---|---|---|
-| Java | `org.jacop:jacop` from Maven Central | [interfaces/java.md](interfaces/java.md) |
+| Java | `org.jacop:jacop` (Maven Central): [repository](https://github.com/radsz/jacop) | [interfaces/java.md](interfaces/java.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with JaCoP.

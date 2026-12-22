@@ -19,7 +19,7 @@ clauses.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install hermax` (installs python-sat) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install hermax`: [PyPI](https://pypi.org/project/hermax/) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with hermax.

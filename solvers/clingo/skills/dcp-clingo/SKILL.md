@@ -19,7 +19,7 @@ with the `clingo` command or its Python API.
 
 | Interface | Install | Card |
 |---|---|---|
-| ASP | `pip install clingo` (the `clingo` command and Python API); also in conda and OS packages | [interfaces/asp.md](interfaces/asp.md) |
+| ASP | `pip install clingo`: [install guide](https://github.com/potassco/clingo/blob/master/INSTALL.md) | [interfaces/asp.md](interfaces/asp.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with clingo.

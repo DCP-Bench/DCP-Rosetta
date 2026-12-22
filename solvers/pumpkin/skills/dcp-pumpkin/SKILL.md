@@ -19,7 +19,7 @@ satisfies or optimises.
 
 | Interface | Install | Card |
 |---|---|---|
-| Rust | `cargo add pumpkin-solver`; build with `NO_CHECKERS=true` and `git` on `PATH` | [interfaces/rust.md](interfaces/rust.md) |
+| Rust | `cargo add pumpkin-solver`: [repository](https://github.com/consol-lab/pumpkin) | [interfaces/rust.md](interfaces/rust.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Pumpkin.

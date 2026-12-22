@@ -18,7 +18,7 @@ constraints and depth-first or branch-and-bound search, used from C++.
 
 | Interface | Install | Card |
 |---|---|---|
-| C++ | `libgecode-dev` (Debian/Ubuntu), `brew install gecode`, or build from source; needs a C++17 compiler | [interfaces/cpp.md](interfaces/cpp.md) |
+| C++ | Gecode: [downloads](https://www.gecode.org/download.html) | [interfaces/cpp.md](interfaces/cpp.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Gecode.

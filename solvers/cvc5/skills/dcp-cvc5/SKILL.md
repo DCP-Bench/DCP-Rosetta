@@ -18,7 +18,7 @@ formulas with the same operators as Z3.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install cvc5` | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install cvc5`: [downloads](https://cvc5.github.io/downloads.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with cvc5.

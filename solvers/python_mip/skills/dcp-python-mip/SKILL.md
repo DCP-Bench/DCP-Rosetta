@@ -18,7 +18,7 @@ its default solver CBC.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install mip` (installs CBC through cbcbox) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install mip`: [install guide](https://python-mip.readthedocs.io/en/latest/install.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with CBC.

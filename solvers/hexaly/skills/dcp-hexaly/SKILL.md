@@ -19,7 +19,7 @@ it prove optimality. It is used from Python.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install hexaly`; every run needs a Hexaly licence file `license.dat` (paid, or a free trial or academic licence from hexaly.com) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install hexaly`: [install guide](https://www.hexaly.com/docs/last/installation/installationonlinux.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Hexaly.

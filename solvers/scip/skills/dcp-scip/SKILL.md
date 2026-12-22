@@ -19,7 +19,7 @@ PySCIPOpt.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install pyscipopt` (the wheel bundles SCIP) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install pyscipopt`: [install guide](https://pyscipopt.readthedocs.io/en/latest/install.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with SCIP.

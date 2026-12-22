@@ -19,7 +19,7 @@ EvalMaxSAT2022).
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install paramita`, plus the Cadical300 and EvalMaxSAT2022 plugins built from `codeberg.org/paramita/paramita-plugins` (CMake, a C++ compiler) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install paramita`, plus its solver plugins: [docs](https://ulog.udl.cat/static/doc/paramita/) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Paramita's SAT and MaxSAT solvers.

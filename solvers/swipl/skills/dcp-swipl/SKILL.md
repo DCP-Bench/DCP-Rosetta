@@ -18,7 +18,7 @@ ordinary goals that propagate as they are posted, and labelling searches.
 
 | Interface | Install | Card |
 |---|---|---|
-| Prolog | SWI-Prolog 9.2+ from swi-prolog.org or OS packages; `library(clpfd)` is bundled | [interfaces/prolog.md](interfaces/prolog.md) |
+| Prolog | SWI-Prolog: [downloads](https://www.swi-prolog.org/download/stable) | [interfaces/prolog.md](interfaces/prolog.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with SWI-Prolog CLP(FD).

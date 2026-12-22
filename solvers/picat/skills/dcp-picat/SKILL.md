@@ -19,7 +19,7 @@ constraint problems by propagation or by encoding to SAT. Programs are `.pi` fil
 
 | Interface | Install | Card |
 |---|---|---|
-| Picat | Download Picat from picat-lang.org and run `picat model.pi` | [interfaces/picat.md](interfaces/picat.md) |
+| Picat | Picat: [downloads](https://picat-lang.org/download.html) | [interfaces/picat.md](interfaces/picat.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Picat.

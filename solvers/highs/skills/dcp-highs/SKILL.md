@@ -18,7 +18,7 @@ through its `Highs` class.
 
 | Interface | Install | Card |
 |---|---|---|
-| C++ | Build HiGHS from source with CMake (`github.com/ERGO-Code/HiGHS`) and link `highs`; needs a C++17 compiler | [interfaces/cpp.md](interfaces/cpp.md) |
+| C++ | HiGHS, built from source: [install guide](https://ergo-code.github.io/HiGHS/stable/installation/) | [interfaces/cpp.md](interfaces/cpp.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with HiGHS.

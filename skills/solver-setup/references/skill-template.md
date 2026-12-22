@@ -46,7 +46,7 @@ metadata:
 
 | Interface | Install | Card |
 |---|---|---|
-| <Language> | `<install command or package coordinate>`<; licence: how the vendor's licence is found, in general terms> | [interfaces/<interface>.md](interfaces/<interface>.md) |
+| <Language> | `<package or one-line install command>`: [install guide](<vendor's install page>) | [interfaces/<interface>.md](interfaces/<interface>.md) |
 
 Read the card for your language before writing a model. Each card has a minimal working
 example, the API, and the constructs that tend to make models fast with <engine>.
@@ -59,7 +59,12 @@ Rules:
 - **License**: always `Apache-2.0`. It licenses the skill text, not the solver. The
   solver's own licence goes in `metadata.solver-license` (an SPDX identifier from the
   package metadata or the repository's LICENSE, or `commercial`), its limits (size-limited
-  free editions, licence keys) in `compatibility` and the install row.
+  free editions, licence keys, how the licence is found in general terms) in `compatibility`.
+- **Install: link, don't copy.** The cell names the package (`pip install ortools`,
+  `org.jacop:jacop` from Maven Central) or the product to download, and links the vendor's
+  own install page, the unversioned one (`stable`, `latest`). No multi-step instructions,
+  archive URLs, checksums or build flags: they change with each release and the copy goes
+  stale. What the install needs (a compiler, a JDK, a build flag) goes in `compatibility`.
 - **`metadata.interfaces`** lists the bindings native first: the catalogue shows them in
   that order.
 - **No modelling in the router.** API facts, pitfalls and examples belong in the card;

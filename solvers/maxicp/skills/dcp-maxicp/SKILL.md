@@ -18,7 +18,7 @@ constraints are posted on a `CPSolver`, and a depth-first search follows the bra
 
 | Interface | Install | Card |
 |---|---|---|
-| Java | `org.maxicp:maxicp` from Maven Central; needs a JDK 21 | [interfaces/java.md](interfaces/java.md) |
+| Java | `org.maxicp:maxicp` (Maven Central): [repository](https://github.com/aia-uclouvain/maxicp) | [interfaces/java.md](interfaces/java.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with MaxiCP.

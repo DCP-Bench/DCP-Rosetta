@@ -19,7 +19,7 @@ solvers installed through extras.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install cpmpy` (installs OR-Tools) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install cpmpy`: [install guide](https://cpmpy.readthedocs.io/en/latest/installation_instructions.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working example, the API, and the
 constructs that tend to make models fast with OR-Tools CP-SAT.

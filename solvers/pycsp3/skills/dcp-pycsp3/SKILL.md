@@ -18,7 +18,7 @@ Java constraint solver bundled in the wheel.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install pycsp3` (bundles the ACE solver as a jar); needs a Java runtime on `PATH` | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install pycsp3`: [PyPI](https://pypi.org/project/pycsp3/) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with ACE.

@@ -38,8 +38,8 @@ interface table is the only place where bindings may differ.
 
 ## Output
 
-Write one JSON object to `solvers/<solver>/standalone-review.json` (the folder holding
-`skills/dcp-<name>/`), outside the skill folder. It covers every interface:
+Return one JSON object; the setup records it in the run's `report.md`, never in the
+repository beside the skill. It covers every interface:
 
 ```json
 {

@@ -18,7 +18,7 @@ Booleans and arrays, and optimises. It is used from Python (`import z3`).
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install z3-solver` | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install z3-solver`: [repository](https://github.com/Z3Prover/z3) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Z3.

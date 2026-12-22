@@ -29,7 +29,7 @@ Produce one self-contained skill folder `<name>/` that tells a fresh agent how t
 
 **One skill per solver: a router and one card per binding.** The skill is named after the solver alone (`choco`, `pumpkin`, `ortools-cp-sat`; `minizinc`, `clingo` for a tool that is its own language), never after solver and language. It holds three things:
 
-- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving how to install it and a link to its card. At most 60 lines; nothing on modelling.
+- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving the package (or a one-line install command) with a link to the vendor's install guide, and a link to its card. At most 60 lines; nothing on modelling.
 - `interfaces/<interface>.md`, the **card** of that binding, written with `skills/solver-skill-card`: a minimal working example, the API and the efficient-modelling levers, within that skill's budget (at most 200 lines and 5000 characters).
 - `sources.md`: the documentation used, the tested versions, and how the card was verified.
 
@@ -92,7 +92,7 @@ An overlapping skill is a source, never a companion: two skills with the same tr
 
 Fill in [references/research.md](references/research.md) from **official** docs, API reference, examples and changelog. Closed issues ("wrong result", "objective ignored") are the best source of gotchas.
 
-- **Licence**: classified at step 0b. A free edition that installs without one (gurobipy's size-limited licence, CPLEX Community) is fine; put its limits in `compatibility` and in the router's install row. A key, install or server licence is requested at once and the run goes on ([licences](references/licences.md)); only a licence that cannot work in a networkless container (needs internet at run time, node-locked, named-user) blocks.
+- **Licence**: classified at step 0b. A free edition that installs without one (gurobipy's size-limited licence, CPLEX Community) is fine; put its limits in `compatibility`. A key, install or server licence is requested at once and the run goes on ([licences](references/licences.md)); only a licence that cannot work in a networkless container (needs internet at run time, node-locked, named-user) blocks.
 - The standalone skill says how to install the licence in general terms (the vendor's variables and search paths), never this repository's commands.
 - Install as the docs recommend, project-local where possible; ask before `sudo` (prevent if possible). Record the tested version in `sources.md`; the skill stays unpinned.
 - Done when you have run one tiny model of each kind (satisfy, enumerate all, all optimal, maximise, minimise, infeasible) and one broken on purpose, to see where errors appear.
@@ -100,7 +100,7 @@ Fill in [references/research.md](references/research.md) from **official** docs,
 ### 2.4 Write the skill
 
 1. **The card first.** Follow `skills/solver-skill-card` for the binding: its template, its rules for the minimal example, API rows and *Efficient modelling*, and its **mandatory verification**: signatures from the installed library, the example run (it prints 22, or the SEND+MORE=MONEY digits), a scratch program using every listed form, non-obvious semantics on tiny models. Run all of it inside the integration's image. Keep the scratch programs and their output in the workspace (`probes/`), not in the skill. Save the card as `interfaces/<interface>.md`.
-2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Install facts come from the docs and the image you built; tested versions go in `sources.md` only, so the router and cards stay unpinned.
+2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Link, don't copy: the install cell names the package or a one-line command and links the vendor's own, unversioned install page. Multi-step instructions, archive URLs, checksums and build flags go stale and stay out; what the install needs (a compiler, a runtime, a licence, a build flag) goes in `compatibility`. Tested versions go in `sources.md` only, so the router and cards stay unpinned.
 3. **Then `sources.md`**: documentation used, tested versions, and how the card was verified, in general terms (a container, not this repository's image names).
 
 The card's budget is a hard limit: when a later lesson must go in, it replaces the least useful API form rather than growing the card.
@@ -152,7 +152,7 @@ Two Rosetta rules on top:
   and run the probes and toy tests inside the image, e.g.
   `run_toy_tests.py --cmd 'docker run --rm --network none -v "$PWD":/w -w /w --entrypoint python IMAGE <workspace>/round-N/models/{problem}.py {instance}'`.
 - **The skill stays standalone.** No DCP-Rosetta, runner or submission instructions in it, and no facts about this integration's container (those go in `<integration>/CONTRACT.md`); it must work outside this repository. Check it three ways:
-  `python -m generation.skills validate --project <skill-folder>`, `python -m generation.skills rosetta-mentions skill-folder>` (names), and a [standalone review](references/standalone-review.md) by a fresh agent (meaning). If this setup itself runs as a subagent and cannot start one, return the skill path, and the caller runs the review. Save the clean review's JSON as `solvers/<solver>/standalone-review.json`, next to the skill it reviewed; it covers every interface, so any change to the skill needs a new review.
+  `python -m generation.skills validate --project <skill-folder>`, `python -m generation.skills rosetta-mentions skill-folder>` (names), and a [standalone review](references/standalone-review.md) by a fresh agent (meaning). If this setup itself runs as a subagent and cannot start one, return the skill path, and the caller runs the review. Record the clean review in the run's `report.md`; it covers every interface, so any change to the skill needs a new review.
 
 ## 3.2 Add the Rosetta infrastructure
 

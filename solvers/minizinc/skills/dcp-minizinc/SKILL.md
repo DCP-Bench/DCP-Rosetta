@@ -19,7 +19,7 @@ solved by a backend, here Gecode, a propagation-based constraint solver. Models 
 
 | Interface | Install | Card |
 |---|---|---|
-| MiniZinc | The MiniZinc bundle from minizinc.org (includes Gecode), with `minizinc` on `PATH`; `pip install minizinc` for the Python API | [interfaces/minizinc.md](interfaces/minizinc.md) |
+| MiniZinc | The MiniZinc bundle: [downloads](https://www.minizinc.org/downloads/) | [interfaces/minizinc.md](interfaces/minizinc.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Gecode.

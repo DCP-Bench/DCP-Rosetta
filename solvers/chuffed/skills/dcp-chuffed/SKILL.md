@@ -19,7 +19,7 @@ through its native API.
 
 | Interface | Install | Card |
 |---|---|---|
-| C++ | Build Chuffed from source with CMake (`github.com/chuffed/chuffed`) and link its library; needs a C++17 compiler | [interfaces/cpp.md](interfaces/cpp.md) |
+| C++ | Chuffed, built from source: [repository](https://github.com/chuffed/chuffed) | [interfaces/cpp.md](interfaces/cpp.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Chuffed.

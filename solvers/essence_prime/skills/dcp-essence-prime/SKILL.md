@@ -19,7 +19,7 @@ with it.
 
 | Interface | Install | Card |
 |---|---|---|
-| Essence' | Download the Savile Row tarball (Minion bundled) and run `savilerow model.eprime data.param -run-solver`; needs Java 15+ on `PATH` | [interfaces/essence_prime.md](interfaces/essence_prime.md) |
+| Essence' | Savile Row: [downloads](https://www-users.york.ac.uk/peter.nightingale/savilerow/) | [interfaces/essence_prime.md](interfaces/essence_prime.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Savile Row and Minion.

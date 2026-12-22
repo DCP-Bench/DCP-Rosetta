@@ -18,7 +18,7 @@ constraints is handed to CPLEX, which proves optimality for mixed-integer linear
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install docplex cplex`; the `cplex` wheel is the size-limited Community Edition, a full CPLEX installation lifts the limits | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install docplex cplex`: [install guide](https://ibmdecisionoptimization.github.io/docplex-doc/getting_started_python.html) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with CPLEX.

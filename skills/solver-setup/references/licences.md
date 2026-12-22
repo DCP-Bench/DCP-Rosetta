@@ -32,7 +32,7 @@ commit. To learn what you need, run the commands below; they never show the cont
    | Class | Example | What follows |
    |---|---|---|
    | open source | Choco, OR-Tools | no licence work |
-   | free edition, no key | gurobipy wheel (2000 variables), CPLEX Community Edition (1000) | use it; its limits go in `compatibility` and the router's install row; declare `"without": "size-limited"` only when you also add a full-licence path |
+   | free edition, no key | gurobipy wheel (2000 variables), CPLEX Community Edition (1000) | use it; its limits go in `compatibility`; declare `"without": "size-limited"` only when you also add a full-licence path |
    | key file | Hexaly `license.dat` | `kind: file` |
    | licensed install | CPLEX Optimization Studio (CP Optimizer) | `kind: directory`, the install mounted read-only |
    | licence server | Gurobi token server | `kind: server`; the run reaches it through a relay, never through the network |

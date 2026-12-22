@@ -19,7 +19,7 @@ with aggregates and definitions: a vocabulary, a theory and a structure, run by 
 
 | Interface | Install | Card |
 |---|---|---|
-| FO(·) | `pip install idp-engine` (x86_64 Linux); the `idp-engine` command runs FO(·) files | [interfaces/idp.md](interfaces/idp.md) |
+| FO(·) | `pip install idp-engine`: [docs](https://docs.idp-z3.be/en/stable/introduction.html) | [interfaces/idp.md](interfaces/idp.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with IDP-Z3.

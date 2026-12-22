@@ -18,7 +18,7 @@ solved here by HiGHS, an open-source mixed-integer linear programming solver.
 
 | Interface | Install | Card |
 |---|---|---|
-| Julia | In Julia: `import Pkg; Pkg.add(["JuMP", "HiGHS"])` | [interfaces/julia.md](interfaces/julia.md) |
+| Julia | `Pkg.add(["JuMP", "HiGHS"])`: [install guide](https://jump.dev/JuMP.jl/stable/installation/) | [interfaces/julia.md](interfaces/julia.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with HiGHS.

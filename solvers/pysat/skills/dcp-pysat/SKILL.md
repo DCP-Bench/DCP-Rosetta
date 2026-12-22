@@ -19,7 +19,7 @@ constraints, SAT solvers and the RC2 MaxSAT solver.
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install "python-sat[pblib]"` (the extra adds the pseudo-Boolean encoders) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install "python-sat[pblib]"`: [install guide](https://pysathq.github.io/installation/) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with PySAT's SAT and MaxSAT solvers.

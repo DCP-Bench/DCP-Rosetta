@@ -18,7 +18,7 @@ variables and constraints are posted on a `Model`, which is lowered to a `Solver
 
 | Interface | Install | Card |
 |---|---|---|
-| Rust | `cargo add huub`; building needs a C++ compiler on `PATH` (it compiles the CaDiCaL SAT solver) | [interfaces/rust.md](interfaces/rust.md) |
+| Rust | `cargo add huub`: [repository](https://github.com/huub-solver/huub) | [interfaces/rust.md](interfaces/rust.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Huub.

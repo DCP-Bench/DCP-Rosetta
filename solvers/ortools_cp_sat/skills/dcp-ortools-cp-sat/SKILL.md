@@ -19,8 +19,8 @@ or Python.
 
 | Interface | Install | Card |
 |---|---|---|
-| C++ | The OR-Tools C++ binary archive from the GitHub releases (a CMake package); needs a C++17 compiler | [interfaces/cpp.md](interfaces/cpp.md) |
-| Python | `pip install ortools` | [interfaces/python.md](interfaces/python.md) |
+| C++ | OR-Tools C++ library: [install guide](https://developers.google.com/optimization/install/cpp) | [interfaces/cpp.md](interfaces/cpp.md) |
+| Python | `pip install ortools`: [install guide](https://developers.google.com/optimization/install/python) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card for your language before writing a model. Each card has a minimal working
 example, the API, and the constructs that tend to make models fast with OR-Tools CP-SAT.

@@ -18,7 +18,7 @@ integer and 0/1 variables plus linear constraints, solved by conflict-driven sea
 
 | Interface | Install | Card |
 |---|---|---|
-| Python | `pip install exact` (precompiled for x86_64 Linux and Windows) | [interfaces/python.md](interfaces/python.md) |
+| Python | `pip install exact`: [PyPI](https://pypi.org/project/exact/) | [interfaces/python.md](interfaces/python.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with Exact.

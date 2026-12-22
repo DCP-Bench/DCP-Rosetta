@@ -18,7 +18,7 @@ The other cards are not touched: a card holds what is true for its own binding o
 
 - `generation.skills validate --project`, `rosetta-mentions`, `skills-ref validate`.
 - The toy-problem round passes for the new interface.
-- One standalone review of the whole skill.
+- One standalone review of the whole skill, recorded in the run's `report.md`.
 
 Then put the integration beside the skill, `solvers/<solver>/<interface>/`, so tools find the
 card from the integration's folder name. Each integration stays testable on its own:

@@ -18,7 +18,7 @@ ECLiPSe is a constraint logic programming system: a Prolog with constraint libra
 
 | Interface | Install | Card |
 |---|---|---|
-| Prolog | Download ECLiPSe 7.x from eclipseclp.org and run `eclipse -f model.ecl` | [interfaces/prolog.md](interfaces/prolog.md) |
+| Prolog | ECLiPSe: [downloads](https://eclipseclp.org/download.html) | [interfaces/prolog.md](interfaces/prolog.md) |
 
 Read the card before writing a model. It has a minimal working
 example, the API, and the constructs that tend to make models fast with ECLiPSe.
