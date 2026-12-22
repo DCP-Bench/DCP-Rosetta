@@ -23,11 +23,11 @@ skill-name/
 - Optional standard fields include `license`, `compatibility` (at most 500
   characters), and `metadata` (string-to-string mapping). Do not invent a license
   for third-party material or infer tool permissions from `allowed-tools`.
-- Keep the entrypoint and each interface file below 500 lines; put conditional
-  detail into linked references, one level deep. A solver skill links every
-  interface entry from its entrypoint: `interfaces/<interface>.md`, or
-  `interfaces/<interface>/README.md`, which links every other file of its folder
-  (`generation.skills validate` checks both). Every bundled supporting file must have a purpose and a discoverable
+- Keep the entrypoint below 500 lines; put conditional detail into linked
+  references, one level deep. A solver skill is stricter: a router `SKILL.md` of
+  at most 60 lines that links one card per interface, `interfaces/<interface>.md`,
+  each within 200 lines and 5000 characters, and nothing else (its `sources.md` sits
+  outside, in `solvers/<solver>/`; `generation.skills validate` checks this; see [the template](skill-template.md)). Every bundled supporting file must have a purpose and a discoverable
   link or command. Avoid placeholders and redundant manuals.
 - Resource links are relative to the bundle and resolve after it is copied alone.
   Describe repository-root prerequisites explicitly; do not use `../../...` links
@@ -53,7 +53,8 @@ role has a concrete independently testable responsibility.
 
 ## Project additions (not mandatory Agent Skills fields)
 
-Every skill in this project carries `sources.md`: the documentation its
+Every skill in this project carries `sources.md` (a solver skill: its router's
+`## Documentation` list, with `solvers/<solver>/sources.md` beside it): the documentation its
 instructions were written from, one entry per page or version, so a reader can
 check whether an API claim came from real documentation. Add an entry whenever
 you add a claim that came from a specific source. Run
@@ -64,7 +65,8 @@ Bundle bytes are not hashed here. Every attempt hashes the whole skill and
 records its hash at the moment it was used, which is the record that matters for
 knowing which version produced a model.
 
-Include `evals/evals.json`: schema_version 1, skill_name, and evals entries with
+Evals are optional. A solver skill (`solvers/<solver>/skills/`) has none: its card is
+tested by the toy-problem rounds. Another skill may include `evals/evals.json`: schema_version 1, skill_name, and evals entries with
 id, prompt, prerequisites, expected_output, assertions and evidence_required.
 Each assertion has an id and observable requirement. An eval manifest specifies
 a test; an actual agent run and separate assessment provide its result.

@@ -25,11 +25,17 @@ Details: [operations](references/operations.md).
 
 ## 2. Stand-alone solver skill
 
-Produce one self-contained skill folder `<name>/` that teaches a fresh agent to install the solver or modelling framework and model with it. Below, "solver" covers both solvers and modelling frameworks. The skill to produce is about that tool only; benchmarks, runners and any Rosetta details stay out.
+Produce one self-contained skill folder `<name>/` that tells a fresh agent how to install the solver or modelling framework and how to model with it. Below, "solver" covers both solvers and modelling frameworks. The skill to produce is about that tool only; benchmarks, runners and any Rosetta details stay out.
 
-**One skill per solver, one interface per binding.** The skill is named after the solver alone (`choco`, `pumpkin`, `ortools-cp-sat`; `minizinc`, `clingo` for a tool that is its own language), never after solver and language. Its `SKILL.md` holds what is true of the solver in every binding and a table that routes to one entry per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two): `interfaces/<interface>.md`, or a folder `interfaces/<interface>/` entered through its `README.md` when one file is not enough. Examples sit in `assets/<interface>/<example>/`. A skill with one binding has this shape too, so a second binding is added without renaming or moving anything. The layout is in [the template](references/skill-template.md).
+**One skill per solver: a router and one card per binding.** The skill is named after the solver alone (`choco`, `pumpkin`, `ortools-cp-sat`; `minizinc`, `clingo` for a tool that is its own language), never after solver and language. It holds two things, with a third file beside it:
 
-**New skill or new interface.** Look for a skill of the same solver API first: one bundle shared by several bindings, or another binding's flat skill (`<solver>-<language>`, the older layout). If one exists, the task is to **add an interface** to it, not to write a second skill: follow [adding an interface](references/merge-interfaces.md), which also turns a flat skill into the shared layout. A different modelling layer over the same backend (JuMP or MiniZinc over HiGHS or Gecode, PuLP over CBC, CPMpy over OR-Tools) is a different API and gets its own skill.
+- `SKILL.md`, the **router**: the frontmatter, two to four lines on what the solver is, and a table with one row per language binding (`java`, `python`, `cpp`, `rust`; the binding's name, such as `pychoco`, only when one language has two) giving the package (or a one-line install command) with a link to the vendor's install guide, and a link to its card; then a `## Documentation` list of the official pages the cards were written from. At most 60 lines; nothing on modelling.
+- `interfaces/<interface>.md`, the **card** of that binding, written with `skills/solver-skill-card`: a minimal working example, the API and the efficient-modelling levers, within that skill's budget (at most 200 lines and 5000 characters).
+- `solvers/<solver>/sources.md`, beside the integrations and outside the published skill: the tested versions and how each card was verified.
+
+Nothing else in the skill: no `assets/`, no `references/`, no long-form guide. A skill with one binding has this shape too, so a second binding is one more card and one more row. `generation.skills validate` enforces the shape. The router's layout is in [the template](references/skill-template.md).
+
+**New skill or new interface.** Look for a skill of the same solver API first. If one exists, the task is to **add an interface** to it, not to write a second skill: follow [adding an interface](references/merge-interfaces.md). A different modelling layer over the same backend (JuMP or MiniZinc over HiGHS or Gecode, PuLP over CBC, CPMpy over OR-Tools) is a different API and gets its own skill.
 
 ### 2.1 Workflow
 
@@ -39,8 +45,8 @@ Produce one self-contained skill folder `<name>/` that teaches a fresh agent to 
 | 0b. Licence triage: classify the licence, `python -m evaluation.licences check`; if missing, write `LICENCE.md` and ask for it **without stopping** ([licences](references/licences.md)) | licence class; the request sent |
 | 1. Search for existing skills, this repository's first | new skill or new interface; each find classified: source / companion / ignore |
 | 2. Research, check the licence, install, run a hello-world | `research.md`, working install |
-| 3. Write the skill; run `check_assets.py` and `skills-ref` | the skill's skill folder |
-| 4. Fresh agent on the toy problems; fix the skill until they pass | test table, `evals/evals.json` |
+| 3. Write the card with `skills/solver-skill-card`, including its verification; then the router and `sources.md`; run `skills-ref` | the skill folder |
+| 4. Fresh agent on the toy problems; fix the card until they pass | test table |
 | 5. Report: path, decision, tested version, test table, related skills, known gaps | `report.md` |
 
 After each step, send the user a one-line progress note: done, next, rough time left. Don't wait for a reply.
@@ -76,7 +82,7 @@ You always write your own skill. Spot-check each find by running one of its exam
 
 | Found skill | Role | What to do |
 |---|---|---|
-| Overlaps with yours (modelling with this solver) | **Source** | Verify its claims by running them, write your own text, credit it in `sources.md` (URL, version, licence) |
+| Overlaps with yours (modelling with this solver) | **Source** | Verify its claims by running them, write your own text, credit it in the router's `## Documentation` (URL, licence) |
 | Covers something else (docs navigation, deployment, tuning) | **Companion** | Recommend it: `metadata.related-skills: "<owner>/<repo>"`, a *Related skill* note under the intro, the install command in the report. Installing is the user's call |
 | Stale, broken, or irrelevant | **Ignore** | Say why in the report |
 
@@ -86,23 +92,18 @@ An overlapping skill is a source, never a companion: two skills with the same tr
 
 Fill in [references/research.md](references/research.md) from **official** docs, API reference, examples and changelog. Closed issues ("wrong result", "objective ignored") are the best source of gotchas.
 
-- **Licence**: classified at step 0b. A free edition that installs without one (gurobipy's size-limited licence, CPLEX Community) is fine; put its limits in `compatibility` and *Common issues*. A key, install or server licence is requested at once and the run goes on ([licences](references/licences.md)); only a licence that cannot work in a networkless container (needs internet at run time, node-locked, named-user) blocks.
+- **Licence**: classified at step 0b. A free edition that installs without one (gurobipy's size-limited licence, CPLEX Community) is fine; put its limits in `compatibility`. A key, install or server licence is requested at once and the run goes on ([licences](references/licences.md)); only a licence that cannot work in a networkless container (needs internet at run time, node-locked, named-user) blocks.
 - The standalone skill says how to install the licence in general terms (the vendor's variables and search paths), never this repository's commands.
-- Install as the docs recommend, project-local where possible; ask before `sudo` (prevent if possible). Record the tested version in `sources.md`; the skill stays unpinned.
+- Install as the docs recommend, project-local where possible; ask before `sudo` (prevent if possible). Record the tested version in `solvers/<solver>/sources.md`; the skill stays unpinned.
 - Done when you have run one tiny model of each kind (satisfy, enumerate all, all optimal, maximise, minimise, infeasible) and one broken on purpose, to see where errors appear.
 
 ### 2.4 Write the skill
 
-Start from [references/skill-template.md](references/skill-template.md). Rules:
+1. **The card first.** Follow `skills/solver-skill-card` for the binding: its template, its rules for the minimal example, API rows and *Efficient modelling*, and its **mandatory verification**: signatures from the installed library, the example run (it prints 22, or the SEND+MORE=MONEY digits), a scratch program using every listed form, non-obvious semantics on tiny models. Run all of it inside the integration's image. Keep the scratch programs and their output in the workspace (`probes/`), not in the skill. Save the card as `interfaces/<interface>.md`.
+2. **Then the router**, from [references/skill-template.md](references/skill-template.md): frontmatter (`metadata.interfaces` lists every binding, native first), what the solver is, the install table. Link, don't copy: the install cell names the package or a one-line command and links the vendor's own, unversioned install page. Multi-step instructions, archive URLs, checksums and build flags go stale and stay out; what the install needs (a compiler, a runtime, a licence, a build flag) goes in `compatibility`. Tested versions go in `solvers/<solver>/sources.md` only, so the router and cards stay unpinned.
+3. **Then `solvers/<solver>/sources.md`**: the tested versions and how each card was verified. It is not published, so it may name the integration's image.
 
-- **Only what an agent lacks**: exact API names, status semantics, gotchas. No CP/MIP theory.
-- **One default per task**, alternatives only when they matter.
-- **Tables over prose**, code over tables. Every snippet is run before it goes in.
-- **Shared or per interface**: `SKILL.md` states only what holds in every interface (concepts, statuses, search, enumeration strategy). Code, exact API names, install and anything one binding lacks go in its interface file, and a feature that differs between bindings is a row of the interface table. Every claim about a binding is checked in that binding.
-- **Examples are runnable files** in `assets/<interface>/<example>/`; only the Quick start lives inline. Check them with `python scripts/check_assets.py <skill-folder> --interface <interface>`; when the solver lives in a container rather than on this machine, add `--image <image>` (and `--env` for what the image needs, such as a binary on `PATH`).
-- **Link in place**: each section links its doc page, each table row its API entry.
-- **One place per fact**: *Common issues* maps symptom → fix and links back.
-- `SKILL.md` and each interface page under ~200 lines (split a longer interface into a folder, see the template); references one level deep.
+The card's budget is a hard limit: when a later lesson must go in, it replaces the least useful API form rather than growing the card.
 
 Validate with [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref), installed from git into a hidden environment:
 
@@ -123,9 +124,8 @@ Seven problems, 18 instances ([README](assets/toy-problems/README.md)).
        --cmd 'python <workspace>/round-N/models/{problem}.py {instance}' | tee <workspace>/round-N/results.txt
    ```
    Adapt `--cmd` to the language; `--problems a,b` reruns a subset. The runner itself runs here, next to the answer keys; when the solver lives in a container, put only the model run in it and mount just the exported copy, at the same path: `--cmd 'docker run --rm --network none -v <workspace>/toy:<workspace>/toy:ro -v <workspace>/round-N/models:/m:ro IMAGE python3 /m/{problem}.py {instance}'`. Each run has 120 s (`--timeout`); a correct but slow paradigm may need more, so raise it and say so in the report. Run the suite in the background, and build compiled models once before it.
-3. On failure, the README's table says what the skill lacks. Fix the **skill**, add the test agent's mistake with the solver to its *Common issues*, and rerun with a new fresh agent in `round-N+1/`. Problems, answer keys and checkers stay as they are. A mistake with the toy problems' output convention or file layout is not a skill gap: the test format never enters the skill (no status lines, JSON-per-line output, "declared outputs" or test-machine details). After 3 failed rounds, show the user the failing instances, checker messages and what you tried, and ask whether to continue, accept the gap or stop (unavailable: stop and report).
+3. On failure, the README's table says what the skill lacks. Fix the **card** (a real API pitfall becomes an API row or note, within the card's budget), and rerun with a new fresh agent in `round-N+1/`. Problems, answer keys and checkers stay as they are. A mistake with the toy problems' output convention or file layout is not a skill gap: the test format never enters the skill (no status lines, JSON-per-line output, "declared outputs" or test-machine details). After 3 failed rounds, show the user the failing instances, checker messages and what you tried, and ask whether to continue, accept the gap or stop (unavailable: stop and report).
 4. Ship the skill that passed: any later edit needs another round.
-5. Write `evals/evals.json` as in the template.
 
 ## 3. Rosetta infrastructure
 
@@ -152,7 +152,7 @@ Two Rosetta rules on top:
   and run the probes and toy tests inside the image, e.g.
   `run_toy_tests.py --cmd 'docker run --rm --network none -v "$PWD":/w -w /w --entrypoint python IMAGE <workspace>/round-N/models/{problem}.py {instance}'`.
 - **The skill stays standalone.** No DCP-Rosetta, runner or submission instructions in it, and no facts about this integration's container (those go in `<integration>/CONTRACT.md`); it must work outside this repository. Check it three ways:
-  `python -m generation.skills validate --project <skill-folder>`, `python -m generation.skills rosetta-mentions skill-folder>` (names), and a [standalone review](references/standalone-review.md) by a fresh agent (meaning). If this setup itself runs as a subagent and cannot start one, return the skill path, and the caller runs the review. Save the clean review's JSON as `solvers/<solver>/standalone-review.json`, next to the skill it reviewed; it covers every interface, so any change to the skill needs a new review.
+  `python -m generation.skills validate --project <skill-folder>`, `python -m generation.skills rosetta-mentions skill-folder>` (names), and a [standalone review](references/standalone-review.md) by a fresh agent (meaning). If this setup itself runs as a subagent and cannot start one, return the skill path, and the caller runs the review. Record the clean review in the run's `report.md`; it covers every interface, so any change to the skill needs a new review.
 
 ## 3.2 Add the Rosetta infrastructure
 

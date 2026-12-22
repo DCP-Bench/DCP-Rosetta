@@ -31,8 +31,8 @@ objective expression on the solution, constant included (CBC itself never sees t
 constant), in the model's own sense.
 
 The runner reports no incumbents: with mip 2.0.0 and cbcbox 2.935 there is no exact source for them
-that leaves the search as it is (checked 2026-11-24; what was tried is in the skill's
-[sources.md](../skills/dcp-python-mip/sources.md)).
+that leaves the search as it is (checked 2026-11-24; what was tried is in
+[sources.md](../sources.md)).
 
 ## Solving
 

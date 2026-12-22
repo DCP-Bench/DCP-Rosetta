@@ -13,7 +13,7 @@ this benchmark's way of submitting a model instead of the solver's own use.
 
 ## What counts as a leak
 
-Read every file except `sources.md` and `evals/` (`rosetta-mentions` scans those).
+Read `SKILL.md` and every card under `interfaces/`.
 Report a line that only makes sense to someone submitting a model to a benchmark runner:
 
 | Category | Examples |
@@ -38,8 +38,8 @@ interface table is the only place where bindings may differ.
 
 ## Output
 
-Write one JSON object to `solvers/<solver>/standalone-review.json` (the folder holding
-`skills/dcp-<name>/`), outside the skill folder. It covers every interface:
+Return one JSON object; the setup records it in the run's `report.md`, never in the
+repository beside the skill. It covers every interface:
 
 ```json
 {

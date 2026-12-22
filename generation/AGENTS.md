@@ -183,7 +183,9 @@ python -m generation.skills apply PROPOSAL_PATH
 ```
 
 Each skill bundle carries a plain `sources.md` listing the documentation its
-instructions came from. `validate --project` requires that file plus a valid
+instructions came from; a solver skill lists it in its router instead, and keeps
+its tested versions and verification notes in `solvers/<solver>/sources.md`,
+outside the published bundle. `validate --project` requires that file plus a valid
 behavioural eval manifest. An attempt records each skill by reference, not by copy: its path, the commit it
 ran against, whether that path had uncommitted changes, and a hash of its bytes.
 Evaluation and retention re-hash the live bundles and both contracts, so editing a

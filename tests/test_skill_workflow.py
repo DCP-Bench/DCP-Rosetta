@@ -10,6 +10,10 @@ from generation import skills, behaviour
 SOURCES = "# Sources" + chr(10) * 2 + "- <https://agentskills.io/specification>" + chr(10)
 
 
+CARD = ("# Test (Python) — Python, test solver\n\n## Minimal working example (knapsack)\n```python\nprint(22)\n```\n\n"
+        "## API\n- **Decision variables:** `var(lb, ub)`\n")
+
+
 def write_sources(bundle):
     (bundle / "sources.md").write_text(SOURCES, encoding="utf-8")
 
@@ -80,8 +84,58 @@ class SkillWorkflowTests(unittest.TestCase):
             skills.validate(bare, project=True)
         prefixed = bare.with_name("dcp-test-skill")
         bare.rename(prefixed)
-        (prefixed / "SKILL.md").write_text(self.text.replace("name: test-skill", "name: dcp-test-skill"))
+        (prefixed / "sources.md").unlink()
+        (prefixed / "interfaces").mkdir()
+        (prefixed / "interfaces/python.md").write_text(CARD)
+        (prefixed / "SKILL.md").write_text(self.text.replace("name: test-skill", "name: dcp-test-skill")
+                                           .replace("---\nOriginal", "metadata:\n  solver-license: MIT\n---\nOriginal")
+                                           + "| [Python](interfaces/python.md) |\n")
         self.assertEqual(skills.validate(prefixed)["name"], "dcp-test-skill")
+
+    def test_a_solver_skill_is_a_router_and_one_card_per_interface(self):
+        """solvers/<solver>/skills/<name>/: a short SKILL.md, interfaces/<interface>.md cards
+        within the card budget and optional evals/, nothing else; sources.md one level up."""
+        skill = self.root / "solvers/test/skills/dcp-test"
+        (skill / "interfaces").mkdir(parents=True)
+        router = ("---\nname: dcp-test\ndescription: Test solver.\nmetadata:\n  solver-license: MIT\n---\n"
+                  "# Test\n\n| [Python](interfaces/python.md) |\n")
+        (skill / "SKILL.md").write_text(router)
+        (skill / "interfaces/python.md").write_text(CARD)
+        write_sources(skill.parents[1])
+        self.assertEqual(skills.validate(skill, project=True)["name"], "dcp-test")
+
+        def rejects(pattern):
+            with self.assertRaisesRegex(ValueError, pattern):
+                skills.validate(skill, project=True)
+
+        write_sources(skill)
+        rejects("lives in solvers/<solver>/")
+        (skill / "sources.md").unlink()
+        (skill.parents[1] / "sources.md").unlink()
+        rejects("needs solvers/<solver>/sources.md")
+        write_sources(skill.parents[1])
+
+        (skill / "SKILL.md").write_text(router.replace("metadata:\n  solver-license: MIT\n", ""))
+        rejects("metadata.solver-license")
+        (skill / "SKILL.md").write_text(router)
+        (skill / "assets/python/example").mkdir(parents=True)
+        rejects(r"not \['assets'\]")
+        import shutil
+        shutil.rmtree(skill / "assets")
+        (skill / "SKILL.md").write_text(router + "line\n" * skills.ROUTER_LINES)
+        rejects("only routes")
+        (skill / "SKILL.md").write_text(router)
+        (skill / "interfaces/python.md").write_text(CARD + "x" * skills.CARD_CHARACTERS)
+        rejects("within 200 lines and 5000 characters")
+        (skill / "interfaces/python.md").write_text(CARD.replace("## API", "## Functions"))
+        rejects("missing ## API")
+        (skill / "interfaces/python.md").write_text(CARD)
+        (skill / "interfaces/java").mkdir()
+        (skill / "interfaces/java/README.md").write_text(CARD)
+        rejects("nothing else under interfaces/")
+        shutil.rmtree(skill / "interfaces/java")
+        (skill / "interfaces/python.md").unlink()
+        rejects("one card per interface")
 
     def test_bundle_hashes_cover_every_file(self):
         """Attempt snapshots rely on these hashes, so nothing may be skipped."""

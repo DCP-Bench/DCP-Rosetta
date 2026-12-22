@@ -36,9 +36,9 @@ halt work for a missing one. Details: `evaluation/README.md` (*Solver licences*)
 it (see the README). Skills in `skills/` work only here; the solver skills must work
 anywhere, and are mirrored to the public `DCP-Bench/DCP-skills` repository. A solver has one
 folder `solvers/<solver>/`: its standalone skill under `skills/dcp-<name>/` (the `dcp-`
-prefix keeps it apart from upstream skills of the same name), shared by its language bindings, with an
-`interfaces/<interface>.md` (or an `interfaces/<interface>/` folder entered through its
-`README.md`) per binding; and one integration folder per binding, `<interface>/`, with id
+prefix keeps it apart from upstream skills of the same name), shared by its language bindings: a
+router `SKILL.md` and one card per binding, `interfaces/<interface>.md`, written with
+`skills/solver-skill-card`; and one integration folder per binding, `<interface>/`, with id
 `<solver>_<interface>` and its own `Dockerfile`, runner, `CONTRACT.md` and readiness record.
 Each integration is built, certified and modelled for on its own. Every integration is nested
 this way; the evaluator still falls back to a flat `solvers/<id>/` for an id it cannot find.

@@ -64,7 +64,7 @@ def hashes(folder):
 
 
 # Text that ties a skill to this repository. A solver skill under solvers/<id>/skills/
-# must work outside it, every file in the bundle included (sources.md and evals/ too),
+# must work outside it, every file in the bundle included (evals/ too),
 # so all of them are checked. This catches names only; whether a skill teaches a
 # submission harness or the runner's behaviour is judged by the standalone review
 # (skills/solver-setup/references/standalone-review.md). A repository path
@@ -120,6 +120,55 @@ def interface_entry(skill, interface):
 # that solver's own skills.
 SOLVER_SKILL_PREFIX = "dcp-"
 
+# A solver skill is a router SKILL.md and one card per interface, interfaces/<interface>.md,
+# written with skills/solver-skill-card. These are that skill's hard limits: some harnesses
+# truncate a longer file.
+SOLVER_SKILL_FILES = {"SKILL.md", "interfaces", "evals"}
+ROUTER_LINES = 60
+CARD_LINES = 200
+CARD_CHARACTERS = 5000
+CARD_SECTIONS = ("## Minimal working example", "## API")
+
+
+def is_solver_skill(folder):
+    """Whether a bundle is a solver skill, solvers/<solver>/skills/<name>/."""
+    folder = Path(folder).resolve()
+    return folder.parent.name == "skills" and folder.parents[2].name == "solvers"
+
+
+def check_solver_skill(folder, metadata):
+    """A solver skill's shape: a short router, one card per interface, nothing else."""
+    license_ = (metadata.get("metadata") or {}).get("solver-license")
+    if not isinstance(license_, str) or not license_.strip():
+        raise ValueError("A solver skill names the solver's own licence in metadata.solver-license "
+                         "(an SPDX identifier, or commercial; per binding when they differ)")
+    strays = sorted(path.name for path in folder.iterdir() if path.name not in SOLVER_SKILL_FILES)
+    if "sources.md" in strays:
+        raise ValueError("A solver skill's sources.md lives in solvers/<solver>/, outside the published "
+                         "bundle; its documentation links go in the router's ## Documentation")
+    if strays:
+        raise ValueError(f"A solver skill holds only {', '.join(sorted(SOLVER_SKILL_FILES))}, "
+                         f"not {strays}: examples belong in the card's minimal working example")
+    lines = len((folder / "SKILL.md").read_text(encoding="utf-8").splitlines())
+    if lines > ROUTER_LINES:
+        raise ValueError(f"SKILL.md has {lines} lines; a solver skill's SKILL.md only routes "
+                         f"to its interface cards (at most {ROUTER_LINES} lines)")
+    interfaces = folder / "interfaces"
+    cards = sorted(interfaces.glob("*.md")) if interfaces.is_dir() else []
+    if not cards or any(not path.is_file() or path.suffix != ".md" for path in interfaces.iterdir()):
+        raise ValueError("A solver skill has one card per interface, interfaces/<interface>.md, "
+                         "and nothing else under interfaces/")
+    for card in cards:
+        shown = card.relative_to(folder).as_posix()
+        text = card.read_text(encoding="utf-8")
+        if len(text.splitlines()) > CARD_LINES or len(text) > CARD_CHARACTERS:
+            raise ValueError(f"{shown} has {len(text.splitlines())} lines and {len(text)} characters; "
+                             f"a card stays within {CARD_LINES} lines and {CARD_CHARACTERS} characters")
+        missing = [section for section in CARD_SECTIONS if not re.search(rf"(?m)^{re.escape(section)}\b", text)]
+        if not text.startswith("# ") or missing:
+            raise ValueError(f"{shown} is not a card: it starts with a '# ' title and has the sections "
+                             f"{', '.join(CARD_SECTIONS)}" + (f" (missing {', '.join(missing)})" if missing else ""))
+
 
 def validate(folder, project=False):
     folder = Path(folder).resolve()
@@ -133,7 +182,7 @@ def validate(folder, project=False):
     name, description = metadata.get("name"), metadata.get("description")
     if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64 or name != folder.name:
         raise ValueError("Skill name must match its directory and use lowercase letters/digits/hyphens")
-    if folder.parent.name == "skills" and folder.parents[2].name == "solvers" and not name.startswith(SOLVER_SKILL_PREFIX):
+    if is_solver_skill(folder) and not name.startswith(SOLVER_SKILL_PREFIX):
         raise ValueError(f"A solver skill's name starts with {SOLVER_SKILL_PREFIX!r}: {SOLVER_SKILL_PREFIX}{name}")
     if not isinstance(description, str) or not description.strip() or len(description) > 1024:
         raise ValueError("Invalid description")
@@ -149,6 +198,8 @@ def validate(folder, project=False):
     if not isinstance(extra, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in extra.items()):
         raise ValueError("Metadata must map strings to strings")
     files = hashes(folder)
+    if is_solver_skill(folder):
+        check_solver_skill(folder, metadata)
     for file in folder.rglob("*.md"):
         for link in re.findall(r"\]\(([^)]+)\)", without_code(file.read_text(encoding="utf-8"))):
             # External URLs, anchors, and template placeholders such as (<URL>) are not files.
@@ -188,7 +239,13 @@ def validate(folder, project=False):
     if project:
         # Provenance is a plain sources.md: which documentation the instructions
         # came from. Bundle bytes are hashed per attempt, where it matters.
-        if not (folder / "sources.md").is_file():
+        # A solver skill lists its documentation in the router; how its cards
+        # were checked stays unpublished, in solvers/<solver>/sources.md.
+        if is_solver_skill(folder):
+            if not (Path(folder).resolve().parents[1] / "sources.md").is_file():
+                raise ValueError("Solver skill needs solvers/<solver>/sources.md: tested versions "
+                                 "and how the cards were checked")
+        elif not (folder / "sources.md").is_file():
             raise ValueError("Project skill needs sources.md listing the documentation used")
         # Evals are optional, as in the Agent Skills standard: they are a tool
         # for improving a skill against its own test cases, not an artifact

@@ -32,7 +32,7 @@ commit. To learn what you need, run the commands below; they never show the cont
    | Class | Example | What follows |
    |---|---|---|
    | open source | Choco, OR-Tools | no licence work |
-   | free edition, no key | gurobipy wheel (2000 variables), CPLEX Community Edition (1000) | use it; its limits go in `compatibility` and *Common issues*; declare `"without": "size-limited"` only when you also add a full-licence path |
+   | free edition, no key | gurobipy wheel (2000 variables), CPLEX Community Edition (1000) | use it; its limits go in `compatibility`; declare `"without": "size-limited"` only when you also add a full-licence path |
    | key file | Hexaly `license.dat` | `kind: file` |
    | licensed install | CPLEX Optimization Studio (CP Optimizer) | `kind: directory`, the install mounted read-only |
    | licence server | Gurobi token server | `kind: server`; the run reaches it through a relay, never through the network |
@@ -76,7 +76,7 @@ Carry on with the workflow, doing every step that needs no running solver:
 - Research from the docs. Install the package in the image. Probe imports and the API
   without creating an optimizer.
 - Write the standalone skill. A claim you could not run is marked
-  `unverified: needs a licence` in `sources.md` until you run it.
+  `unverified: needs a licence` in `solvers/<solver>/sources.md` until you run it.
 - Write `Dockerfile` (with no licence in it), `metadata.json` with its `licence`
   declaration, `run.py`, `CONTRACT.md` (a sentence under `## Environment`: the licence is
   bound at `target` with its variables) and `readiness_test.py`, including
@@ -96,7 +96,7 @@ bind it themselves.
 
 The steps that need the licence are:
 - the hello-world and the tiny models of §2.3;
-- running `check_assets.py`;
+- running the card's minimal example and scratch program (`skills/solver-skill-card` verification);
 - the toy-problem rounds;
 - `generation.readiness check`;
 - registering the pilot.
