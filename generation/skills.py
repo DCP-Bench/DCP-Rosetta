@@ -136,8 +136,12 @@ def is_solver_skill(folder):
     return folder.parent.name == "skills" and folder.parents[2].name == "solvers"
 
 
-def check_solver_skill(folder):
+def check_solver_skill(folder, metadata):
     """A solver skill's shape: a short router, one card per interface, nothing else."""
+    license_ = (metadata.get("metadata") or {}).get("solver-license")
+    if not isinstance(license_, str) or not license_.strip():
+        raise ValueError("A solver skill names the solver's own licence in metadata.solver-license "
+                         "(an SPDX identifier, or commercial; per binding when they differ)")
     strays = sorted(path.name for path in folder.iterdir() if path.name not in SOLVER_SKILL_FILES)
     if strays:
         raise ValueError(f"A solver skill holds only {', '.join(sorted(SOLVER_SKILL_FILES))}, "
@@ -192,7 +196,7 @@ def validate(folder, project=False):
         raise ValueError("Metadata must map strings to strings")
     files = hashes(folder)
     if is_solver_skill(folder):
-        check_solver_skill(folder)
+        check_solver_skill(folder, metadata)
     for file in folder.rglob("*.md"):
         for link in re.findall(r"\]\(([^)]+)\)", without_code(file.read_text(encoding="utf-8"))):
             # External URLs, anchors, and template placeholders such as (<URL>) are not files.

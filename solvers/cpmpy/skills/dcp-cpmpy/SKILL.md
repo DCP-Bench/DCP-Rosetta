@@ -6,6 +6,7 @@ compatibility: Python 3.10+ and cpmpy (installs OR-Tools as a dependency). Other
 metadata:
   domain: constraint-programming
   solver: cpmpy
+  solver-license: Apache-2.0
   paradigm: cp
   interfaces: "python"
 ---

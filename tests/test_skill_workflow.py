@@ -87,6 +87,7 @@ class SkillWorkflowTests(unittest.TestCase):
         (prefixed / "interfaces").mkdir()
         (prefixed / "interfaces/python.md").write_text(CARD)
         (prefixed / "SKILL.md").write_text(self.text.replace("name: test-skill", "name: dcp-test-skill")
+                                           .replace("---\nOriginal", "metadata:\n  solver-license: MIT\n---\nOriginal")
                                            + "| [Python](interfaces/python.md) |\n")
         self.assertEqual(skills.validate(prefixed)["name"], "dcp-test-skill")
 
@@ -95,7 +96,8 @@ class SkillWorkflowTests(unittest.TestCase):
         within the card budget, sources.md and optional evals/, nothing else."""
         skill = self.root / "solvers/test/skills/dcp-test"
         (skill / "interfaces").mkdir(parents=True)
-        router = "---\nname: dcp-test\ndescription: Test solver.\n---\n# Test\n\n| [Python](interfaces/python.md) |\n"
+        router = ("---\nname: dcp-test\ndescription: Test solver.\nmetadata:\n  solver-license: MIT\n---\n"
+                  "# Test\n\n| [Python](interfaces/python.md) |\n")
         (skill / "SKILL.md").write_text(router)
         (skill / "interfaces/python.md").write_text(CARD)
         write_sources(skill)
@@ -105,6 +107,9 @@ class SkillWorkflowTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, pattern):
                 skills.validate(skill, project=True)
 
+        (skill / "SKILL.md").write_text(router.replace("metadata:\n  solver-license: MIT\n", ""))
+        rejects("metadata.solver-license")
+        (skill / "SKILL.md").write_text(router)
         (skill / "assets/python/example").mkdir(parents=True)
         rejects(r"not \['assets'\]")
         import shutil

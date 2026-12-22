@@ -34,6 +34,7 @@ compatibility: <Per binding: language/runtime version and package, no tested ver
 metadata:
   domain: constraint-programming
   solver: <solver>
+  solver-license: "<SPDX id of the solver's own licence, or commercial; per binding when they differ: Java: BSD-3-Clause; Python: MIT>"
   paradigm: <cp | sat | maxsat | smt | mip | asp | clp | ls>
   interfaces: "<interface>[, <interface> ...]"
   related-skills: "<owner>/<repo>[, ...]"   # only if a complementary skill was found and not bundled
@@ -55,8 +56,10 @@ Rules:
 
 - **Description**: what and when, in at most ~400 characters; not a list of contents. Name
   every covered binding and its package, so the skill triggers for each.
-- **License**: always `Apache-2.0`. It licenses the skill text, not the solver; the
-  solver's own licence and limits go in `compatibility` and the install row.
+- **License**: always `Apache-2.0`. It licenses the skill text, not the solver. The
+  solver's own licence goes in `metadata.solver-license` (an SPDX identifier from the
+  package metadata or the repository's LICENSE, or `commercial`), its limits (size-limited
+  free editions, licence keys) in `compatibility` and the install row.
 - **`metadata.interfaces`** lists the bindings native first: the catalogue shows them in
   that order.
 - **No modelling in the router.** API facts, pitfalls and examples belong in the card;
