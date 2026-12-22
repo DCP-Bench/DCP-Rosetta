@@ -238,12 +238,6 @@ class ReadinessTests(unittest.TestCase):
 class CommittedRecordTests(unittest.TestCase):
     """The committed records, checked against this checkout without Docker."""
 
-    # Pinned through report_sha256 by records that retained models cite, so
-    # rewriting them would change those records. They predate relative evidence.
-    PINNED = {"generation/runs/20261017-cvc5-python-models/readiness-report.json",
-              "generation/runs/20261017-mip-python-models/readiness-report.json",
-              "generation/runs/20261018-eclipse-clp-models/readiness-report.json",
-              "generation/runs/20261027-nest-solvers/workspace/chuffed/old/readiness-report.json"}
     # For `git grep -E`: a home folder on Linux or macOS, or a Windows user folder.
     MACHINE_PATH = r"/home/[A-Za-z0-9_.-]+/|/Users/[A-Za-z0-9_.-]+/|[A-Za-z]:(\\\\|\\|/)Users"
 
@@ -263,7 +257,7 @@ class CommittedRecordTests(unittest.TestCase):
         except OSError:
             self.skipTest("git is not available")
         self.assertIn(listed.returncode, (0, 1), listed.stderr)
-        found = set(listed.stdout.split()) - self.PINNED
+        found = set(listed.stdout.split())
         self.assertEqual(found, set())
 
 
