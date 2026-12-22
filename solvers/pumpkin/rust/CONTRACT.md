@@ -30,7 +30,8 @@ fn build(inst: &Instance, solver: &mut Solver) -> Model
 ```
 
 `solver` is `pumpkin_solver::Solver` itself; post constraints on it with Pumpkin's own
-constructors. `run` calls `build` once and then solves.
+constructors, `solver.add_constraint(pumpkin_solver::<constraint>(..., tag)).post()` with
+`let tag = solver.new_constraint_tag();`. `run` calls `build` once and then solves.
 
 ## Instance
 
@@ -74,8 +75,7 @@ objective expression with a constraint.
 
 The variable's value is the objective the runner reports, on every solution and incumbent:
 the driver reads it from the solution (Pumpkin neither scales nor negates it, also under
-`maximise`), so it must be the problem's own value, constant terms included (`obj = 3 + x +
-y` as `equals(vec![x.scaled(1), y.scaled(1), obj.scaled(-1)], -3, tag)`).
+`maximise`), so it must be the problem's own value, constant terms included.
 
 ## Solving
 
@@ -83,15 +83,18 @@ y` as `equals(vec![x.scaled(1), y.scaled(1), obj.scaled(-1)], -3, tag)`).
   `default_brancher()` and a `ResolutionResolver`; the model cannot change them.
 - With an objective it calls `optimise` with `LinearSatUnsat`: `Optimal` is the first
   solution, `Unsatisfiable` is `unsat`, and `Satisfiable`, `Stopped` or `Unknown` is
-  `timeout`. It then posts `var == optimum` and enumerates with `satisfy`. `optimise`'s
+  `timeout`; with a solution (`Satisfiable`, `Stopped`) its best is first reported as a final `incumbent`
+  with its objective and the declared outputs as `values` (also when the request did not ask for
+  `incumbent_values`), checked as an improving solution and not accepted as an answer. It then posts `var == optimum` and enumerates with `satisfy`. `optimise`'s
   solution callback reports each improving solution as an `incumbent` (objective,
-  seconds since the model was built).
+  seconds since the model was built; the declared outputs as `values` when the request says
+  `incumbent_values`).
 - After each solution it adds a clause over the `Var` and `Lit` leaves of the model
   (each must differ from its reported value); `i32`/`bool` constant leaves are not
   part of it. `Unsatisfiable` from `satisfy` is exhaustion (`complete`, or `unsat` with
   nothing reported); `Unknown` is `timeout`; it stops at `limit` once enough are out.
 - The budget is `execution_timeout`, counted from the binary's start (so `build` spends
-  it); each `optimise`/`satisfy` call gets what is left as a `TimeBudget`. The runner
+  it); each `optimise`/`satisfy` call gets what is left, as a `TimeBudget`, and the best solution is reported after it. The runner
   kills a binary still running 15 s after that and reports `timeout`; a nonzero exit (a
   panic) is `error`.
 
@@ -132,38 +135,38 @@ dcp_pumpkin=/opt/rust/libdcp_pumpkin.rlib -L dependency=/opt/rust/deps'`.
   Use `eprintln!` for logs.
 - **The objective must be a `Var`**, not a `Lit`, `Term` or expression.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model.rs](../../../tests/fixtures/model.rs) (instance
-fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model.rs](../../../tests/fixtures/model.rs).
 
 ```rust
 fn build(inst: &Instance, solver: &mut Solver) -> Model {
-    let n = inst.int("n");
-    let x = solver.new_bounded_integer(0, n);
-    let y = solver.new_bounded_integer(0, n);
+    let n = inst.int("n"); // <what the field holds>
+    // <the declared output>
+    let x: Vec<Var> = (0..n).map(|_| solver.new_bounded_integer(0, n - 1)).collect();
+
+    // ... the model: constraints posted on `solver`, each with
+    // solver.add_constraint(pumpkin_solver::<constraint>(..., tag)).post()
+
     let mut m = Model::new();
     m.put("x", x);
-    m.put("y", y);
-    let tag = solver.new_constraint_tag();
-    if inst.flag("optimize") {
-        solver
-            .add_constraint(pumpkin_solver::less_than_or_equals(
-                vec![x.scaled(-1), y.scaled(-1)], -n, tag))
-            .post();
-        let total = solver.new_bounded_integer(0, 2 * n);
-        let tag = solver.new_constraint_tag();
-        solver
-            .add_constraint(pumpkin_solver::equals(
-                vec![x.scaled(1), y.scaled(1), total.scaled(-1)], 0, tag))
-            .post();
-        m.minimise(total);
-    } else {
-        solver
-            .add_constraint(pumpkin_solver::equals(
-                vec![x.scaled(1), y.scaled(1)], n, tag))
-            .post();
-    }
+    // an optimisation: m.minimise(objective) or m.maximise(objective), a Var
     m
 }
 ```
+
+### From a standalone Pumpkin program to a submission
+
+| Standalone program | Submission |
+|---|---|
+| `fn main` with `let mut solver = Solver::default();` | `fn build(inst: &Instance, solver: &mut Solver) -> Model`, on the `solver` passed in |
+| `use pumpkin_solver::{...}` | the prelude's names need no `use`; anything else as `pumpkin_solver::...` |
+| data inline | data from `inst` |
+| `solver.optimise(..., LinearSatUnsat::new(OptimisationDirection::Minimise, obj, callback))` | `m.minimise(obj)` / `m.maximise(obj)`; the harness solves |
+| `solver.satisfy(...)` | nothing: a `Model` without an objective is solved for satisfaction |
+| `println!` of the values | `m.put("name", v)` per declared output |
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured. The optional `seed` seeds Pumpkin's random generator: the driver builds the solver with `Solver::with_options(SolverOptions { random_generator: SmallRng::seed_from_u64(seed), .. })`. Without a seed the solver is `Solver::default()`, whose generator Pumpkin seeds with 42, so a request without a seed behaves as before. The generator is used by the default brancher and restarts; a model that branches in a fixed order is unaffected by it.

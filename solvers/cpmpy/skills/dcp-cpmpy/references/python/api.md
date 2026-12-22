@@ -1,6 +1,6 @@
-# CPMpy 1.0.0: constraint and function catalogue
+# CPMpy 1.1.1: constraint and function catalogue
 
-Checked against the installed `cpmpy` 1.0.0: every name below resolves in the `cpmpy`
+Checked against the installed `cpmpy` 1.1.1: every name below resolves in the `cpmpy`
 namespace. Full signatures: [global constraints](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalconstraints.html),
 [global functions](https://cpmpy.readthedocs.io/en/latest/api/expressions/globalfunctions.html).
 

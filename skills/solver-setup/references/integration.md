@@ -225,7 +225,7 @@ reads it beside the standalone skill; a model attempt refuses an integration wit
 
 - Use exactly the headings of the *Mapping checklist* in `solvers/CONTRACT.md`:
   `## Submission file`, `## Entrypoint`, `## Instance`, `## Outputs`, `## Objective`,
-  `## Solving`, `## Compilation`, `## Environment`, `## Traps`, `## Example`. Follow
+  `## Solving`, `## Compilation`, `## Environment`, `## Traps`, `## Skeleton`. Follow
   `solvers/cpmpy/python/CONTRACT.md` as a model.
 - State what `run.py` does, not what you meant it to do: signatures, how the instance is
   represented, the output container, the objective form, the settings the runner forces.
@@ -233,9 +233,16 @@ reads it beside the standalone skill; a model attempt refuses an integration wit
   preinstalled packages) goes under `## Environment`, never into the standalone skill.
   For a licensed solver, that includes where the licence is bound, and that a run without
   it is `licence_unavailable`.
-- `## Example` is the pilot fixture (see [section 7](#7-once-certified)).
-- Leave out what `solvers/CONTRACT.md` already says and what the standalone skill teaches
-  about the solver's API.
+- `## Skeleton` is the frame of a submission with the model left out: the header, the
+  entrypoint reading one field, a comment where the variables and constraints go, one
+  output and the objective handed back, and the run block. Link the pilot fixture
+  ([section 7](#7-once-certified)) for a complete submission rather than copying it in.
+- A contract is about plugging in, not modelling. Leave out what `solvers/CONTRACT.md`
+  already says and everything the standalone skill teaches: no worked model, no encoding,
+  constraint or search advice, and no solver limitation that is not about how the runner
+  reads a submission (an unsupported constraint, integer width, a slow encoding go in the
+  skill). An agent given the contracts but not the skill must learn how to plug in, and
+  nothing about how to model; `check_integration.py` warns at more code than a frame needs.
 
 ### Entrypoint and standalone run
 

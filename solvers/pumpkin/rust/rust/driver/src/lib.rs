@@ -419,10 +419,15 @@ fn emit(record: Value) {
 }
 
 /// An improving solution of the optimisation search (anytime evidence, not a result): its objective and the
-/// seconds since the search started, flushed at once so a run cut off at its limit keeps it.
-fn incumbent(objective: i32, search_start: Instant) {
+/// seconds since the search started, flushed at once so a run cut off at its limit keeps it. `values`: the declared
+/// outputs of the solution (when the request asks for them, and for the best solution at the time limit).
+fn incumbent(objective: i32, search_start: Instant, values: Option<Value>) {
     use std::io::Write;
-    emit(json!({"type": "incumbent", "objective": objective, "seconds": search_start.elapsed().as_secs_f64()}));
+    let mut record = json!({"type": "incumbent", "objective": objective, "seconds": search_start.elapsed().as_secs_f64()});
+    if let Some(values) = values {
+        record["values"] = values;
+    }
+    emit(record);
     let _ = std::io::stdout().flush();
 }
 
@@ -509,6 +514,7 @@ impl Budget {
     }
 
     fn condition(&self) -> TimeBudget {
+        // Stop a little before the limit, so that the best solution can be reported before the run is cut off.
         TimeBudget::starting_now(Duration::from_secs_f64(self.remaining().max(0.0)))
     }
 
@@ -535,11 +541,24 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
 
     let instance = Instance::new(request["instance"].clone());
     capture_statistics();
-    let mut solver = Solver::default();
+    // An optional integer `seed` in the request seeds Pumpkin's random generator (its default seed is 42, which a
+    // request without a seed keeps); the generator breaks ties and picks values in the default brancher and restarts.
+    let mut solver = match request["seed"].as_i64() {
+        Some(seed) => {
+            use rand::SeedableRng;
+            Solver::with_options(pumpkin_solver::core::options::SolverOptions {
+                random_generator: rand::rngs::SmallRng::seed_from_u64(seed as u64),
+                ..Default::default()
+            })
+        }
+        None => Solver::default(),
+    };
     let building = Instant::now();
     READ_NANOS.store(started.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     let model = build(&instance, &mut solver);
+    let with_values = request["incumbent_values"].as_bool().unwrap_or(false);
     BUILD_NANOS.store(building.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+    let outputs_of = &model;
     let search_start = Instant::now();
 
     if model.outputs.is_empty() {
@@ -577,7 +596,8 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
             },
             objective,
             move |_: &Solver, solution: SolutionReference, _: &DefaultBrancher, _: &ResolutionResolver| {
-                incumbent(solution.get_integer_value(objective), search_start);
+                incumbent(solution.get_integer_value(objective), search_start,
+                          with_values.then(|| outputs_of.render(&solution)));
                 std::ops::ControlFlow::<()>::Continue(())
             },
         );
@@ -590,9 +610,10 @@ pub fn run(build: fn(&Instance, &mut Solver) -> Model) {
                 status("unsat", "", budget.spent());
                 return;
             }
-            // A solution was found but never proven optimal. Reporting it would
-            // claim an optimum the solver did not establish.
-            OptimisationResult::Satisfiable(_) | OptimisationResult::Stopped(_, _) => {
+            // A solution was found but never proven optimal: not a solution record, which would claim an
+            // optimum the solver did not establish, but the best one found, as a final incumbent with its values.
+            OptimisationResult::Satisfiable(best) | OptimisationResult::Stopped(best, _) => {
+                incumbent(best.get_integer_value(objective), search_start, Some(model.render(&best.as_reference())));
                 statistics(&solver, &brancher, &resolver);
                 status("timeout", "the optimum was not proven", budget.spent());
                 return;

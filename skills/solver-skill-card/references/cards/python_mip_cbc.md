@@ -1,0 +1,33 @@
+# Python-MIP with CBC (Python) — Python, mixed-integer linear programming (CBC branch and cut)
+
+## Minimal working example (knapsack)
+```python
+import mip
+def knapsack(values, weights, capacity):
+    model = mip.Model(sense=mip.MAXIMIZE, solver_name="CBC")
+    x = [model.add_var(name=f"x{i}", var_type=mip.BINARY) for i in range(len(values))]
+    model.add_constr(mip.xsum(w * xi for w, xi in zip(weights, x)) <= capacity)
+    model.objective = mip.xsum(v * xi for v, xi in zip(values, x))
+    return model, x
+model, x = knapsack([6, 10, 12], [1, 2, 3], 5)
+model.verbose = 0
+model.optimize()
+print(round(model.objective_value), [round(xi.x) for xi in x])
+```
+
+## API
+- **Decision variables:** `model.add_var(name="v", lb=0, ub=9, var_type=mip.INTEGER)` (`mip.BINARY`, `mip.CONTINUOUS` default; default `ub` is infinite: give tight bounds); arrays: lists or dicts `y[i, j]`
+- **Arithmetic constraints:** `model.add_constr(e <= k, name="c")` with `<=`, `>=`, `==` only (`<`, `>`, `!=` unsupported); `mip.xsum(terms)` (use instead of `sum`); `mip.LinExpr()` with `e += 2 * v`, `e.add_const(3)`; products of variables are not allowed
+- **Objectives and solving:** `model.objective = e` (direction from `mip.Model(sense=mip.MINIMIZE or mip.MAXIMIZE)`, constant included); no objective for satisfaction; `model.optimize()` returns a status, `mip.OptimizationStatus.OPTIMAL`; `v.x` and `model.objective_value` are floats: `round()` them; `model.verbose = 0`; `model.max_mip_gap = 0` (default stops within 0.01% of optimum)
+
+## Efficient modelling
+Once the model is correct, these often help CBC (LP-based branch and cut):
+- **Tight bounds:** `add_var(lb=1, ub=9, var_type=INTEGER)`; they set every big-M, and a loose M weakens the LP relaxation.
+- **Few binaries:** `add_var(var_type=BINARY)` for just the pairs/values that can occur (`go[i, j]` on allowed arcs) keeps the MIP small; one-hot `y[i, v]` suits small domains, linked by `x[i] == xsum(v * y[i, v] for v in V)`.
+- **Tight linearisation:** `z <= a`, `z <= b`, `z >= a + b - 1`; `m >= e` per `e` for a minimised max; `d >= a - b`, `d >= b - a`; disjunction `M` per pair from bounds.
+- **Assignment rows:** `xsum(y[i, v] for v in V) == 1` is a plain LP row.
+- **Symmetry:** for interchangeable objects `x[i] <= x[i + 1]`.
+- **Implied constraints:** redundant totals `xsum(cap) >= sum(demand)` tighten the LP.
+- **Build with `xsum`:** one `LinExpr`; builtin `sum` copies the expression per term (~20x slower on 20000 terms).
+
+Docs: https://python-mip.readthedocs.io/

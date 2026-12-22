@@ -6,10 +6,9 @@ C++ expresses it. Runner: [run.py](run.py), which calls `main("cpp")` in
 together with the driver [cpp/driver.cpp](cpp/driver.cpp) and the header
 [cpp/dcp.h](cpp/dcp.h) (the `dcp::Space` base class) using
 [cpp/CMakeLists.txt](cpp/CMakeLists.txt), then runs the binary, which owns `main`,
-solving, enumeration and printing. The solver skill
-([../skills/dcp-gecode/SKILL.md](../skills/dcp-gecode/SKILL.md)) covers the Gecode API with
-standalone programs (own `main`, `DFS`/`BAB`, printing); [Example](#example) below shows
-how one becomes a submission, with a complete optimisation submission (row seating).
+solving, enumeration and printing. A standalone Gecode program has its own `main`,
+`DFS`/`BAB` and printing; a submission has none of these ([Skeleton](#skeleton) shows how
+one becomes the other).
 
 ## Submission file
 
@@ -99,11 +98,11 @@ call for a satisfaction problem. Do not bound it with a value known from elsewhe
 
 The variable's value is the objective the runner reports, on every solution and incumbent:
 the driver reads it from the solution (Gecode neither scales nor negates it), so it must be
-the problem's own value, constant terms included (`expr(*this, 3 + x + y)`).
+the problem's own value, constant terms included.
 
 **Restarts** (optional): `restarts(scale)`, e.g. `restarts(100)`, makes the driver search
 with Luby restarts of that scale (still complete, since the cutoff grows without bound).
-Pair it with AFC or CHB branching. It is not a default: it can slow the optimality proof.
+It is not a default.
 
 ## Solving
 
@@ -134,8 +133,12 @@ The driver ([driver.cpp](cpp/driver.cpp)) builds the model once by `dcp_make`, t
   minimising, `objective > incumbent` when maximising. (Before commit `bd71fbf69` the
   minimisation bound was `objective < incumbent − 1`, which skipped a solution exactly
   one better than the incumbent; readiness check `optimum_one_below_first` covers it.)
-  **Nothing is emitted before the proof**: a search stopped by the time limit is
-  `timeout`, with no solution; a search that ends with no solution is `unsat`;
+  Each improving solution is reported as an `incumbent` (objective, seconds; with the
+  declared outputs as `values` when the request says `incumbent_values`). No `solution` is
+  emitted before the proof: a search stopped by the time limit is `timeout`, with no solution
+  record, but its best solution is repeated as a final `incumbent` with its objective and
+  `values` (also when the request did not ask for them), checked as an improving solution and
+  not accepted as an answer; a search that ends with no solution is `unsat`;
   otherwise the last solution is the proven optimum. With `solution_limit == 1` it is
   printed with status `limit`. Otherwise the driver clones the root, posts
   `objective == optimum`, forbids the optimum with the no-good above, and enumerates
@@ -144,14 +147,14 @@ The driver ([driver.cpp](cpp/driver.cpp)) builds the model once by `dcp_make`, t
   `limit` when the solution limit is reached; `complete` (some solutions) or `unsat`
   (none) when a search ends without being stopped (exhaustion); `timeout` when a search
   was stopped by the time limit or the deadline had passed (solutions found before are
-  still printed, except in the branch and bound phase); `error` for any exception
+  still printed; in the branch and bound phase only the final incumbent); `error` for any exception
   (`dcp_make`, an unassigned output, a duplicate name), with its message as detail. A
   propagator still alive at a solution is only noted on stderr ("note: N propagators
   not subsumed at solution").
-- **Time**: the driver's deadline is `max(0.1, execution_timeout - 0.3)` seconds after
-  the binary starts, so the constructor counts; each search gets what is left. The
-  runner kills the binary at `execution_timeout` (status `timeout`, and then nothing
-  the driver found is printed); a nonzero exit (a crash) is `error` ("C++ process exited
+- **Time**: the driver's deadline is `execution_timeout` seconds (at least 0.1) after
+  the binary starts, so the constructor counts; each search gets what is left, and the
+  best solution is printed after it. The runner kills the binary 5 s after
+  `execution_timeout` (status `timeout`, and then nothing the driver found is printed); a nonzero exit (a crash) is `error` ("C++ process exited
   N"). The evaluator maps `timeout` to `execution_timeout`, `unsat` to `no_solution` and
   `error` to `execution_error`.
 
@@ -217,47 +220,41 @@ process's own `std::cout` goes to stderr).
 - A constant output (`output("k", 5)`) does not distinguish solutions; if every output
   is a constant, the first solution exhausts the search.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_gecode.cpp](../../../tests/fixtures/model_gecode.cpp)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_gecode.cpp](../../../tests/fixtures/model_gecode.cpp).
 
 ```cpp
 #include "dcp.h"
 
+// <What the problem is.>
 class Model : public dcp::Space {
-  IntVarArray v;
+ protected:
+  IntVarArray x;  // <the declared output>
+
  public:
-  explicit Model(const json& instance) : v(*this, 2, 0, instance.at("n").get<int>()) {
-    int n = instance.at("n");
-    IntVarArgs xy(2);
-    xy[0] = v[0];
-    xy[1] = v[1];
-    if (instance.at("optimize").get<bool>()) {
-      linear(*this, xy, IRT_GQ, n);
-      IntVar total(*this, 0, 2 * n);
-      IntVarArgs all(3);
-      all[0] = v[0];
-      all[1] = v[1];
-      all[2] = total;
-      linear(*this, IntArgs({1, 1, -1}), all, IRT_EQ, 0);
-      minimize(total);
-    } else {
-      linear(*this, xy, IRT_EQ, n);
-    }
-    branch(*this, v, INT_VAR_SIZE_MIN(), INT_VAL_MIN());
-    output("x", v[0]);
-    output("y", v[1]);
+  explicit Model(const json& instance) {
+    int n = instance.at("n");  // <what the field holds>
+    x = IntVarArray(*this, n, 0, n - 1);
+
+    // ... the model: constraints posted on *this (rel(*this, ...), ...), branching on
+    // every decision variable, and for an optimisation minimize(total) or maximize(total)
+    // on an IntVar
+
+    output("x", x);
   }
-  Model(Model& s) : dcp::Space(s) { v.update(*this, s.v); }
+
+  Model(Model& s) : dcp::Space(s) { x.update(*this, s.x); }  // update every member
   Gecode::Space* copy() override { return new Model(*this); }
 };
+
 DCP_MODEL(Model)
 ```
 
 ### From a standalone Gecode program to a submission
 
-The skill's examples are standalone programs. To turn one into a submission:
+To turn a standalone program into a submission:
 
 | Standalone program | Submission |
 |---|---|
@@ -269,62 +266,6 @@ The skill's examples are standalone programs. To turn one into a submission:
 | `int main()` with the search loop, `print()` | none: `output("name", v)` per declared output, then `DCP_MODEL(M)` |
 | copy constructor `M(M& s) : Space(s)`, `Space* copy()` | `M(M& s) : dcp::Space(s)`, `Gecode::Space* copy() override` |
 
-### Row seating (an optimisation submission)
+## Seed
 
-Outputs `seat` and `total`; instance fields `n`, `preferred`, `enemies`:
-
-```cpp
-#include "dcp.h"
-
-// Row seating: seat n guests in a row of n chairs so that no two enemies sit side
-// by side, and minimise the total distance from each guest's preferred chair.
-class Seating : public dcp::Space {
- protected:
-  IntVarArray seat;   // seat[g]: chair of guest g
-  IntVarArray guest;  // guest[c]: guest on chair c
-  IntVar total;
-
- public:
-  explicit Seating(const json& instance) {
-    int n = instance.at("n");
-    std::vector<int> preferred = instance.at("preferred");
-    seat = IntVarArray(*this, n, 0, n - 1);
-    guest = IntVarArray(*this, n, 0, n - 1);
-
-    // every chair holds exactly one guest
-    channel(*this, seat, guest, IPL_DOM);
-
-    // enemies never sit side by side
-    for (const auto& pair : instance.at("enemies"))
-      rel(*this, abs(seat[pair[0].get<int>()] - seat[pair[1].get<int>()]) >= 2);
-
-    // minimise the total distance from the preferred chairs
-    IntVarArgs distance;
-    for (int g = 0; g < n; ++g) distance << expr(*this, abs(seat[g] - preferred[g]));
-    total = expr(*this, sum(distance));
-
-    branch(*this, seat, INT_VAR_SIZE_MIN(), INT_VAL_MIN());
-    minimize(total);
-    output("seat", seat);
-    output("total", total);
-  }
-
-  Seating(Seating& s) : dcp::Space(s) {
-    seat.update(*this, s.seat);
-    guest.update(*this, s.guest);
-    total.update(*this, s.total);
-  }
-  Gecode::Space* copy() override { return new Seating(*this); }
-};
-
-DCP_MODEL(Seating)
-```
-
-Two larger submissions of the same shape are the skill's
-[json-roster](../skills/dcp-gecode/assets/cpp/json-roster/model.cpp) (registers
-`output("roster", m)` on the `Matrix` and `output("total", total)`; proven optimum 36 in
-0.1 s through the driver) and
-[scheduling-machines-crew](../skills/dcp-gecode/assets/cpp/scheduling-machines-crew/model.cpp)
-(`restarts(100)`, outputs `start`, `machine`, `makespan`; optimum 8 in under 0.01 s),
-converted with the table above.
-
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured only through the model: Gecode has no global random generator, so the driver stores the request's `seed` and a model reads it with `dcp::seed(fallback)` (declared in `dcp.h`; `fallback` when the request has none) to build the `Rnd` of a randomised branching, e.g. `Rnd rnd(dcp::seed(1)); branch(*this, x, INT_VAR_NONE(), INT_VAL_RND(rnd));`. The driver's own searches (DFS/BAB, Luby restarts, `INT_VAR_SIZE_MIN`/`INT_VAL_MIN` fallback) are deterministic and ignore it. A model that never calls `dcp::seed` is unaffected.

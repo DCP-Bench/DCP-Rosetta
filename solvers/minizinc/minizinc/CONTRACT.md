@@ -59,13 +59,8 @@ are reshaped by `run.py`:
 
 Declare `<field>_len` whenever a field is ragged in any instance of the problem: rule 1
 binds it for an instance whose rows happen to be equal, so the same model runs on both.
-Iterate a padded field row by row up to its length, never over the padded width:
-
-```minizinc
-array[int,int] of int: rules;
-array[int] of int: rules_len;
-constraint forall(i in index_set_1of2(rules), j in 1..rules_len[i])(x[rules[i,j]] > 0);
-```
+Read a padded field row by row up to its length, never over the padded width: row `i` of
+`array[int,int] of int: rules` holds `rules_len[i]` real items (`array[int] of int: rules_len;`).
 
 ## Outputs
 
@@ -102,7 +97,8 @@ solution), which is the `objective` variable, constant and direction included. S
 enumerated at the optimum carry the same value. The optimising solve asks for
 intermediate solutions (which only makes Gecode print each improving solution of its branch and
 bound) and reports each as an `incumbent` with its `Result.objective`, timed by MiniZinc's own
-solution time less its flattening time; incumbents carry no values.
+solution time less its flattening time. When the request says `incumbent_values`, each incumbent also
+carries the declared outputs of that solution.
 
 ## Solving
 
@@ -110,7 +106,10 @@ solution time less its flattening time; incumbents carry no values.
   the model's own search, or Gecode's default search when there is none).
 - Optimisation is one `solve` call with `intermediate_solutions=False`: `OPTIMAL_SOLUTION`
   is the first solution, `UNSATISFIABLE` is `unsat`, and any other status (a solution not
-  proven optimal, `UNKNOWN`) is `timeout`.
+  proven optimal, `UNKNOWN`) is `timeout`. A search that stops at the limit with a solution
+  reports the best one as a final `incumbent` record with its objective and the declared
+  output `values` (also when the request did not ask for `incumbent_values`), then `timeout`:
+  it is checked as an improving solution, not accepted as an answer.
 - Enumeration (satisfaction, or the rewritten model pinned at the optimum) streams every
   solution of the whole model with `all_solutions=True`; nothing is added to the model,
   and a solution whose printed output object repeats one already reported is dropped.
@@ -119,7 +118,8 @@ solution time less its flattening time; incumbents carry no values.
   that ends any other way is `timeout`.
 - The time budget is `execution_timeout` from the start of the run: each MiniZinc call
   gets what is left as its `time_limit`, and a timer around the whole run turns an
-  overrun into `timeout`.
+  overrun into `timeout`; once a call starts, that timer moves 5 s later so the best solution
+  found at the limit is still reported.
 
 ## Compilation
 
@@ -198,18 +198,23 @@ creates (`<field>_len`, `<field>_1`, ...) has a comment at its declaration sayin
 since the reader's JSON has no such field. The `output` item stays, in `showJSON` form, for the
 evaluator and the reader alike.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn) (instance
-fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says (a catalogue model adds
+the header of [Standalone run](#standalone-run) above it). A complete submission is the pilot fixture
+[tests/fixtures/model.mzn](../../../tests/fixtures/model.mzn).
 
 ```minizinc
-int: n;
-bool: optimize;
-var 0..n: x;
-var 0..n: y;
-constraint if optimize then x+y >= n else x+y = n endif;
-var int: objective = if optimize then x+y else 0 endif;
-solve minimize objective;
-output ["{\"x\":", show(x), ",\"y\":", show(y), "}"];
+int: n;                              % <what the field holds>
+array[1..n] of var 1..n: x;          % <the declared output>
+
+% ... the model: constraints, and for an optimisation the objective's expression
+
+var int: objective = <the problem's objective>;  % an optimisation only
+solve minimize objective;            % or maximize; a satisfaction problem: solve satisfy;
+output ["{\"x\": ", showJSON(x), "}"];  % one JSON object, every declared output
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured, for whatever randomness the search has. The optional `seed` goes to MiniZinc as `-r`/`--random-seed` (minizinc-python's `random_seed`) for every solve and enumeration. Gecode's default search is deterministic, so the seed changes a run only where the model uses a randomised search annotation (for example `indomain_random`); without a seed nothing is passed.

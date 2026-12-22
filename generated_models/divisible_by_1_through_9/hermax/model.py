@@ -22,19 +22,26 @@ def create_model(instance):
     # The number has ten digits, so its leading digit must be nonzero. This is already enforced:
     # divisibility by 10 forces digit[9] == 0, and all_different then keeps 0 out of digit[0].
 
-    # The number formed by the first n digits is divisible by n, for every n from 1 to 10.
-    # Its value is sum(digit[j] * 10**(n-1-j)). Only its remainder modulo n matters for
-    # divisibility, so each power of ten is replaced by its remainder modulo n. The full
-    # powers (up to 10**9) make the encoding exceed the evaluator's memory limit; the
-    # reduced weights are below n and give the same divisibility. The sum is then an equality
-    # with n times a whole-number quotient, which is an auxiliary variable.
-    for n in range(1, n_digits + 1):
-        weights = [(10 ** (n - 1 - j)) % n for j in range(n)]
-        terms = [(w, digit[j]) for j, w in enumerate(weights) if w != 0]
-        if not terms:
-            continue  # every weight is a multiple of n (always the case for n = 1)
-        quotient = m.int(f"quotient_{n}", 0, sum(9 * w for w, _ in terms) // n)
-        m &= (sum(w * d for w, d in terms) == n * quotient)
+    for n in range(2, n_digits + 1):
+        # Only digits with nonzero place weights modulo n affect the remainder.
+        terms = [(pow(10, n - 1 - j, n), digit[j]) for j in range(n)]
+        terms = [(weight, d) for weight, d in terms if weight]
+        remainder = 0
+        for k, (weight, d) in enumerate(terms):
+            if k == len(terms) - 1:
+                if k == 0:
+                    m &= m.table([d], allowed= [(v,) for v in range(10) if weight * v % n == 0])
+                else:
+                    m &= m.table([remainder, d], allowed= [(r, v) for r in range(n) for v in range(10)
+                                                 if (r + weight * v) % n == 0])
+            else:
+                next_remainder = m.int(f"remainder_{n}_{k}", 0, n - 1)
+                if k == 0:
+                    m &= m.table([d, next_remainder], allowed= [(v, weight * v % n) for v in range(10)])
+                else:
+                    m &= m.table([remainder, d, next_remainder], allowed=
+                                 [(r, v, (r + weight * v) % n) for r in range(n) for v in range(10)])
+                remainder = next_remainder
 
     # This is a satisfaction problem: no objective is posted.
     return m, {"digits": digit}

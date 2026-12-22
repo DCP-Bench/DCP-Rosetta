@@ -8,10 +8,10 @@ worker process it supervises.
 ## Submission file
 
 One Python file, `model.py`. It may import `pyscipopt`, `numpy` and the standard library;
-nothing else is installed, and no other file of yours is staged. Outside the standalone
-run block, do not call `optimize()`, and do not set the time limit, threads, gap or
-presolve: the runner does what it needs (see Solving). The run block, which the runner
-never executes, solves and prints with `numpy`.
+nothing else is installed, and no other file of yours is staged. In `create_model`, do not
+call `optimize()`, and do not set the time limit, threads, gap or presolve: the runner
+does what it needs (see Solving). Code under `if __name__ == "__main__":` never runs in the
+runner.
 
 ## Entrypoint
 
@@ -30,9 +30,8 @@ in `create_model`, goes to stderr.
 
 `instance` is the JSON object as a plain Python `dict`: integers, Booleans, strings, and
 nested `list`s, 0-based. Every field is there, including ragged or mixed-type ones the
-brief lists as unbindable and extra keys (`name`, `note`) to ignore. The shape of each
-field is printed by `python -m generation.brief PROBLEM` (from the example instance);
-take every size from the data itself, not from that shape.
+brief lists as unbindable and extra keys (`name`, `note`) to ignore. Take every size from
+the data itself, not from the example instance's shape.
 
 ## Outputs
 
@@ -58,11 +57,6 @@ only after SCIP proved its status `optimal` and holds a solution, never from the
 objective with no variable terms (never set, or a constant) is a satisfaction problem.
 
 The runner pins the objective to the proven optimum before enumerating (see Solving).
-When the search for a second optimal solution is slow, hold the objective in a bounded
-integer variable: `z = model.addVar(vtype="I", lb=.., ub=..)` with bounds from the data,
-`model.addCons(z == expr)`, `model.setObjective(z, ...)`. With a bare expression as
-objective, one model proved its optimum in 2 s and then timed out searching for the
-second optimal solution.
 
 The objective reported with each solution is SCIP's objective value of the optimisation's
 solution, `getSolObjVal`, in the original problem: it has the objective's constant (which
@@ -75,17 +69,22 @@ enumerated after it is pinned to that value, so all report it. The incumbents ar
 - Forced after `create_model` returns, over the submission's own settings: `hideOutput()`,
   `parallel/maxnthreads = 1`, `limits/gap = 0` and `limits/absgap = 0` (so `optimal`
   means proven whatever the submission set), and `limits/time` = the budget left before
-  each solve. Other parameters the submission sets are kept.
+  each solve (the best solution is reported after it, within the supervisor's 5 s grace). Other parameters the submission sets are kept.
 - Status: `optimal` with a solution is a proven answer; `infeasible` is `unsat`;
-  `unbounded` is `error` (objective unbounded); `timelimit` is `timeout`, with nothing
-  reported for an unproven optimum. On `inforunbd` the runner frees the transform,
+  `unbounded` is `error` (objective unbounded); `timelimit` is `timeout`; an unproven
+  optimum is not a solution record, but its best solution is reported as a final `incumbent`
+  (below). On `inforunbd` the runner frees the transform,
   turns presolve off and solves once more, then maps the new status. Any other SCIP
   status (`nodelimit`, `sollimit`, `gaplimit`, `userinterrupt`, ...) is `error` naming
   it. The final status `limit` means the requested number of solutions was reached: it
   is not a failure.
 - Incumbents: with an objective, an event handler on `BESTSOLFOUND` reports each strictly
   better integral `getSolObjVal` of the first solve as an `incumbent` record (the
-  supervisor relays it at once), `seconds` from right after `build`.
+  supervisor relays it at once), `seconds` from right after `build`. When the request says
+  `incumbent_values`, each carries the declared outputs of that solution. A search stopped by
+  the time limit with a solution repeats the best one as a final `incumbent` with its objective
+  and `values` (also when the request did not ask for them), then `timeout`: it is checked as an
+  improving solution, not accepted as an answer.
 - Enumeration: after the first proven solve, `freeTransform()`, then the objective is
   pinned by two constraints (±0.5 around the optimum when every objective coefficient is
   integral and no objective variable is continuous, a relative 1e-6 otherwise) and
@@ -132,16 +131,13 @@ dcp-eval/scip_python:v1 -c '...'`.
 
 ## Traps
 
-- `addConsIndicator` without `binvar=` crashes SCIP with SIGSEGV at solve time: the run
-  ends as `error` (`terminated by signal SIGSEGV`), never as a wrong answer.
 - A parameter that adds a stop of its own (`limits/nodes`, `limits/solutions`, ...)
   makes SCIP stop with a status other than `optimal`, which the runner reports as
   `error`.
 - With `solution_limit > 1`, any continuous variable under an output is `unsupported`.
 - The no-good is over the variables an output is built from, not its value: an output
   expression over many variables makes the runner re-solve through every assignment with
-  the same value. A one-hot sum such as `quicksum((c + 1) * b[r, c] ...)` is fine;
-  otherwise declare the output as its own integer variable linked by `==`.
+  the same value.
 - A general expression leaf (`abs(x)`, `sqrt`, ...) is evaluated, but its variables are
   not in the no-good: if no output variable is left to block, the runner stops with
   `complete` after the first solution. Declare such an output as an integer variable.
@@ -149,41 +145,38 @@ dcp-eval/scip_python:v1 -c '...'`.
   (`invalid_output`); a NumPy `bool_` leaf is not read (`execution_error`). Return lists
   of variables and Python `bool`s.
 
-## Example
+## Skeleton
 
-A complete submission, with the standalone run below:
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model_scip.py](../../../tests/fixtures/model_scip.py).
 
 ```python
-# knapsack: a SCIP (Python) model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
-# Then run it on the first instance (after `pip install pyscipopt numpy`):
-#   python knapsack.py knapsack.json
-
-from pyscipopt import Model, quicksum
+from pyscipopt import Model
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    model = Model("knapsack")
-
-    # x[i] is 1 when the hiker packs item i, and 0 when not
-    x = [model.addVar(f"x_{i}", vtype="B") for i in range(len(values))]
-
-    # The packed items weigh no more than the backpack can carry.
-    model.addCons(quicksum(w * xi for w, xi in zip(weights, x)) <= capacity)
-
-    # Pack the most valuable selection.
-    model.setObjective(quicksum(v * xi for v, xi in zip(values, x)), "maximize")
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    model = Model("<problem>")
+    x = [model.addVar(f"x_{i}", vtype="I", lb=0, ub=n - 1) for i in range(n)]  # <the declared output>
+    # ... the model: constraints with `model.addCons(...)`, and for an optimisation
+    # `model.setObjective(<linear expression>, "minimize")` or "maximize"
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a SCIP (Python) model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install pyscipopt numpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -204,10 +197,7 @@ if __name__ == "__main__":
         print("No solution:", model.getStatus())
 ```
 
-## Standalone run
-
-Every model carries the header and the run block of the example, with `knapsack` replaced
-by the problem id, so a reader can copy it from the catalogue and run it with PySCIPOpt and
+Every model carries this header and run block, with `<problem>` replaced by the problem id, so a reader can copy it from the catalogue and run it with PySCIPOpt and
 numpy (the wheel bundles SCIP). Nothing else goes in either: the header is the first lines
 of the file, the run block the last, and the model sits between them. The runner loads the
 file as module `candidate`, so the block never runs during evaluation.
@@ -248,3 +238,7 @@ if __name__ == "__main__":
     else:
         print("No solution:", model.getStatus())
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured. The optional `seed` is set as `randomization/randomseedshift`, which SCIP adds to each of its internal random seeds (tie-breaking, heuristics, presolving order). It is applied after the submission's own settings, like the other settings that decide a verdict. Without it SCIP keeps its default (0).

@@ -206,9 +206,12 @@ def number_in(solution, value):
     return solution[value]
 
 
-def configure(model):
-    """Settings that decide what a verdict means; they override the submission's."""
+def configure(model, seed=None):
+    """Settings that decide what a verdict means; they override the submission's. An optional request seed
+    shifts SCIP's random seeds (`randomization/randomseedshift`, added to each of its internal generators)."""
     model.hideOutput()
+    if seed is not None:
+        model.setIntParam("randomization/randomseedshift", seed)
     model.setIntParam("parallel/maxnthreads", 1)
     model.setParam("limits/gap", 0)
     model.setParam("limits/absgap", 0)
@@ -232,7 +235,15 @@ def integral_objective(objective):
     return True
 
 
-def report_incumbents(model):
+def solution_values(solution, outputs):
+    """The declared outputs of one solution, read as for a solution record; None where one is not integral."""
+    try:
+        return resolved(outputs, lambda leaf: leaf if isinstance(leaf, bool) else read(number_in(solution, leaf)))
+    except ValueError:
+        return None
+
+
+def report_incumbents(model, outputs=None, with_values=False):
     """Report each new best solution of the optimisation search as an incumbent record, while SCIP searches:
     an event handler on BESTSOLFOUND that only reads the solution's objective value. Returns a switch that
     stops the reports (for the enumeration after the optimum). Seconds count from this call, which comes
@@ -261,7 +272,22 @@ def report_incumbents(model):
             if self.last is not None and not (whole < self.last if minimize else whole > self.last):
                 return
             self.last = whole
-            emit({"type": "incumbent", "objective": int(whole), "seconds": time.monotonic() - started})
+            record = {"type": "incumbent", "objective": int(whole), "seconds": time.monotonic() - started}
+            values = solution_values(self.model.getBestSol(), outputs) if with_values else None
+            if values is not None:
+                record["values"] = values
+            emit(record)
+
+        def report_best(self):
+            """At the time limit: the best solution found, repeated as an incumbent with its values."""
+            solution = self.model.getBestSol()
+            if solution is None:
+                return
+            value = self.model.getSolObjVal(solution)
+            values = solution_values(solution, outputs)
+            if abs(value - round(value)) <= TOLERANCE and values is not None:
+                emit({"type": "incumbent", "objective": int(round(value)), "seconds": time.monotonic() - started,
+                      "values": values})
 
     handler = Incumbents()
     model.includeEventhdlr(handler, "dcp_incumbents", "reports improving solutions")
@@ -349,11 +375,12 @@ def solve(request):
     deadline = time.monotonic() + request["execution_timeout"]
     building = time.monotonic()
     model, outputs = load(request["instance"])
-    configure(model)
+    configure(model, request.get("seed"))
     objective = objective_of(model)
     variables = variables_of(outputs)
     BUILD_SECONDS = time.monotonic() - building
-    incumbents = report_incumbents(model) if objective is not None else None
+    incumbents = (report_incumbents(model, outputs, bool(request.get("incumbent_values")))
+                  if objective is not None else None)
     limit = request["solution_limit"]
     if limit > 1:
         continuous = [v.getName() for v in variables if v.vtype() == "CONTINUOUS"]
@@ -369,6 +396,8 @@ def solve(request):
     if verdict == "unbounded":
         return finish("error", "The objective is unbounded")
     if verdict == "timelimit":
+        if incumbents is not None:
+            incumbents.report_best()
         return finish("timeout", "Candidate optimum was not proven" if objective is not None else "")
     if verdict != "solved":
         return finish("error", f"SCIP stopped with status {verdict}")

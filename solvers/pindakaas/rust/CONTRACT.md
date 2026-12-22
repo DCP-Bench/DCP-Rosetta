@@ -131,11 +131,9 @@ go to stderr and do not fail the build. Compiling takes 5 to 20 s.
 
 ## Helpers
 
-Pindakaas has literals, clauses, propositional formulas, and linear, pseudo-Boolean,
-cardinality and count constraints over literals and integer variables. It has no
-all-different, element, table, min/max, multiplication, modulo or reification. The prelude
-supplies tested decompositions of these, in the form the standalone skill teaches; each
-takes the solver first and returns `Res`:
+The prelude supplies these helpers, decompositions of constraints Pindakaas has no
+encoding for, in the form the standalone skill teaches; each takes the solver first and
+returns `Res`. When to use which is the skill's:
 
 | Helper | Effect |
 | --- | --- |
@@ -143,40 +141,26 @@ takes the solver first and returns `Res`:
 | `define(s, expr) -> IntVar` | a fresh `z == expr`, domain = bounds of `expr`; `expr` has no constant |
 | `post_if(s, &conds, expr, cmp, k)` | `conds -> expr <cmp> k`, in the safe form (see Traps) |
 | `reify_le(s, expr, k) -> Lit` / `reify_eq(s, expr, k) -> Lit` | `b <-> expr <= k` / `b <-> expr == k` |
-| `lit_of(s, boolval) -> Res<Lit>` | a literal for a literal-or-constant `BoolVal`; write `lit_of(s, b)?`, and bind `x.equals(s, v)?` to a local first (two uses of `s` in one expression do not borrow-check) |
+| `lit_of(s, boolval) -> Res<Lit>` | a literal for a literal-or-constant `BoolVal` |
 | `wide_int(s, lo, hi) -> Res<Wide>` | a fresh integer of up to 62 bits held as literals (`w.bits`, `w.lo`, `w.exp()`); see Wide integers |
-| `post_wide(s, expr, cmp, k)` | like `post`, with an adder network; use it for every constraint that touches a `Wide` |
+| `post_wide(s, expr, cmp, k)` | like `post`, with an adder network; for every constraint that touches a `Wide` |
 | `all_different(s, &xs)` | at most one variable per value |
 | `count_eq(s, &xs, v, &c)` | `c == #{i : xs[i] == v}` |
 | `element_const(s, &idx, &arr, &r)` / `element_var(s, &idx, &xs, &r)` | `r == arr[idx]` / `r == xs[idx]`, 0-based |
 | `table(s, &xs, &rows)` | `xs` is one of the rows |
 | `minimum(s, &xs, &m)` / `maximum(s, &xs, &m)` | `m == min(xs)` / `m == max(xs)` |
-| `times(s, &x, &y, &z)` | `z == x * y`, one case per value of `x` over the whole of `x`'s domain, each defining a sum over `z`: memory grows with cases times the domain of `z`, so it fails (2 GB) for domains of a few hundred with products above about 10^5; use a table or literal-based products there |
+| `times(s, &x, &y, &z)` | `z == x * y` |
 | `mod_const(s, &x, k, &r)` | `r == x mod k`, `x >= 0`, `k > 0` constant |
 | `abs_eq(s, &x, &a)` | `a == |x|` |
 | `iv(&x)`, `bx(boolval)`, `scaled(&x, c)` | integer variable, `BoolVal` or `c * x` as a `LinExp` term |
 
 ## Wide integers
 
-An `IntVar` whose domain passes about 10^7 values cannot appear in any linear constraint:
-Pindakaas lists every domain value while encoding, and at 10^8 the process aborts. For a value
-of that size (a ten-digit number, a sum of millions) hold it in bits:
-
-```rust
-let w = wide_int(s, 0, 9_999_999_999)?;           // bits w.bits, value lo + sum 2^i * bits[i]
-post_wide(s, w.exp() - digits_expr, Comparator::Equal, 0)?;   // constrain it through w.exp()
-out.put("number", &w);
-```
-
-`post_wide` encodes with an adder network: cheap at any width up to 2^62 (two numbers of 10^15
-with `3x + 7y = 10^15` take 0.4 s and 83 MB), weak in propagation, so keep small-domain
-constraints on `post`. Other `Wide`s, literals and small `IntVar`s may share the expression.
-Divisibility: `x = k*q + r` with `q` a `Wide` and `0 <= r < k`. A condition on a wide value
-(`x <= t`): a literal `b` with `x + M*b <= t + M` and `x + (t+1)*b >= t+1` in `post_wide`
-(`M` the largest value minus `t`). Never call `at_least`, `at_most` or `equals` on a wide
-value, and do not wrap bits in `IntVar::from_binary_encoding` and post linear constraints on
-it: that path still enumerates the domain and aborts. Single bits are `w.bits[i]`; a
-`wide_int` over a range that is not a power of two adds one cut so the top is not reachable.
+A `Wide` is an integer of up to 62 bits held as literals, for a value whose domain is too
+large for an `IntVar` (the skill says when): `wide_int(s, lo, hi)` creates one (`w.bits`,
+least significant first, value `w.lo + sum 2^i * w.bits[i]`), `w.exp()` is its value as a
+`LinExp` term, every constraint that touches it goes through `post_wide`, and
+`out.put(name, &w)` declares it as an output (see Outputs).
 
 ## Environment
 
@@ -206,65 +190,33 @@ docker run --rm --network none -v $PWD/model.rs:/input/model.rs:ro --entrypoint 
 
 ## Traps
 
-These are the failures found while building this integration. The first three give silent
-wrong answers.
-
-- **`encode_implied` over integer terms narrows the variables for good.** `b -> x + y <= 4`
-  with `b` false still removes values from `x` and `y` (25 of 36 pairs survive). Use
-  `post_if`, which defines the sum as a variable and puts only that variable's order
-  literals behind the conditions. `encode_implied` is safe only over a sum of literals.
-  An implication through `encode_implied` also makes `value()` disagree with the literals,
-  so blocking clauses stop blocking and enumeration repeats forever.
-- **`i64` overflow is silent.** `2^61 * x + 2^61 * y <= 2^62` over `0..4` accepts every pair.
-  `post` panics when the sum of `|coefficient| * max|variable|` plus `|k|` reaches 2^62; a
-  constraint posted with `s.encode(&Linear::new(..), &enc)` directly has no such guard.
-- **An integer variable belongs to the first solver that encodes it.** Reusing one in a
-  second solver gives wrong answers. There is one solver here; do not create another.
+- **One solver.** An integer variable belongs to the first solver that encodes it; `s` is
+  the only one, so do not create another.
 - **An ignored `Err` can drop a constraint.** The build fails on any ignored `Result`
   (`-D unused_must_use`), so write `?`. Do not write `let _ = ...;` or `.ok()` on an
   encoding call.
-- **Domains are `IntVar::new(a..=b)`.** An empty range (`5..=3`) panics, later. A zero
-  coefficient on an integer term panics ("attempt to divide by zero"); use `scaled`, or
-  leave the term out. Coefficients on literals may be zero.
-- **Big domains are expensive.** Every linear constraint over an `IntVar` lists each value
-  of its domain, whichever encoder it uses, and order and equality views grow with the domain
-  as well. Measured on `3x + 7y = n` with both as outputs: `n = 10^4` and `10^5` take 83 MB,
-  `10^6` 0.4 GB, `10^7` 1.9 GB (near the 2 GB limit), `10^8` aborts the process with a C++
-  `bad_alloc` (status `error`). An output `IntVar` of a few thousand values that nothing
-  encodes already runs out of memory in the equality view. Keep domains small and derive
-  tight bounds from the instance; a variable that takes a few values spread over a wide range
-  gets a sparse domain, `IntVar::new(RangeList::from_iter(values.iter().map(|&v| v..=v)))`
-  (`RangeList` is in the prelude); a value that is genuinely wide uses a `Wide`. Keep
-  `x.at_least(..)`, `at_most` and `equals` off wide variables.
-- **`IntVar` is `Clone` and a clone is the same variable.** Building a grid with
-  `vec![x.clone(); n]` makes every cell one variable; create each with `IntVar::new`.
 - **Standard types need a path or a `use`.** The prelude does not import `HashMap`,
   `BTreeMap` and the like: write `std::collections::BTreeMap` or add a `use` line.
-- **Encoding ignores the time budget.** A cardinality or pseudo-Boolean constraint with
-  large coefficients (a Totalizer over weights of about 10^6) can take seconds to encode
-  and does not stop at the deadline.
-- **Operators.** Write `x.clone() * 3`, not `3 * x` (`3 * lit` is fine); there is no `Sum`
-  for `LinExp`, so accumulate with `+=`. `LinExp`'s constant term and its value are private:
-  keep constants on the right-hand side `k`, or define a variable. `x.equals(s, v)` cannot be
-  called while a `sol` borrow of the solver lives (the harness reads values first).
-- **No global constraint.** Use the helpers above, or write clauses over equality and order
-  literals. Circuit, cumulative, regular, lex and inverse are not helpers: decompose them.
 - **`println!` corrupts the protocol.** Use `eprintln!` for logs.
 - **Constraints go in `build`.** The solver is solved only after `build` returns.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_pindakaas.rs](../../../tests/fixtures/model_pindakaas.rs)
-(instance fields `n`, `optimize`; outputs `x`, `y`; satisfaction instances only):
+The frame of a submission; the model goes where the comment says. A complete submission is the
+pilot fixture [tests/fixtures/model_pindakaas.rs](../../../tests/fixtures/model_pindakaas.rs).
 
 ```rust
+// <What the problem is.>
+// Outputs: <the declared outputs>.
+
 fn build(inst: &Instance, s: &mut Cadical) -> Res<Out> {
-    let n = inst.int("n");
-    let x = IntVar::new(0..=n);
-    let y = IntVar::new(0..=n);
-    post(s, iv(&x) + iv(&y), Comparator::Equal, n)?;
+    let n = inst.int("n"); // <what the field holds>
+    let x: Vec<IntVar> = (0..n).map(|_| IntVar::new(0..=n - 1)).collect(); // <the declared output>
+
+    // ... the model: constraints with `post(s, ...)?` and the helpers
+
     let mut out = Out::new();
-    out.put("x", &x).put("y", &y);
+    out.put("x", &x);
     Ok(out)
 }
 ```

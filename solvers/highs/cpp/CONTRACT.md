@@ -138,8 +138,6 @@ under the compilation budget, with `driver.cpp` in the same executable. A compil
 
 ## Traps
 
-- `HighsInt` is 32-bit in this build (`HIGHSINT64` off): column counts and indices above 2^31 are not
-  possible.
 - Only the status `kOptimal` proves an optimum; `kTimeLimit` never does. With no time limit set by the
   model, HiGHS runs until proven or until the driver's deadline.
 - A column used by an output that is continuous or unbounded makes enumeration `unsupported`. A single
@@ -150,33 +148,28 @@ under the compilation budget, with `driver.cpp` in the same executable. A compil
 - The objective is set only by `out.minimize/maximize`; calling `changeColCost` or
   `changeObjectiveSense` on `h` has no effect.
 - Infinity is HiGHS's global `kHighsInf`, not `dcp::kHighsInf` (that is a `compilation_error`).
-- HiGHS 1.15.1 can crash in its MIP symmetry detection (`HighsSymmetryDetection::partitionRefinement`);
-  the run then ends as `execution_error` "C++ process exited -11". Seen with many dense rows over
-  binaries plus an objective (tangent cuts over a long sum). Introduce an integer helper column for the
-  long sum and keep each row short; the same model then solves.
+- A crash of the solver process ends as `execution_error` "C++ process exited -11".
 - An output that is a sum of binaries with large coefficients (for example `sum_p p * y_p` with `p` up
-  to the data size) can land more than `1e-5` from an integer (`193.000011`), an `error`. Make the
-  value an integer column tied to the sum by an equality row, or use unit coefficients.
+  to the data size) can land more than `1e-5` from an integer (`193.000011`), an `error`. An integer column tied to the sum by an equality row is read as
+  an integer.
 
-## Example
+## Skeleton
 
-The pilot fixture [model_highs_cpp.cpp](../../../tests/fixtures/model_highs_cpp.cpp) (instance fields `n`,
-`optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [model_highs_cpp.cpp](../../../tests/fixtures/model_highs_cpp.cpp).
 
 ```cpp
+// <problem>: <what the problem is>.
 #include "dcp.h"
 
 void build(const json& instance, Highs& h, dcp::Outputs& out) {
-  int n = instance.at("n");
-  dcp::Lin x = dcp::new_var(h, 0, n);
-  dcp::Lin y = dcp::new_var(h, 0, n);
-  if (instance.at("optimize").get<bool>()) {
-    dcp::add_row(h, x + y, n, kHighsInf);
-    out.minimize(x + y);
-  } else {
-    dcp::add_row(h, x + y, n, n);
-  }
+  int n = instance.at("n").get<int>();  // <what the field holds>
+  std::vector<dcp::Lin> x(n);           // <the declared output>
+  for (int i = 0; i < n; ++i) x[i] = dcp::new_var(h, 0, n - 1);
+
+  // ... the model: rows with dcp::add_row(h, expr, lo, hi) (kHighsInf for no bound), and for
+  // an optimisation out.minimize(expr) or out.maximize(expr); no h.run()
+
   out.add("x", x);
-  out.add("y", y);
 }
 ```

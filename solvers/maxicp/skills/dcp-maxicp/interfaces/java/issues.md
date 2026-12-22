@@ -21,6 +21,7 @@ Part of [the Java interface](README.md); shared concepts in [SKILL.md](../../SKI
 | `no suitable method found for minus(CPIntVar,CPIntVar)` | No variable-minus-variable | `sum(a, minus(b))` |
 | `OutOfMemoryError: Java heap space` at `Equal.post` | Domains are allocated in full: 300 variables on `0..1000000000` linked by `eq` exhausted the heap (2 did not) | Use bounds from the data; keep domains small |
 | `InvalidParameterException: consider reducing the domains` | A `mul` bound product does not fit in `int` | Smaller domains |
+| `IntOverFlowException` from `sum` | The summed domains' bounds exceed `int` (a thousand variables on `0..1000000000`) | Smaller domains; keep sums within `int` |
 
 ## Performance
 

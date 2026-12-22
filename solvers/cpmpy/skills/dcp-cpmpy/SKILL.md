@@ -2,7 +2,7 @@
 name: dcp-cpmpy
 description: CPMpy is a Python constraint modelling library for constraint programming and optimisation, solved by OR-Tools CP-SAT by default (Python package cpmpy). Use when writing, debugging or explaining CPMpy models, or when the user has chosen CPMpy for scheduling, assignment, packing, sequencing or other combinatorial problems.
 license: Apache-2.0
-compatibility: Python 3.10+ and cpmpy 1.0.0 (tested; installs OR-Tools as a dependency). Other solvers need their own packages through extras. No key or size limits.
+compatibility: Python 3.10+ and cpmpy 1.1.1 (tested; installs OR-Tools as a dependency). Other solvers need their own packages through extras. No key or size limits.
 metadata:
   domain: constraint-programming
   solver: cpmpy

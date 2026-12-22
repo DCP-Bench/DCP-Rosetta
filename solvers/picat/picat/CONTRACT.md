@@ -108,11 +108,6 @@ network, a read-only root file system, user 65534, `HOME=/tmp`, a 512 MiB writab
 
 - **`Data.get(key)` can return a wrong value for a key named like a built-in** (`length` in Picat 3.9): use the
   three-argument `get(Data, length, Default)`. A key starting with a capital or underscore is quoted, `Data.get('N')`.
-- **Indices**: `X[I,J]`, never `X[I][J]` (a syntax error); an index that is a decision variable needs `element/3` in
-  `cp`. A `table_in` tuple is `{A,B}`, not `(A,B)` or a list.
-- A model with a slow search runs the same in a reader's `picat model.pi data.dat` as in the evaluator: give it a
-  finite domain per variable and a global constraint (`all_different`, `circuit`, ...) rather than pairwise `#!=`.
-
 - **Import exactly one of `cp` and `sat`.** Neither, both, `mip` or `smt` is an `error`
   before any solving.
 - **Write `$min(...)` / `$max(...)`**: without `$`, Picat calls the `min`/`max` function
@@ -122,8 +117,9 @@ network, a read-only root file system, user 65534, `HOME=/tmp`, a 512 MiB writab
   `solve/2` and then into `model/4`, and would report solutions of a second, different
   model.
 - **`model/4` must give the same model on both calls**: no global state or randomness.
-- Avoid predicate names starting with `dcp_`, and do not define `main/1`: the
-  submission is loaded into the driver's program.
+- Avoid predicate names starting with `dcp_`, and define no `main/1` other than the
+  standalone run block over one file name: the submission is loaded into the driver's
+  program, whose own `main/1` takes two files.
 - Printing (`println`) is harmless but useless: stdout is relayed to stderr as a log.
 
 ## Standalone run
@@ -184,24 +180,22 @@ the instance. A comment after the header says what each field the model reads ho
 of each item, a list indexed from 1), since the data is a map, not declared parameters. The run block is the same in
 every model apart from the no-data form.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_picat.pi](../../../tests/fixtures/model_picat.pi)
-(instance fields `n`, `optimize` (arriving as `1`/`0`); outputs `x`, `y`):
+The frame of a submission; the header and run block of [Standalone run](#standalone-run) go
+above and below it, and the model where the comment says. A complete submission is the pilot
+fixture [tests/fixtures/model_picat.pi](../../../tests/fixtures/model_picat.pi).
 
 ```picat
-import cp.
+% Data.get(n): <what the field holds>
+import cp.    % or sat: exactly one
 
 model(Data, Vars, Outputs, Options) =>
     N = Data.get(n),
-    [X, Y] :: 0..N,
-    if Data.get(optimize) == 1 then
-        X + Y #>= N,
-        Options = [$min(X + Y)]
-    else
-        X + Y #= N,
-        Options = []
-    end,
-    Vars = [X, Y],
-    Outputs = [x = X, y = Y].
+    X = new_list(N),                    % <the declared output>
+    X :: 1..N,
+    % ... the model: constraints
+    Vars = X,
+    Outputs = [x = X],
+    Options = [$min(<the problem's objective>)].  % or $max(...); a satisfaction problem: []
 ```

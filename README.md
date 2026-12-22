@@ -109,14 +109,14 @@ A model is accepted by falsification rather than by comparison: the evaluator en
 `eval.py` checks every model in a JSONL file against the example instance of its problem:
 
 ```bash
-python eval.py --dataset_file bench/dcp-bench-open.jsonl --test_file sample_test.jsonl --modelling_framework CPMpy
+python eval.py --dataset_file bench/dcp-bench-open.jsonl --test_file examples/sample_test.jsonl --modelling_framework CPMpy
 ```
 
 `--dataset_file` is the jsonl that `jsonl_convert.py` builds inside `bench/`, `--test_file` holds the models, and `--modelling_framework` names a registered container integration. Legacy aliases are `CPMpy`, `OR-Tools`/`ortools`, and `MiniZinc`; unsupported frameworks fail explicitly.
 
 Each line of the test file is a JSON object with two keys: `id`, the problem ID (e.g. `csplib_001_car_sequencing`), and `model`, the model as runnable code. A model must print its solution as JSON whose keys are the problem's declared outputs; unexpected keys or value types count as wrong.
 
-[sample_test.jsonl](sample_test.jsonl) holds 5 models, four of them wrong on purpose, so running it shows what each kind of rejection looks like:
+[examples/sample_test.jsonl](examples/sample_test.jsonl) holds 5 models, four of them wrong on purpose, so running it shows what each kind of rejection looks like:
 
 ```
 FAIL csplib_001_car_sequencing   execution_error  TypeError: list indices must be integers or slices, not _IntVarImpl

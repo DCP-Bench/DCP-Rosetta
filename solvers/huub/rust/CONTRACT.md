@@ -22,7 +22,10 @@ root of a binary crate that has already glob-imported the prelude. The prelude g
 `Instance`, `Out`, `Node`, `IntoNode`, `Res`, `Model`, `View`, `IntLinearExp`,
 `BoolFormula`, `Conflict`, `Set` (Huub's set type, for `contains`), `eq2`, `count_eq`,
 `circuit`, and `serde_json`'s `Value` and `json!`. Anything else comes from `std` or from
-`dcp_huub::huub::...`; no other crate is linked. Do not define `fn main`, do not write
+`dcp_huub::huub::...`; no other crate is linked. The harness's own helpers are
+`eq2(m, expr, rhs)?` (a 2-term equality posted as `le` and `ge`), `count_eq(&xs, v)` (an
+`IntLinearExp` for use in a linear constraint) and `circuit(m, &next)?` (a decomposition,
+`next[i]` the successor of node `i`); when to use them is the solver skill's. Do not define `fn main`, do not write
 `#![...]` crate attributes or `//!` doc comments, and do not use `extern crate`.
 
 ## Entrypoint
@@ -74,10 +77,9 @@ range (the output `30000000002` is accepted).
 
 ## Objective
 
-`out.minimise(view)` or `out.maximise(view)`, where `view` is one `View<i64>`. An objective
-expression is tied to a view first, for example `let obj = m.new_int_decision(lo..=hi);
-m.linear(x * 3 - y * 2 + 7).eq(obj).post()?;`, or with `.define()` on a variable whose
-domain is known. Set at most one objective; a satisfaction problem sets none.
+`out.minimise(view)` or `out.maximise(view)`, where `view` is one `View<i64>`: an objective
+expression is tied to a view first. Set at most one objective; a satisfaction problem sets
+none.
 
 The view's value is the objective the runner reports, on every solution and incumbent: the
 driver evaluates it on the solution (Huub neither scales nor negates it, also under
@@ -151,73 +153,34 @@ docker run --rm --network none -v $PWD/model.rs:/input/model.rs:ro --entrypoint 
 
 ## Traps
 
-These are the failures found while building this integration. The first two are the
-ones the harness is built around.
-
 - **An ignored `Err` drops a constraint silently.** Every `post()` returns a `Result`. The
   build fails on any ignored one (`-D unused_must_use`), so write `post()?`. Do not write
   `let _ = ....post();` or `.ok()`; both defeat the check.
-- **A 2-term equality can hang in `post()`**: two 2-term equalities over the same pair, and
-  also a single `a + b == c` over distinct pairs (seen with domains of about 5000). A 2-term
-  equality with a coefficient other than 1 (`y == 3*x`) exhausts memory on large domains.
-  Post every 2-term equality as two inequalities with `eq2(m, expr, rhs)?` (it posts `le`
-  and `ge`).
 - **A `minimize` after any other solve returns a stale bound.** The harness solves first;
   a submission never calls the solver.
-- **Maximising a loose objective climbs one value per step.** The runner does not add an
-  objective brancher, so a maximisation can be slow where the minimisation is not.
-- **Circuit is not a builtin.** Use `circuit(m, &next)?` (`next[i]` is the successor of node
-  `i`, with domain `0..=n-1`, `n >= 2`); it is a decomposition with a visiting order.
-- **Constructs Huub lacks:** no `count`, `regular`, `lex`, `inverse`, `nvalue`, `among`,
-  `bin_packing` or `global_cardinality`. Count with `count_eq(&xs, v)` in a linear
-  constraint. Write modulo as a decomposition: `k*q + r == x` with `0 <= r < k`.
-- **Operators.** Write `x * 3`, not `3 * x`; a product of two views is `m.mul(x, y)`;
-  `x % 3` does not compile; `x == y` on views posts nothing (use `m.linear(x - y).eq(0)`).
-  `IntLinearExp::from` takes only `i64` and `View<i64>`; a `View<bool>` does not convert. Put
-  a Boolean in a sum with `std::iter::once(b).sum::<IntLinearExp>()`, a weighted Boolean as
-  `x.eq(v) * w`, or go through a 0/1 integer view (`let bi: View<i64> = b.into();`).
-- **`reified_by(b)` is an equivalence** (`b` false enforces the negation); `implied_by(b)`
-  is the one-way form. Using `reified_by` where only one direction is meant makes the model
-  infeasible, with no error, at solve time.
-- **`no_overlap` nests per object and needs fixed sizes.** `origins[i][d]` and `sizes[i][d]`:
-  the outer `Vec` is the object, the inner `Vec` the dimension. `vec![xs, ys]` compiles and
-  runs but constrains almost nothing (3 rectangles: 31 overlapping solutions of 33). With
-  sizes that are decision variables, Huub 100.1.0 can report overlapping solutions (about 1
-  in 10^4 to 10^5 on random 4-object instances), and `strict(false)` drops valid solutions
-  that contain zero-size objects. Use `no_overlap` with fixed sizes and the default strict
-  mode; with variable sizes (rotation) post the pairwise disjunction.
-- **`define()` on linear, minimum, maximum, mul and pow gives the domain `i64::MIN..=i64::MAX`.**
-  Create the variable yourself and use `.result(v)`.
-- **`element` is 0-based.** For 1-based data, index with `i - 1`. `element` over a constant
-  `Vec<bool>` ending in `true` accepts one index past the end; use `Vec<i64>` of 0/1.
-- **Domains are `a..=b`**, not `0..10`. An empty domain (`5..=3`) panics.
-- **`table` is positive only**, and its rows and `element`/`cumulative`/`disjunctive`
-  arrays must be `i64`, not `i32`, with matching lengths; a mismatch panics.
+- **The runner adds no objective brancher**, so search is Huub's default for every
+  objective.
 - **`println!` corrupts the protocol.** Use `eprintln!` for logs.
 - **`post()` after `lower()` is ignored.** Constraints go in `build`, before the harness
   lowers the model.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_huub.rs](../../../tests/fixtures/model_huub.rs)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_huub.rs](../../../tests/fixtures/model_huub.rs).
 
 ```rust
+// <problem>: <what the problem is>.
 fn build(inst: &Instance, m: &mut Model) -> Res<Out> {
-    let n = inst.int("n");
-    let x = m.new_int_decision(0..=n);
-    let y = m.new_int_decision(0..=n);
+    let n = inst.int("n"); // <what the field holds>
+    let x = m.new_int_decisions(inst.size("n"), 0..=n - 1); // <the declared output>
+
+    // ... the model: constraints with `m.<constraint>(...).post()?`, and for an
+    // optimisation a `View<i64>` `obj` tied to the objective's expression
+
     let mut out = Out::new();
-    if inst.flag("optimize") {
-        m.linear(x + y).ge(n).post()?;
-        let total = m.new_int_decision(0..=2 * n);
-        m.linear(x + y).eq(total).post()?;
-        out.put("x", x).put("y", y);
-        out.minimise(total);
-    } else {
-        m.linear(x + y).eq(n).post()?;
-        out.put("x", x).put("y", y);
-    }
+    out.put("x", x);
+    // an optimisation only: out.minimise(obj) or out.maximise(obj)
     Ok(out)
 }
 ```

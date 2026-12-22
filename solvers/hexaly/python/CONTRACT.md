@@ -27,9 +27,7 @@ goes to stderr.
 ## Instance
 
 `instance` is the JSON object as a plain Python `dict`: integers, Booleans, strings, and
-nested `list`s, 0-based. To index data by a decision, wrap it: `model.array(data)[i]` or
-`model.at(model.array(data), i, j)`; a Python list indexed by an expression raises
-`TypeError`.
+nested `list`s, 0-based.
 
 ## Outputs
 
@@ -97,51 +95,33 @@ For an ad hoc run, `--entrypoint sh` bypasses `/opt/runner/run.py`.
 
 ## Traps
 
-- Hexaly proves an optimum only through its bounds, and the formulation decides them. On
-  a 4x4 assignment, Booleans with linear constraints or integers with pairwise `!=` were
-  proven in 0.02 s, while `count(distinct(...)) == n` and a list decision found the
-  optimum and stayed unproven (`timeout`). Prefer Booleans, linear sums and pairwise
-  constraints for optimisation problems; keep lists and intervals for sequencing.
 - A satisfaction problem with no solution is `timeout`, not `unsat`, unless presolve proves
   it (`INCONSISTENT`).
 - The profile asks for two distinct solutions, or a proof that there is no second, so a
-  problem with one solution needs that proof. Booleans with linear sums give it: a Boolean
-  per (cell, value) proved a 12 x 12 hidato unique in 2.5 s and a quotient variable per prefix
-  proved the single number divisible by 1 to 9 in 8 s, where a list or a `%` found the
-  solution and timed out. Solutions that are isolated points (a season timetable, a
-  quasigroup of order 9) end as one solution and `timeout`.
+  problem with one solution needs that proof, or the run ends as one solution and
+  `timeout`.
 - An output may mix expressions and constants (`[digit_a, 5, digit_b, 0]`); a sum of Booleans
   such as `sum(k * has[p][k] for k in range(n))` is an integer expression and reports as one.
-- A model that finds nothing may be unsatisfiable because of a rule the statement does not
-  give (a leading zero in a cryptarithm); check a small case in plain Python first.
-- Enumeration costs one solve per solution and each solve grows with the number found
-  (8-queens, 92 solutions: about 100 s with an integer column per row, 4 to 48 s with a
-  Boolean board, depending on the order the constraints are posted). A large
-  `solution_limit` on a problem with fewer solutions ends in `timeout` when the last
+- Enumeration costs one solve per solution and each solve grows with the number found. A
+  large `solution_limit` on a problem with fewer solutions ends in `timeout` when the last
   proof does not come in time.
-- `//` rounds down and `%` keeps the dividend's sign, unlike each other (-7 // 2 = -4,
-  -7 % 2 = -1); state the reference's division with explicit decisions when operands can
-  be negative.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_hexaly.py](../../../tests/fixtures/model_hexaly.py)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is
+the pilot fixture [tests/fixtures/model_hexaly.py](../../../tests/fixtures/model_hexaly.py).
 
 ```python
+"""<problem>: <what the problem is>."""
 import hexaly.optimizer as hx
 
 
 def build(instance):
-    n = instance["n"]
-    optimizer = hx.HexalyOptimizer()
+    n = instance["n"]  # <what the field holds>
+    optimizer = hx.HexalyOptimizer()  # not in a `with` block
     model = optimizer.model
-    x = model.int(0, n)
-    y = model.int(0, n)
-    if instance["optimize"]:
-        model.constraint(x + y >= n)
-        model.minimize(x + y)
-    else:
-        model.constraint(x + y == n)
-    return optimizer, {"x": x, "y": y}
+    x = [model.int(0, n - 1) for _ in range(n)]  # <the declared output>
+    # ... the model: constraints with `model.constraint(...)`, and for an optimisation
+    # `model.minimize(expr)` or `model.maximize(expr)`; no `optimizer.solve()`
+    return optimizer, {"x": x}
 ```

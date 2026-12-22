@@ -123,13 +123,13 @@ SLOW = (HEAD.replace("from hermax", "import random\nfrom hermax") + "    m &= (x
         "        m &= ((v[a] if rng.random() < .5 else ~v[a]) | (v[b] if rng.random() < .5 else ~v[b])\n"
         "              | (v[c] if rng.random() < .5 else ~v[c]))\n" + EXPORT)
 
-# hermax encodes an IntVar with one literal per value, so one over five million
-# values passes a 256 MB limit while it is encoded. (hermax 1.3.0 needs far less
-# memory for weighted soft units than 1.2.9, so the thousand used before no
-# longer reach the limit.)
+# hermax encodes a wide IntVar in binary, so the domain alone is cheap (five million
+# values pass a 256 MB limit), but the time-indexed `cumulative` backend builds
+# clauses for every tick of the horizon: thirty tasks over three million ticks need
+# gigabytes, far past a 256 MB limit.
 HUNGRY = (HEAD + "    m &= (x + y == n)\n"
-          '    wide = m.int("wide", 0, 5_000_000)\n'
-          "    m &= (wide >= 3)\n" + EXPORT)
+          '    s = [m.int(f"s{i}", 0, 3_000_000) for i in range(30)]\n'
+          '    m &= m.cumulative(s, [1000] * 30, [1] * 30, 2, backend="time")\n' + EXPORT)
 
 # An output wider than any one IntVar could hold, declared as a sum of
 # Booleans that the runner evaluates. 2**33 + n is above 32 bits.
@@ -226,8 +226,8 @@ from hermax.model import BoolVector, IntVar, IntVector, Model, sum_expr
 
 
 def build(instance):
-    assert hermax.__version__ == "1.3.0", hermax.__version__
-    # 1.3.0 features the skill teaches.
+    assert hermax.__version__ == "1.3.6", hermax.__version__
+    # Features the skill teaches (1.3.0 and later).
     assert callable(sum_expr) and hasattr(IntVar, "piecewise")
     # The modelling layer the submissions are written against, not a wrapper
     # shipped alongside the runner.

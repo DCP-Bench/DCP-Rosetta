@@ -11,8 +11,7 @@ optimisation and enumeration, and writes the protocol records to a file of its o
 One ECLiPSe file, `model.ecl`, compiled into module `user` with `compile/1`, the same
 module as the driver. It loads what it uses itself (`:- lib(ic).`, `:- lib(gfd).`); the
 ECLiPSe libraries of the image are available, no other file of yours is staged. Load one
-finite-domain solver per model: `ic` (bounds propagation on integers and reals) or `gfd`
-(Gecode, integers only). The driver loads no solver library for you.
+finite-domain solver library per model, `ic` or `gfd`; the driver loads none for you.
 
 ## Entrypoint
 
@@ -26,9 +25,7 @@ The driver calls the model once to prove the optimum (when `model/4` exists) and
 more to enumerate. `Vars` is the list of variables to label. After the labelling goal the
 driver also labels every variable still free in `Outputs` (and in the objective) with
 `labeling/1`, so output variables are always bound. `search_goal/1`, if defined, replaces
-the default labelling of `Vars`; it is where `search/6` goes, for example
-`search_goal(Vars) :- search(Vars, 0, first_fail, indomain_min, complete, []).` It must be
-a complete search and must not call `bb_min`, `minimize` or any optimisation of its own.
+the default labelling of `Vars`; it is where `search/6` goes. It must be a complete search and must not call `bb_min`, `minimize` or any optimisation of its own.
 A `model/3` or `model/4` that fails is reported as `unsat`. Predicates named `dcp_*` belong
 to the driver; do not define them. A standalone model also defines `run/1` (or `run/0`), `solve_model/1` and
 `run_search/2` (see [Standalone run](#standalone-run)); the driver never calls them.
@@ -45,8 +42,7 @@ fails and the run is `unsat`). Values:
 - **strings as ECLiPSe strings** (`"abc"`, type `string/1`), counted in UTF-8 bytes by
   `string_length/2`, not in characters;
 - arrays as lists, ragged allowed, with the JSON's 0-based positions and no inherent index
-  base: `nth0/3` and `nth1/3` live in `lib(listut)` (`lib(lists)` does not have them), and
-  `element/3` of `ic` and `gfd` is 1-based;
+  base (list and `element/3` indexing is the library's, see the skill);
 - nested objects as lists of `Key-Value` pairs, so an empty object and an empty array both
   arrive as `[]`.
 
@@ -126,23 +122,11 @@ ad hoc run, override the entrypoint: `docker run --rm --network none --entrypoin
   aborts, so the run is an `error` whose detail is the last 2000 characters of the
   messages (for example `calling an undefined procedure foo(_956) in module user`,
   `instantiation fault in atom_length(_, _)`). Singleton-variable warnings go to the same
-  place and show up in that text. Most are harmless, but `Singleton local variable X in
-  do-loop, maybe param(X) missing?` is not: an outer variable used in a `do` body without
-  `param(X)` becomes a fresh variable, so the constraint silently does nothing and the run
-  ends in `unsat`, a wrong model or an `invalid_solution`. A thrown ball that is not
+  place and show up in that text. A thrown ball that is not
   `abort` is reported as `The submission threw <ball>`.
 - **Printing is harmless but useless.** The protocol goes to a file, so `writeln/1` and
   library load messages (`Loaded Gecode solver 6.2.0`) cannot corrupt it; they are
   forwarded to stderr only.
-- **`gfd` integers are 32-bit.** A bound beyond about 2^31 empties the domain and the model
-  silently fails (`unsat`). `ic` bounds are floating point: constraints are exact only up
-  to 2^53, but plain arithmetic with `is/2` is exact for bignums. Declare wide outputs as
-  plain integers computed with `is/2`, or use digits.
-- **`ic` and `ic_global` both export `alldifferent/1`.** Loading both gives `Ambiguous
-  import of alldifferent / 1 from [ic, ic_global]` and the call is undefined. `ic` has
-  `alldifferent/1` itself; qualify the call or load only one.
-- **`gfd` has its own operators**: reified constraints use `<=>`, `=>`, `and`, `or`, `neg`
-  between constraints, and `#<=>` is a syntax error there.
 - **Free auxiliary variables are not labelled.** Put every auxiliary variable in `Vars`
   unless labelling `Vars` and the outputs fixes it by propagation. Variables free in the
   outputs or in the objective expression are labelled with `labeling/1` after your search
@@ -151,8 +135,7 @@ ad hoc run, override the entrypoint: `docker run --rm --network none --entrypoin
 - **Enumeration backtracks through every labelling.** Each assignment of an auxiliary
   variable that gives the same declared outputs is visited again before the second distinct
   output is found, so many witness variables make the second-solution phase slow even when
-  the optimum is found at once. Make auxiliaries follow from the other variables by
-  propagation. When the declared outputs are already ground after the objective is pinned
+  the optimum is found at once. When the declared outputs are already ground after the objective is pinned
   (an output that is only the optimum, such as a makespan), the driver stops at once: no
   other output assignment exists.
 - **Output names are exactly the declared names.** A capitalised declared name is a quoted
@@ -161,15 +144,9 @@ ad hoc run, override the entrypoint: `docker run --rm --network none --entrypoin
   reads as `export(-[...])`.
 - **Keep the model deterministic.** Enumeration backtracks through the labelling and then
   into `model/3,4`; a leftover choice point rebuilds and re-reports the same model.
-- **`**` is not an operator** (`2**70` is a syntax error); use `^`.
 - **A solver library is needed to label.** A model of plain arithmetic with `Vars = []`
   works without any; otherwise the driver calls `labeling/1` in `user`, so a model that
   loads no solver fails with `calling an undefined procedure labeling(...)`.
-- **The `lists` library is small.** `flatten/2`, `append/3`, `delete/3`, `reverse/2`,
-  `sum/2` and `memberchk/2` are there; `nth0/3`, `nth1/3`, `last/2` and `sumlist/2` need
-  `lib(listut)`. `between/3`, `append/2`, `atom_codes/2` and `string_to_list/2` do not exist
-  (use `for/3` loops, a chain of `append/3`, and `string_list/2` for the character codes of a
-  string). Declarative `foreach ... do` loops need no library.
 - The driver's own state lives in `user` (`dcp_main/0`, `dcp_*` predicates and the
   `dcp_count`, `dcp_seen` variables); `model/3`, `model/4` and `search_goal/1` are the
   only names it reads from you.
@@ -244,24 +221,22 @@ The problem statement is the description's own words or a faithful short paraphr
 two landings", not "consecutive landings"), no longer than needed: no instruction about printing and no remark about
 the instance. A comment after the header says what each field the model reads holds (`values-Values`: the value of
 each item, a list indexed from 0), since the instance is a list of pairs, not declared parameters. The run block is
-the same in every model apart from the no-data form. A model that must be quick for a reader as well gives each
-variable a finite domain and uses a global constraint rather than pairwise `#\=`.
+the same in every model apart from the no-data form.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_eclipse.ecl](../../../tests/fixtures/model_eclipse.ecl)
-(instance fields `n`, `optimize` (arriving as the atom `true`/`false`); outputs `x`, `y`):
+The frame of an optimisation submission; the header and run block (see
+[Standalone run](#standalone-run)) go around it and the model where the comment says. A
+satisfaction model defines `model/3` without the objective argument. A complete submission
+is the pilot fixture [tests/fixtures/model_eclipse.ecl](../../../tests/fixtures/model_eclipse.ecl).
 
 ```prolog
+% Instance fields: n (<what the field holds>).
 :- lib(ic).
 
-model(Instance, [X, Y], [x-X, y-Y], Objective) :-
+model(Instance, Vars, [x-Xs], min(<Expr>)) :-  % or max(<Expr>), or none
     memberchk(n-N, Instance),
-    [X, Y] #:: 0..N,
-    (   memberchk(optimize-true, Instance)
-    ->  X + Y #>= N,
-        Objective = min(X + Y)
-    ;   X + Y #= N,
-        Objective = none
-    ).
+    length(Xs, N), Xs :: 0..N,                 % <the declared output>
+    % ... the model: variables and constraints
+    Vars = Xs.                                 % every variable to label
 ```

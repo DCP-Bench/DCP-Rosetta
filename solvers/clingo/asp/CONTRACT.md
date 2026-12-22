@@ -64,8 +64,7 @@ the usual form, but extra shown predicates do no harm.
 
 Use clingo's own `#minimize { ... }.` or `#maximize { ... }.` (integer weights), at **one
 priority level** and in **one direction**: all `#minimize` (or weak constraints), or all
-`#maximize`. Its sum is the problem's own objective, constant included (a constant is an
-element of its own, `3,offset`). The runner reports that sum on every solution and incumbent:
+`#maximize`. Its sum is the problem's own objective, constant included. The runner reports that sum on every solution and incumbent:
 clingo minimises and stores a `#maximize`'s sum as the negated cost, so the runner negates it
 back (it tells the direction by parsing the program twice, `objective_sign` in
 [run.py](run.py)). A program with several priority levels, or mixing `#minimize` and
@@ -165,26 +164,18 @@ instruction about printing and no remark about the instance. Facts are not decla
 after the header says what each input predicate holds (`values(I, V)`: the value V of item I; the
 indices are 0-based, as in the data). The `#show` statements stay, for the evaluator and the reader alike.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_clingo.lp](../../../tests/fixtures/model_clingo.lp)
-(instance fields `n`, `optimize`, arriving as `n/1` and `optimize/1`; outputs `x`, `y`,
-shown as `x/1`, `y/1`):
+The frame of a submission; the header (see [Standalone run](#standalone-run)) goes above it
+and the model where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model_clingo.lp](../../../tests/fixtures/model_clingo.lp).
 
 ```prolog
-val(0..N) :- n(N).
-1 { xv(X) : val(X) } 1.
-1 { yv(Y) : val(Y) } 1.
+% Input: n(N): <what the field holds>.
 
-% The tiny reference is an equality when not optimizing and a lower bound when it is.
-:- xv(X), yv(Y), n(N), optimize(false), X + Y != N.
-:- xv(X), yv(Y), n(N), optimize(true), X + Y < N.
+% ... the model: rules and constraints that define x(I, V) for every I in 0..N-1,
+% and for an optimisation one #minimize or #maximize statement:
+#minimize { <weight>,<terms> : <body> }.  % an optimisation only (or #maximize)
 
-x(X) :- xv(X).
-y(Y) :- yv(Y).
-
-#minimize { X + Y : xv(X), yv(Y), optimize(true) }.
-
-#show x/1.
-#show y/1.
+#show x/2.  % one #show per declared output
 ```

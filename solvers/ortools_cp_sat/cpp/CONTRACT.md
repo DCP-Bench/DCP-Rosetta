@@ -61,7 +61,7 @@ The objective the runner reports, on every solution and incumbent, is CP-SAT's
 `objective_value()`: the expression's value on the solution in the model's own terms
 (CP-SAT applies the expression's constant and turns a `Maximize` back from the minimisation
 it solves internally). So the expression must be the problem's own value, constant terms
-included (`model.Maximize(3 + x + y)`), unscaled and in the brief's direction. Solutions
+included, unscaled and in the brief's direction. Solutions
 enumerated after the optimum carry that proven optimum, to which the driver pins them.
 
 ## Solving
@@ -119,12 +119,14 @@ none -v $PWD/model.cpp:/tmp/model.cpp:ro --entrypoint sh dcp-eval/ortools_cp_sat
 - **No `Build` overload or namespace**: a different signature, or `Build` inside a
   namespace, fails to link (`compilation_error`).
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model.cpp](../../../tests/fixtures/model.cpp) (instance
-fields `n`, `optimize`; outputs `x`, `y`):
+The frame of a submission; the model goes where the comment says. A complete submission is the
+pilot fixture [tests/fixtures/model.cpp](../../../tests/fixtures/model.cpp).
 
 ```cpp
+// <What the problem is.>
+#include <vector>
 #include <nlohmann/json.hpp>
 #include "ortools/sat/cp_model.h"
 using nlohmann::json;
@@ -132,15 +134,15 @@ using namespace operations_research;
 using namespace operations_research::sat;
 
 void Build(const json& instance, CpModelBuilder& model, json& outputs) {
-  int n = instance.at("n");
-  auto x = model.NewIntVar(Domain(0, n));
-  auto y = model.NewIntVar(Domain(0, n));
-  if (instance.at("optimize").get<bool>()) {
-    model.AddGreaterOrEqual(x + y, n);
-    model.Minimize(x + y);
-  } else {
-    model.AddEquality(x + y, n);
-  }
-  outputs = {{"x", x.index()}, {"y", y.index()}};
+  int n = instance.at("n");  // <what the field holds>
+  std::vector<IntVar> x;     // <the declared output>
+  for (int i = 0; i < n; ++i) x.push_back(model.NewIntVar(Domain(0, n - 1)));
+
+  // ... the model: constraints, and for an optimisation
+  // model.Minimize(<the problem's objective>) or model.Maximize(...)
+
+  json xs = json::array();
+  for (const IntVar& v : x) xs.push_back(v.index());
+  outputs = {{"x", xs}};
 }
 ```

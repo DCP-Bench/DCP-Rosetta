@@ -131,6 +131,8 @@ post `XeqC(obj, optimum)` and enumerate
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| A wrong value or an exception far from its cause | `IntVar` is 32-bit: a bound or product beyond `int` silently overflows or throws | keep domains and sums within `int` |
+| Search crawls on a small model | `new IntVar(store)` spans about ±10^9 and propagates poorly | give every variable tight bounds |
 | `Labeling has finished ...` / `DFS1: ...` lines on stdout | search prints by default | `search.setPrintInfo(false)` |
 | element or circuit off by one | `Element` and `Circuit` are 1-based | `Element.choose(i, a, v, -1)`; map circuit values with `- 1` |
 | `ElementInteger(...) is not public` / deprecation warning on `new Element` | constructors hidden or deprecated | use `Element.choose(...)` |

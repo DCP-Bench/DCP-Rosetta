@@ -99,8 +99,8 @@ check: ## Evaluate one model: MODEL=path PROBLEM=id SOLVER=id
 	$(PYTHON) -m evaluation.check --problem $(PROBLEM) --solver $(SOLVER) $(MODEL)
 
 # Four of the five are wrong on purpose, so eval.py's failing exit is expected.
-eval-sample: $(DATASET) ## Check sample_test.jsonl's five models with CPMpy
-	-$(PYTHON) eval.py --dataset_file $(DATASET) --test_file sample_test.jsonl --modelling_framework CPMpy
+eval-sample: $(DATASET) ## Check examples/sample_test.jsonl's five models with CPMpy
+	-$(PYTHON) eval.py --dataset_file $(DATASET) --test_file examples/sample_test.jsonl --modelling_framework CPMpy
 
 # ---- Model generation ------------------------------------------------------
 

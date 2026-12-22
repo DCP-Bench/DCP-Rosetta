@@ -6,6 +6,8 @@ import time
 sys.path.insert(0, "/opt/runner")
 import runtime
 
+GRACE = 5  # seconds the runtime's alarm waits after execution_timeout, to report the best solution
+
 STDOUT = sys.stdout  # runtime.py solves with stdout redirected to stderr; incumbents still go to the protocol stream
 
 
@@ -36,6 +38,16 @@ def solve_without_guard_when_no_objective(solve):
             kwargs.pop("keep_all_feasible_solutions_in_presolve", None)
         return solve(model, *args, **kwargs)
     return wrapped
+
+
+def extend_alarm():
+    """runtime.main arms SIGALRM at execution_timeout; the search gets that whole budget and the alarm becomes the outer guard,
+    GRACE s later, so the best solution found at the limit is still reported (within the engine's own 10 s slack)."""
+    import signal
+    left = signal.getitimer(signal.ITIMER_REAL)[0]
+    if left > 0 and not getattr(extend_alarm, "done", False):
+        signal.setitimer(signal.ITIMER_REAL, left + GRACE)
+        extend_alarm.done = True
 
 
 class Optimum:
@@ -110,6 +122,7 @@ def reporting_incumbents(solve):
                     failed.append(error)
                     self.StopSearch()
 
+        extend_alarm()  # the search runs to the limit; the best solution is reported in the grace that follows
         ok = s.solve(time_limit=time_limit, solution_callback=Incumbents(), **kwargs)
         model.cpm_status = s.status()  # as cpmpy.Model.solve does
         if failed:
@@ -119,6 +132,12 @@ def reporting_incumbents(solve):
             value = int(model.objective_value())
             if not last or last[-1] != value:
                 report(value)
+        elif ok and not with_values:
+            # Stopped at the limit with a solution: it holds the best one's values. The last incumbent is repeated
+            # with them, so a checker can validate it even though the request did not ask for values.
+            record = {"type": "incumbent", "objective": int(model.objective_value()),
+                      "seconds": time.monotonic() - started, "values": runtime.mapped(Search.outputs, read)}
+            print(json.dumps(record, allow_nan=False), file=STDOUT, flush=True)
         return ok
     return wrapped
 
@@ -140,6 +159,17 @@ def with_objective(emit):
     return wrapped
 
 
+def seeding(solve):
+    """The request's optional `seed` goes to every solve as CP-SAT's `random_seed` (CPMpy passes it to OR-Tools'
+    solver parameters). Without a seed nothing is added and CP-SAT keeps its default."""
+    def wrapped(model, *args, **kwargs):
+        seed = Search.request.get("seed")
+        if seed is not None:
+            kwargs.setdefault("random_seed", seed)
+        return solve(model, *args, **kwargs)
+    return wrapped
+
+
 def remembering_request(python_solver):
     def wrapped(kind, request):
         Search.request = request
@@ -152,6 +182,6 @@ runtime.python_solver = remembering_request(runtime.python_solver)
 
 if __name__ == "__main__":
     import cpmpy
-    cpmpy.Model.solve = remembering_objective(reporting_incumbents(solve_without_guard_when_no_objective(cpmpy.Model.solve)))
+    cpmpy.Model.solve = seeding(remembering_objective(reporting_incumbents(solve_without_guard_when_no_objective(cpmpy.Model.solve))))
     runtime.emit = with_objective(runtime.emit)
     runtime.main("cpmpy")

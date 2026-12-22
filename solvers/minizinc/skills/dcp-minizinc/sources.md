@@ -61,3 +61,5 @@ An independent tester solved the toy problems of add-solver from this skill alon
 | n-queens-all | n8 | PASS (92) | PASS |
 
 **Passed: 18 of 18** (first run 10 of 18). Gaps the tester reported, and where this version covers them: ragged input and row positions (Data from Python, `assets/jobshop`); a machine subset in `disjunctive` and the empty-selection error (Modelling, Common issues); minimising a maximum (Modelling, `assets/jobshop`); `result.solution` as a list (All solutions, Solving); the objective read as `result["objective"]` (Solving, Common issues); bind only declared parameters (Data from Python).
+
+- Verified by running (minizinc_gecode image, 2026-12-10): `subcircuit(succ)` from `globals.mzn` works (skipped nodes take `succ[i] = i`); `disjunctive`/`cumulative` with duration or demand multiplied by `bool2int(presence)` model optional tasks; a literal or computed bound beyond ±2147483646 (e.g. `big * a` with `big = 10^8`, `a` in `0..100`) stops with `out of range (-2147483646..2147483646)`.

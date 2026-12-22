@@ -19,17 +19,17 @@ def create_model(instance):
 
     m = Model()
 
-    # patterns_used[i] is how many raw rolls are cut with pattern i. Never more than the largest
-    # order: a pattern cut that many times already makes every width it contains enough, so
-    # using it more often only adds rolls.
-    patterns_used = m.int_vector("patterns_used", num_patterns, 0, max(orders))
+    # patterns_used[i] is how many raw rolls are cut with pattern i. Never more than the total
+    # ordered: one roll per ordered piece already makes every width enough, so using a pattern
+    # more often only adds rolls.
+    patterns_used = m.int_vector("patterns_used", num_patterns, 0, sum(orders))
 
     # Each width j must get at least as many pieces as it is ordered, summed over all patterns.
     for j in range(len(orders)):
         m &= (sum(num_rolls_width[i][j] * patterns_used[i] for i in range(num_patterns)) >= orders[j])
 
     # The total number of raw rolls cut is the sum of the pattern counts; minimise it.
-    min_rolls_cut = sum(patterns_used[i] for i in range(num_patterns))
+    min_rolls_cut = m.sum_var(list(patterns_used), name="min_rolls_cut")
     m.obj += min_rolls_cut
 
     # The objective in the problem's terms: the total number of raw rolls cut, the cost minimised above.

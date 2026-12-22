@@ -146,6 +146,7 @@ when the number matters.
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| A panic in `table`, `element`, `cumulative` or `disjunctive` | rows or arrays of `i32`, or lengths that do not match | use `i64` rows and arrays of matching lengths; `table` takes non-negative values only |
 | A constraint has no effect; a solution violates it | `post()` returned `Err`, and the result was ignored | Write `post()?`, or `.unwrap()`. Never `let _ =` or `.ok()` on a `post()` |
 | Optimum reported too low or high after another solve | `minimize` is not the first solve | Solve for the optimum on a fresh solver, first |
 | `all_solutions` panics with a constant objective | Mixed `minimize` and `all_solutions` | Use `minimize`, then pin and enumerate separately |

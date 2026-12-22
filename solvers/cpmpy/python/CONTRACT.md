@@ -30,7 +30,7 @@ nested `list`s, 0-based. Convert to NumPy yourself where that helps (`np.array(.
 `outputs` is a non-empty `dict` mapping each declared output name to a CPMpy variable or
 a CPMpy array of variables with the declared shape (`cp.intvar(..., shape=...)`, a slice of
 one, or `cp.cpm_array([...])` for an output assembled from a list). The runner also accepts
-expressions, constants and plain lists, but the run block's `.value()` fails on a list. The runner reads `.value()` from each leaf; a leaf whose value is not an
+expressions, constants and plain lists, but `.value()` fails on a plain list. The runner reads `.value()` from each leaf; a leaf whose value is not an
 integer or Boolean makes the runner raise, which the evaluator reports as
 `execution_error`.
 
@@ -57,13 +57,17 @@ declared outputs of that solution, read as for a solution record.
 - Status: a solution is reported only when CPMpy's exit status is `OPTIMAL` (optimisation)
   or a solution was found (satisfaction). `UNSATISFIABLE` gives `unsat` on the first solve
   and `complete` after; anything else (a time limit, `FEASIBLE` with an objective) gives
-  `timeout`.
+  `timeout`. A search stopped at the limit with a solution reports its best as a final
+  `incumbent` record with its objective and the declared output `values` (also when the
+  request did not ask for `incumbent_values`), checked as an improving solution and not
+  accepted as an answer.
 - Next solution: the objective is pinned (`objective == best`, objective dropped), then
   `any(leaf != value)` over every declared output leaf is added and the model is solved
   again from scratch. The search is exhausted when that solve is `UNSATISFIABLE`.
 - Time: each solve gets the seconds left of `execution_timeout`, measured from the start
-  of the run (including `build`); a `SIGALRM` at exactly `execution_timeout` covers
-  import and `build` too, and turns into `timeout`.
+  of the run (including `build`); a `SIGALRM` at `execution_timeout` covers import and `build`
+  and turns into `timeout`; once a solve starts, the alarm moves 5 s later so the best solution
+  found at the limit is still reported.
 
 ## Compilation
 
@@ -72,7 +76,7 @@ None.
 ## Environment
 
 Image `dcp-eval/cpmpy_python:v1` (`python:3.12.11-slim-bookworm`): Python 3.12.11 at
-`/usr/local/bin/python`, CPMpy 1.0.0 with OR-Tools CP-SAT 9.15.6755 as its solver,
+`/usr/local/bin/python`, CPMpy 1.1.1 with OR-Tools CP-SAT 9.15.6755 as its solver,
 NumPy 2.5.3, all pinned in `runner/requirements.txt`, which also installs pandas 3.0.5,
 protobuf, absl-py, immutabledict, packaging, python-dateutil, six and typing_extensions.
 JSON is the standard library's `json`. No edition or size limits.
@@ -87,44 +91,42 @@ dcp-eval/cpmpy_python:v1 -c '...'`.
 
 - Output variables that appear in no constraint are still registered by the runner, so an
   unconstrained output is enumerated over its whole domain: give every output a domain that
-  matches the problem. The standalone run does not register them, and prints `None` for
-  such a variable.
+  matches the problem.
 - A float anywhere in an expression raises at build time (`TypeError: Multiplication does
   not support float constants`), which surfaces as `execution_error`. Scale to integers.
 
-## Example
+## Skeleton
 
-A complete submission:
+The frame of a submission; the model goes where the comment says. A complete submission is the pilot fixture
+[tests/fixtures/model_cpmpy.py](../../../tests/fixtures/model_cpmpy.py).
 
 ```python
-# knapsack: a CPMpy model from DCP Rosetta.
-# Download the `knapsack.json` instances from the model's page:
-#   https://dcp-bench.github.io/DCP-Rosetta/problems/knapsack.html
-# Then run it on the first instance (after `pip install cpmpy`):
-#   python knapsack.py knapsack.json
-
 import cpmpy as cp
 
 
 def create_model(instance):
-    """A hiker chooses which items to pack: as much total value as possible,
-    without the items weighing more than the backpack can carry."""
-    values = instance["values"]      # values[i]: the value of item i
-    weights = instance["weights"]    # weights[i]: the weight of item i
-    capacity = instance["capacity"]  # the most weight the backpack can carry
-
-    # x[i] is true when the hiker packs item i
-    x = cp.boolvar(shape=len(values), name="x")
-
+    """<What the problem is.>"""
+    n = instance["n"]  # <what the field holds>
+    x = cp.intvar(0, n - 1, shape=n, name="x")  # <the declared output>
     model = cp.Model()
-    # The packed items weigh no more than the backpack can carry.
-    model.add(cp.sum(x * weights) <= capacity)
-    # Pack the most valuable selection.
-    model.maximize(cp.sum(x * values))
-
+    # ... the model: constraints with `model.add(...)`, and for an optimisation
+    # `model.minimize(...)` or `model.maximize(...)`
     return model, {"x": x}
+```
 
+## Standalone run
 
+The header (the first lines of the file) and the run block (the last):
+
+```python
+# <problem>: a CPMpy model from DCP Rosetta.
+# Download the `<problem>.json` instances from the model's page:
+#   https://dcp-bench.github.io/DCP-Rosetta/problems/<problem>.html
+# Then run it on the first instance (after `pip install cpmpy`):
+#   python <problem>.py <problem>.json
+```
+
+```python
 if __name__ == "__main__":
     import json
     import sys
@@ -140,10 +142,8 @@ if __name__ == "__main__":
         print("No solution:", model.status())
 ```
 
-## Standalone run
-
-Every model starts with the header and ends with the run block of the example, with
-`knapsack` replaced by the problem id. The runner loads the file as module `candidate`, so
+Every model starts with this header and ends with this run block, with `<problem>`
+replaced by the problem id, the skeleton between them. The runner loads the file as module `candidate`, so
 the block never runs during evaluation.
 
 For a problem whose instance file is `[]`, the header and run block are:
@@ -164,3 +164,7 @@ if __name__ == "__main__":
     else:
         print("No solution:", model.status())
 ```
+
+## Seed
+
+The request may carry an optional integer `seed` (see [evaluation/README.md](../../../evaluation/README.md)). Honoured. `request.json`'s optional `seed` (a nonnegative integer) is passed as OR-Tools CP-SAT's `random_seed` in `model.solve(solver="ortools", ..., random_seed=seed)` (one search worker, as always). Without it CP-SAT keeps its default seed and nothing changes. The same applies to every re-solve of an enumeration.

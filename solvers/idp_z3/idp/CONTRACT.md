@@ -92,23 +92,6 @@ value, size the type by a sum that bounds it and make the output partial (see
 Values derived from the data belong in the theory, written with the data constants
 (`n() * (n() * n() + 1) / 2`); IDP-Z3 folds them before solving.
 
-```
-vocabulary {
-    type I <: Int                  // sized from npv's length
-    budget: () -> Int
-    npv: I -> Int
-    cash_flow: I -> Int
-    x: I -> Bool                   // declared output
-    z: () -> Int                   // declared output
-    maximize: () -> Int
-}
-theory {
-    sum{{ cash_flow(i) | i in I: x(i) }} =< budget().
-    z() = sum{{ npv(i) | i in I: x(i) }}.
-    maximize() = z().
-}
-```
-
 **Reshaping.** Fields FO(.) cannot interpret as they are are reshaped first (`pieces()`
 in run.py):
 
@@ -194,7 +177,7 @@ Other symbols are auxiliary and never reported.
 
 Declare a nullary integer `minimize: () -> Int` **or** `maximize: () -> Int` (a codomain
 that is `Int` or a type `<: Int`) and define it in the theory
-(`minimize() = sum{{ cost(t, p) | t in Task, p in Person: x(t, p) }}.`). Both, or one
+(`minimize() = <the problem's objective>.`). Both, or one
 with arguments or a non-integer codomain, is an error. No such symbol means a
 satisfaction problem.
 
@@ -262,11 +245,6 @@ entrypoint is the runner (`python /opt/runner/run.py`); for an ad hoc run overri
 
 ## Traps
 
-- **A product inside an aggregate is parenthesised**: `sum{{ (a(i) * b(i)) | i in I }}` parses, `sum{{ a(i) * b(i) | i in I }}`
-  is a parse error. A binary structure is written `{ (0,3), (3,0) }`, not `{ 0,3; 3,0 }`.
-- **Products of two decision symbols and an all-different over `Int` are what time out** (z3's nonlinear search):
-  type the symbols with a finite range (`type Digit := {0..9}`) or index a constant factor instead.
-
 - **Two reasons for "refused" data.** Rule-5 shapes, declared strings and floats, and
   name clashes are `unsupported_capability`, not `execution_error`; type sizing conflicts,
   arity mismatches and unsizable `Range_`/`T_size` types are `execution_error`.
@@ -278,8 +256,6 @@ entrypoint is the runner (`python /opt/runner/run.py`); for an ad hoc run overri
   uninterpreted, a free unknown z3 may choose. Name data symbols exactly as the brief
   lists the fields.
 - **`type T` without `<: Int`** is never sized from data and is not numeric.
-- **Take every quantity from the instance.** A model that hardcodes the numbers of the
-  example passes that instance and is rejected on the next one checked.
 - **A 0/1 integer field declared `-> Bool`** binds as all false (only JSON `true` counts),
   without an error naming the field; the evaluator then reports a wrong solution, or
   "Declared outputs cannot extend to a reference solution".
@@ -290,7 +266,7 @@ entrypoint is the runner (`python /opt/runner/run.py`); for an ad hoc run overri
   applies no range), so it can take values the description rules out (negative, above n)
   and the evaluator rejects them with "Declared outputs cannot extend to a reference
   solution". Give every integer output a small range type or explicit bounds in the
-  theory (the skill's performance notes say when a range type is too large).
+  theory.
 - **An output the brief shows as `int` declared `-> Bool`** comes back as JSON
   `true`/`false` and fails with "Expected integer at x[0][0]"; declare it over
   `type Bit := {0..1}`.
@@ -301,8 +277,7 @@ entrypoint is the runner (`python /opt/runner/run.py`); for an ad hoc run overri
 
 - `execution_error` covers everything this runner rejects before solving: a parse or type
   error naming line and column, a declared output that is not a symbol, a `Range_` type
-  with no matching field, or data that does not fit its declaration. `execution_timeout` usually means nonlinear
-  arithmetic or a type left far larger than the problem needs.
+  with no matching field, or data that does not fit its declaration.
 
 ## Standalone run
 
@@ -359,8 +334,7 @@ with a `structure` of its own names it too and passes it before `S`. The runner 
 
 `model_expand` stops after 10 seconds by default ("No model found in 10 seconds"): a satisfaction model whose search
 needs longer passes `timeout_seconds`, `model_expand(T, S, max=1, timeout_seconds=300)`. `minimize` and `maximize`
-take no timeout. Writing the model so that a reader's run is quick (finite types, no product of two decision
-symbols) matters more than the timeout.
+take no timeout.
 
 The problem statement is the description's own words or a faithful short paraphrase of them (never a narrowing: "any
 two landings", not "consecutive landings"), no longer than needed: no instruction about printing and no remark about
@@ -368,24 +342,25 @@ the instance. Every symbol of the vocabulary has a short `//` comment saying wha
 data; a symbol the conversion creates (`<field>_len`, `<field>_1`, ...) says so, since the reader's JSON has no such
 field.
 
-## Example
+## Skeleton
 
-The pilot fixture [tests/fixtures/model_idp.idp](../../../tests/fixtures/model_idp.idp)
-(instance fields `n`, `optimize`; outputs `x`, `y`):
+The frame of an optimisation submission; the header (see [Standalone run](#standalone-run))
+goes above it and the model where the comment says. A satisfaction model declares no
+`minimize`/`maximize`, and its `main` calls `model_expand(T, S, max=1)`. A complete
+submission is the pilot fixture [tests/fixtures/model_idp.idp](../../../tests/fixtures/model_idp.idp).
 
 ```
-vocabulary {
-    n: () -> Int
-    optimize: () -> Bool
-    x: () -> Int
-    y: () -> Int
-    minimize: () -> Int
+vocabulary V {
+    type I <: Int                  // <the index type, sized from the field below>
+    w: I -> Int                    // <what the field holds>
+    x: I -> Int                    // <the declared output>
+    minimize: () -> Int            // or maximize: () -> Int
 }
-theory {
-    0 =< x() & x() =< n().
-    0 =< y() & y() =< n().
-    optimize() => x() + y() >= n().
-    ~optimize() => x() + y() = n().
-    minimize() = x() + y().
+theory T:V {
+    // ... the model: constraints
+    minimize() = <the problem's objective>.
+}
+procedure main() {
+    pretty_print(minimize(T, S, term="minimize()"))
 }
 ```

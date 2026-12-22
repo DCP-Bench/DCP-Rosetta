@@ -9,6 +9,42 @@ import math
 from hermax.model import Model, sum_expr
 
 
+def assignment_offsets(dist):
+    """Compute feasible row and column duals for the minimum assignment."""
+    n = len(dist)
+    u, v, matching, predecessor = ([0] * (n + 1) for _ in range(4))
+    forbidden = 1 + n * max(max(row) for row in dist)
+    for row in range(1, n + 1):
+        matching[0] = row
+        minimum, used = [float("inf")] * (n + 1), [False] * (n + 1)
+        column = 0
+        while True:
+            used[column] = True
+            current = matching[column]
+            step, next_column = float("inf"), 0
+            for j in range(1, n + 1):
+                if not used[j]:
+                    cost = forbidden if current == j else dist[current - 1][j - 1]
+                    slack = cost - u[current] - v[j]
+                    if slack < minimum[j]:
+                        minimum[j], predecessor[j] = slack, column
+                    if minimum[j] < step:
+                        step, next_column = minimum[j], j
+            for j in range(n + 1):
+                if used[j]:
+                    u[matching[j]] += step
+                    v[j] -= step
+                else:
+                    minimum[j] -= step
+            column = next_column
+            if not matching[column]:
+                break
+        while column:
+            prior = predecessor[column]
+            matching[column], column = matching[prior], prior
+    return u[1:], v[1:]
+
+
 def create_model(instance):
     """Find a shortest round trip that starts at the origin city (city 0), visits every
     city exactly once and returns to the origin, where the distance between two cities is
@@ -52,21 +88,17 @@ def create_model(instance):
     # It is the reported travel_distance.
     total = sum_expr(dist[i][j] * lit for (i, j), lit in go.items())
 
-    # Every city is left once and entered once, so every round trip pays the least distance
-    # out of each city and then the least remaining distance into each city. Subtracting
-    # these from the distances shifts the length of every round trip by the same constant,
-    # so the shortest round trip stays the shortest. The plain sum of distances is too slow
-    # for hermax's search beyond about 20 cities; the reduced distances are not.
-    row_min = [min(dist[i][j] for j in range(n) if j != i) for i in range(n)]
-    col_min = [min(dist[i][j] - row_min[i] for i in range(n) if i != j) for j in range(n)]
+    # Each tour uses one edge from every row and column. Subtract the dual
+    # potentials of the assignment relaxation and restore their sum in the
+    # objective so the solver cost still equals the original tour length.
+    row_min, col_min = assignment_offsets(dist)
     reduced = [[dist[i][j] - row_min[i] - col_min[j] for j in range(n)] for i in range(n)]
 
     # Minimise the total length of the round trip, with the reduced distances. A reduced
     # distance of zero costs nothing, so its trip gets no soft clause.
-    m.obj += sum_expr(reduced[i][j] * lit for (i, j), lit in go.items() if reduced[i][j] > 0)
+    m.obj += sum(row_min) + sum(col_min) + sum_expr(reduced[i][j] * lit for (i, j), lit in go.items() if reduced[i][j] > 0)
 
-    # The objective in the problem's terms: the length of the round trip with the plain distances;
-    # the solver minimises it shifted by a constant (the reduced distances).
+    # Report the tour length using the original distances.
     return m, {"travel_distance": total}, total
 
 
