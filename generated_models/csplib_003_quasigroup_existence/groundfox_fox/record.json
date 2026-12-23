@@ -1,0 +1,456 @@
+{
+  "attempt": {
+    "agent": "Claude Code (claude-sonnet-5-5)",
+    "attempt_id": "attempt-002",
+    "contracts": {
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/groundfox/fox/CONTRACT.md": "0c927295d96175ee3d10da723292bfa897423681087b31c529204740bfbc02bc"
+    },
+    "created_at": 1797439395.696821,
+    "problem_id": "csplib_003_quasigroup_existence",
+    "profile": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "instance_count": 99,
+      "memory_mb": 2048,
+      "reference_timeout": 180,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "readiness_hash": "25fa1dc2c02577f5a2778957938c0fb5b3e7ed17dbe93a163850833a6ff3b6b1",
+    "run_id": "groundfox-sat-1",
+    "schema": 3,
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+    "skill_source": "skills/model-generator",
+    "skill_version": {
+      "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+      "modified": false,
+      "path": "skills/model-generator"
+    },
+    "skills": [
+      {
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+        "source": "skills/model-generator",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": false,
+          "path": "skills/model-generator"
+        }
+      },
+      {
+        "bundle_hash": "8da8fb2309d37538afe2e1417f46121673c04ffb610ffae9926f5f66c5ada046",
+        "source": "solvers/groundfox/skills/dcp-groundfox",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": true,
+          "path": "solvers/groundfox/skills/dcp-groundfox"
+        }
+      }
+    ],
+    "solver_id": "groundfox_fox"
+  },
+  "evaluation": {
+    "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
+    "evaluator_version": 1,
+    "image": {
+      "id": "sha256:65724ad38188a064a49c735381234ab638f74b1fd715cb0611b15148ea872451",
+      "recipe": "sha256:34645e0d5d0d680ed12f56bb3034544065d0643b196bfa841d39b4bb2fbb7208",
+      "tag": "dcp-eval/groundfox_fox:v1"
+    },
+    "instances": [
+      {
+        "accepted": true,
+        "checking_seconds": 0.04614787801983766,
+        "execution_wall_seconds": 0.8982613729895093,
+        "first_solution": {
+          "quasigroup": [
+            [
+              1,
+              3,
+              4,
+              5,
+              6,
+              2,
+              0,
+              7
+            ],
+            [
+              2,
+              0,
+              6,
+              7,
+              4,
+              1,
+              3,
+              5
+            ],
+            [
+              5,
+              4,
+              3,
+              1,
+              0,
+              7,
+              6,
+              2
+            ],
+            [
+              7,
+              6,
+              0,
+              2,
+              3,
+              5,
+              4,
+              1
+            ],
+            [
+              3,
+              1,
+              5,
+              4,
+              7,
+              0,
+              2,
+              6
+            ],
+            [
+              4,
+              5,
+              1,
+              3,
+              2,
+              6,
+              7,
+              0
+            ],
+            [
+              6,
+              7,
+              2,
+              0,
+              1,
+              4,
+              5,
+              3
+            ],
+            [
+              0,
+              2,
+              7,
+              6,
+              5,
+              3,
+              1,
+              4
+            ]
+          ]
+        },
+        "id": "example",
+        "instance_hash": "1cc194e8360679e6aecbf80ed5058c055c8d37c880c79d9c745d29c2c495581b",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "quasigroup"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.9176599920028821,
+        "runner_status": {
+          "build_seconds": 0.13071176002267748,
+          "cnf_clauses": 14912,
+          "detail": "",
+          "ground_seconds": 0.022,
+          "main_seconds": 0.16995431302348152,
+          "proof": "valid",
+          "proof_seconds": 0.062,
+          "read_seconds": 7.254700176417828e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.004029906005598605,
+        "execution_wall_seconds": 0.7975427549972665,
+        "first_solution": {
+          "quasigroup": [
+            [
+              0
+            ]
+          ]
+        },
+        "id": "json:1",
+        "instance_hash": "3227ed0614bb57255f2bde87551b9c1518eb4c8a4374cb40557d5bac62e7129f",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "quasigroup"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.244988104008371,
+        "runner_status": {
+          "build_seconds": 0.03810507201706059,
+          "cnf_clauses": 2,
+          "detail": "",
+          "ground_seconds": 0.005,
+          "main_seconds": 0.03853079897817224,
+          "proof": "valid",
+          "proof_seconds": 0.004,
+          "read_seconds": 7.03799887560308e-05,
+          "status": "complete",
+          "type": "status"
+        },
+        "solutions_checked": 1,
+        "solutions_received": 1,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.01874593601678498,
+        "execution_wall_seconds": 0.7980321969953366,
+        "first_solution": {
+          "quasigroup": [
+            [
+              3,
+              1,
+              0,
+              2
+            ],
+            [
+              0,
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              0,
+              1,
+              3
+            ],
+            [
+              1,
+              3,
+              2,
+              0
+            ]
+          ]
+        },
+        "id": "json:2",
+        "instance_hash": "eaacff4836d04d98756289d2762abade0b999aed0c3368453a02fe99e4339ddc",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "quasigroup"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2757021769939456,
+        "runner_status": {
+          "build_seconds": 0.04526976298075169,
+          "cnf_clauses": 848,
+          "detail": "",
+          "ground_seconds": 0.006,
+          "main_seconds": 0.04582032101461664,
+          "proof": "valid",
+          "proof_seconds": 0.008,
+          "read_seconds": 7.184399873949587e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.06757182598812506,
+        "execution_wall_seconds": 1.049181451991899,
+        "first_solution": {
+          "quasigroup": [
+            [
+              6,
+              7,
+              8,
+              3,
+              1,
+              2,
+              5,
+              0,
+              4
+            ],
+            [
+              8,
+              1,
+              5,
+              4,
+              6,
+              0,
+              7,
+              2,
+              3
+            ],
+            [
+              4,
+              0,
+              3,
+              8,
+              2,
+              6,
+              1,
+              7,
+              5
+            ],
+            [
+              0,
+              5,
+              1,
+              2,
+              8,
+              4,
+              3,
+              6,
+              7
+            ],
+            [
+              5,
+              8,
+              4,
+              0,
+              7,
+              1,
+              6,
+              3,
+              2
+            ],
+            [
+              1,
+              4,
+              0,
+              7,
+              3,
+              5,
+              2,
+              8,
+              6
+            ],
+            [
+              2,
+              3,
+              7,
+              6,
+              4,
+              8,
+              0,
+              5,
+              1
+            ],
+            [
+              7,
+              6,
+              2,
+              1,
+              5,
+              3,
+              8,
+              4,
+              0
+            ],
+            [
+              3,
+              2,
+              6,
+              5,
+              0,
+              7,
+              4,
+              1,
+              8
+            ]
+          ]
+        },
+        "id": "json:3",
+        "instance_hash": "5f11d8e20169e70169bca2ce4e7a76f52b5c4a2f2d1e3f5b4ea6454c1aadbd14",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "quasigroup"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 1.4412235170020722,
+        "runner_status": {
+          "build_seconds": 0.20240512301097624,
+          "cnf_clauses": 24138,
+          "detail": "",
+          "ground_seconds": 0.049,
+          "main_seconds": 0.24859191602445208,
+          "proof": "valid",
+          "proof_seconds": 0.097,
+          "read_seconds": 0.00020446302369236946,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      }
+    ],
+    "instances_available": 4,
+    "instances_checked": 4,
+    "limits": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "memory_mb": 2048,
+      "reference_timeout": 180
+    },
+    "model_hash": "f93c4f3c5e71fc06ef58082f341cf5e8039abf76c94225794de0232683f519ed",
+    "problem_id": "csplib_003_quasigroup_existence",
+    "reason": "accepted",
+    "reference_hash": "2621fb547b0e76d83a7b0b58cb3c8a89d8d42ed7d1df6d30d665b8cc3a773e44",
+    "reference_runtime": {
+      "cpmpy": "1.0.0",
+      "numpy": "2.5.4",
+      "ortools": "9.15.6755",
+      "python": "3.12.16"
+    },
+    "requested": {
+      "instance_count": 99,
+      "instance_ids": null,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "skipped_instances": [],
+    "solutions_checked": 7,
+    "solver_id": "groundfox_fox",
+    "total_wall_seconds": 6.952941121999174,
+    "unperformed_instances": []
+  },
+  "generated_by": {
+    "base_llm": "Claude Code (claude-sonnet-5-5)"
+  },
+  "is_optimization": false,
+  "model_file": "model.py",
+  "problem": "csplib_003_quasigroup_existence",
+  "schema": 2,
+  "solver": "groundfox_fox",
+  "verdict": {
+    "badge": "solution_valid",
+    "evaluation": "performed",
+    "execution": "success",
+    "objective": "not_applicable"
+  },
+  "verdict_source": "container_evaluator"
+}

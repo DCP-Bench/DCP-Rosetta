@@ -1,0 +1,457 @@
+{
+  "attempt": {
+    "agent": "Claude Code (claude-sonnet-5-5)",
+    "attempt_id": "attempt-002",
+    "contracts": {
+      "solvers/CONTRACT.md": "10842969d13168105e5862a493b279faa757a9fe7e232248750a3f60a14c25bd",
+      "solvers/groundfox/fox/CONTRACT.md": "0c927295d96175ee3d10da723292bfa897423681087b31c529204740bfbc02bc"
+    },
+    "created_at": 1797439410.8512383,
+    "problem_id": "csplib_008_vessel_loading",
+    "profile": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "instance_count": 99,
+      "memory_mb": 2048,
+      "reference_timeout": 180,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "readiness_hash": "25fa1dc2c02577f5a2778957938c0fb5b3e7ed17dbe93a163850833a6ff3b6b1",
+    "run_id": "groundfox-sat-1",
+    "schema": 3,
+    "skill_bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+    "skill_source": "skills/model-generator",
+    "skill_version": {
+      "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+      "modified": false,
+      "path": "skills/model-generator"
+    },
+    "skills": [
+      {
+        "bundle_hash": "4283e487a1d9bb9b573316417bc2cd3adc32ee00d271b94bdd5dc5bd28d05f85",
+        "source": "skills/model-generator",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": false,
+          "path": "skills/model-generator"
+        }
+      },
+      {
+        "bundle_hash": "8da8fb2309d37538afe2e1417f46121673c04ffb610ffae9926f5f66c5ada046",
+        "source": "solvers/groundfox/skills/dcp-groundfox",
+        "version": {
+          "commit": "28649b52a44126ddd3f2a7281921026592dbe8b0",
+          "modified": true,
+          "path": "solvers/groundfox/skills/dcp-groundfox"
+        }
+      }
+    ],
+    "solver_id": "groundfox_fox"
+  },
+  "evaluation": {
+    "accepted": true,
+    "engine": {
+      "cpu_limit": "quota",
+      "name": "docker",
+      "version": "podman version 3.4.4"
+    },
+    "evaluator_version": 1,
+    "image": {
+      "id": "sha256:65724ad38188a064a49c735381234ab638f74b1fd715cb0611b15148ea872451",
+      "recipe": "sha256:34645e0d5d0d680ed12f56bb3034544065d0643b196bfa841d39b4bb2fbb7208",
+      "tag": "dcp-eval/groundfox_fox:v1"
+    },
+    "instances": [
+      {
+        "accepted": true,
+        "checking_seconds": 0.018009200983215123,
+        "execution_wall_seconds": 0.798542753997026,
+        "first_solution": {
+          "bottom": [
+            0,
+            1,
+            1
+          ],
+          "left": [
+            0,
+            3,
+            0
+          ],
+          "right": [
+            5,
+            5,
+            3
+          ],
+          "top": [
+            1,
+            5,
+            5
+          ]
+        },
+        "id": "example",
+        "instance_hash": "95a32a0ac82eacfd2f4acb4f197e2fc5706a3e29727d50697b30ed7e9f94a3ec",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.2546696159988642,
+        "runner_status": {
+          "build_seconds": 0.06178852601442486,
+          "cnf_clauses": 959,
+          "detail": "",
+          "ground_seconds": 0.012,
+          "main_seconds": 0.06675611599348485,
+          "proof": "valid",
+          "proof_seconds": 0.013,
+          "read_seconds": 7.275998359546065e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.02694836098817177,
+        "execution_wall_seconds": 6.363396979984827,
+        "first_solution": {
+          "bottom": [
+            4,
+            10,
+            4,
+            8,
+            12,
+            10,
+            0,
+            0,
+            4,
+            10
+          ],
+          "left": [
+            4,
+            4,
+            12,
+            12,
+            12,
+            8,
+            0,
+            8,
+            0,
+            0
+          ],
+          "right": [
+            12,
+            8,
+            16,
+            16,
+            16,
+            12,
+            8,
+            16,
+            4,
+            4
+          ],
+          "top": [
+            10,
+            16,
+            8,
+            12,
+            16,
+            16,
+            4,
+            4,
+            10,
+            16
+          ]
+        },
+        "id": "json:1",
+        "instance_hash": "deb19c67839a59e004907300d1449e4285a247e13d6182dce9e53a981b683450",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.885648775001755,
+        "runner_status": {
+          "build_seconds": 0.4944812459871173,
+          "cnf_clauses": 48133,
+          "detail": "",
+          "ground_seconds": 0.148,
+          "main_seconds": 5.690115473000333,
+          "proof": "valid",
+          "proof_seconds": 0.259,
+          "read_seconds": 7.386901415884495e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.026498005987377837,
+        "execution_wall_seconds": 2.5074303500005044,
+        "first_solution": {
+          "bottom": [
+            4,
+            10,
+            4,
+            8,
+            12,
+            10,
+            0,
+            0,
+            4,
+            10
+          ],
+          "left": [
+            4,
+            4,
+            12,
+            12,
+            12,
+            8,
+            8,
+            0,
+            0,
+            0
+          ],
+          "right": [
+            12,
+            8,
+            16,
+            16,
+            16,
+            12,
+            16,
+            8,
+            4,
+            4
+          ],
+          "top": [
+            10,
+            16,
+            8,
+            12,
+            16,
+            16,
+            4,
+            4,
+            10,
+            16
+          ]
+        },
+        "id": "json:2",
+        "instance_hash": "477c808788945a6ebf1f09d98e9e535b4a47687c62c65f3b35589c1f25780afa",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.3510827709978912,
+        "runner_status": {
+          "build_seconds": 0.4940859049966093,
+          "cnf_clauses": 49525,
+          "detail": "",
+          "ground_seconds": 0.148,
+          "main_seconds": 1.6768270830216352,
+          "proof": "valid",
+          "proof_seconds": 0.26,
+          "read_seconds": 7.505700341425836e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.01923141398583539,
+        "execution_wall_seconds": 0.7991995470074471,
+        "first_solution": {
+          "bottom": [
+            0,
+            3,
+            0
+          ],
+          "left": [
+            6,
+            0,
+            0
+          ],
+          "right": [
+            10,
+            6,
+            6
+          ],
+          "top": [
+            6,
+            6,
+            3
+          ]
+        },
+        "id": "json:3",
+        "instance_hash": "986f5d06e3c02dd64ff9c4d8d81ff02cc6d6ecabe0fbca4ec1673bbfcc56a836",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.24951052499818616,
+        "runner_status": {
+          "build_seconds": 0.08159111900022253,
+          "cnf_clauses": 2357,
+          "detail": "",
+          "ground_seconds": 0.017,
+          "main_seconds": 0.0860308880219236,
+          "proof": "valid",
+          "proof_seconds": 0.028,
+          "read_seconds": 7.191800978034735e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      },
+      {
+        "accepted": true,
+        "checking_seconds": 0.018607749021612108,
+        "execution_wall_seconds": 1.0009170960111078,
+        "first_solution": {
+          "bottom": [
+            0,
+            4,
+            0,
+            0,
+            6,
+            3
+          ],
+          "left": [
+            0,
+            0,
+            4,
+            8,
+            9,
+            10
+          ],
+          "right": [
+            4,
+            4,
+            6,
+            11,
+            12,
+            12
+          ],
+          "top": [
+            4,
+            8,
+            6,
+            2,
+            8,
+            5
+          ]
+        },
+        "id": "json:4",
+        "instance_hash": "1b7471184b35c9105ca3efec273df1a0704b3f4b9a420545f1f3f6e73c4a27da",
+        "is_optimization": false,
+        "oom_killed": false,
+        "optimum": null,
+        "outputs": [
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "reason": "accepted",
+        "reference_setup_seconds": 0.26823073101695627,
+        "runner_status": {
+          "build_seconds": 0.13834391301497817,
+          "cnf_clauses": 9907,
+          "detail": "",
+          "ground_seconds": 0.036,
+          "main_seconds": 0.1810740299988538,
+          "proof": "valid",
+          "proof_seconds": 0.059,
+          "read_seconds": 7.237098179757595e-05,
+          "status": "limit",
+          "type": "status"
+        },
+        "solutions_checked": 2,
+        "solutions_received": 2,
+        "stderr": ""
+      }
+    ],
+    "instances_available": 5,
+    "instances_checked": 5,
+    "limits": {
+      "compilation_timeout": 120,
+      "cpus": 1,
+      "execution_timeout": 180,
+      "memory_mb": 2048,
+      "reference_timeout": 180
+    },
+    "model_hash": "61d7562d2e0115f0243ff8b208cc2738fa3bd0da3dd232f3be6660cc0873385d",
+    "problem_id": "csplib_008_vessel_loading",
+    "reason": "accepted",
+    "reference_hash": "82558bcc190db0627b425b037d350ec87291544df801c04cfb3054b920c5e6a5",
+    "reference_runtime": {
+      "cpmpy": "1.0.0",
+      "numpy": "2.5.4",
+      "ortools": "9.15.6755",
+      "python": "3.12.16"
+    },
+    "requested": {
+      "instance_count": 99,
+      "instance_ids": null,
+      "solution_limit": 2,
+      "tolerate_inconclusive": true
+    },
+    "skipped_instances": [],
+    "solutions_checked": 10,
+    "solver_id": "groundfox_fox",
+    "total_wall_seconds": 13.981029482005397,
+    "unperformed_instances": []
+  },
+  "generated_by": {
+    "base_llm": "Claude Code (claude-sonnet-5-5)"
+  },
+  "is_optimization": false,
+  "model_file": "model.py",
+  "problem": "csplib_008_vessel_loading",
+  "schema": 2,
+  "solver": "groundfox_fox",
+  "verdict": {
+    "badge": "solution_valid",
+    "evaluation": "performed",
+    "execution": "success",
+    "objective": "not_applicable"
+  },
+  "verdict_source": "container_evaluator"
+}
